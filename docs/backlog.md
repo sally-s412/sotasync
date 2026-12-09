@@ -4,7 +4,7 @@ Items outside approved scope or blocked on decisions/integrations. Not shown in 
 
 | ID | Item | Why it is here | Owner / needs |
 |---|---|---|---|
-| B-01 | Figma frames for screens marked **Pending** in the coverage matrix (contacts, calendar, reports, approvals, products, payments, role dashboards, HRM, admin, AI settings/automations, admissions workspace/follow-ups/programs/reports, five-module landing section) | FE was built from the design system first | Design |
+| B-01 | ~~Figma frames for screens marked Pending~~ — **done 09/12**: 34 Desktop · Light · VI app frames in section `405:26249`, plus the landing five-module block in Light and Dark. Remaining: Dark-mode, EN and Tablet/Mobile variants of the new app screens | Desktop light VI first; variants follow the existing PoC pattern (mobile 390 + dark) | Design |
 | B-02 | Consultation form destination | Form posts to `VITE_CONSULT_ENDPOINT`; without it the form says the request was not sent. Needs a real lead-intake endpoint (e.g. CRM webhook) | **PO decision** + backend |
 | B-03 | Backend adapter for all services (`src/services/api/contracts.ts`) | Data lives in browser storage today | Backend (Tùng) — contracts need review before implementation |
 | B-04 | Authentication, authorization and tenant isolation | FE permission checks only hide UI; the server must enforce access | Backend |

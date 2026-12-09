@@ -9,3 +9,4 @@
 - EN coverage for app chrome, tables, buttons, statuses, dialogs.
 - Landing: five-module overview; production copy edits ported to source (status badges hidden, no PoC/Techfest wording); consultation form posts to `VITE_CONSULT_ENDPOINT` and no longer fakes success.
 - QA suite rewritten for path routes (63 checks).
+- Figma: section `405:26249` “12 — FULL PRODUCT · MÀN HÌNH MỚI” adds 34 Desktop 1440 · Light · VI app frames (account, CRM, ERP Lite, dashboards, HRM Lite, AI settings/automations, admissions, platform admin) plus the landing five-module block in Light and Dark. Built from Nav Item / Button / Status Badge / Command Search components and KK / Direction (mode D) and V5.1 Semantic variables; sidebar follows `src/app/nav.ts`. Content is demo data.
