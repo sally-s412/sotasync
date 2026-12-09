@@ -2,6 +2,7 @@ import { useState } from 'react';
 import '../../components/landing/landing.css';
 import { Header } from '../../components/landing/Header';
 import { Hero, type Audience } from '../../components/landing/Hero';
+import { Modules } from '../../components/landing/Modules';
 import { Explorer } from '../../components/landing/Explorer';
 import { Workflow } from '../../components/landing/Workflow';
 import { DemoSelector } from '../../components/landing/DemoSelector';
@@ -22,6 +23,7 @@ export function LandingPage() {
       <Header onContact={contact} />
       <main>
         <Hero audience={audience} setAudience={setAudience} onContact={contact} />
+        <Modules />
         <Explorer id="explorer" eyebrow="Khám phá sản phẩm" title={"Chọn một ứng dụng.\nXem nó vận hành thế nào."} initialAudience="business" initialTab="crm" onContact={contact} />
         <Workflow kind="business" />
         <Explorer id="ai" eyebrow="AI & Tự động hoá" title={"AI chuẩn bị.\nCon người quyết định."} initialAudience="business" initialTab="ai" onContact={contact} />
