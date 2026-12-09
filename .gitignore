@@ -4,3 +4,4 @@ qa/screens
 qa/compare
 *.tsbuildinfo
 .vercel
+qa/shots/

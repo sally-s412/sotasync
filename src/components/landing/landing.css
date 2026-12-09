@@ -397,7 +397,7 @@
 
 /* ---------------- Footer (Figma 400:23751) ---------------- */
 .ft { background: #071633; color: var(--mk-text-on-inverse); padding: 56px 120px 32px; }
-:root[data-theme='dark'] .ft { background: #050f26; }
+:root[data-theme='dark'] .ft { background: #0b1f52; }
 .ft-top { max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; gap: 48px; }
 .ft-brand p { margin-top: 16px; font: 400 14px/1.55 var(--font-ui); color: #a9b8d3; white-space: pre-line; }
 .ft-cols { display: flex; gap: 56px; }
@@ -409,8 +409,8 @@
 
 /* ---------------- Dark mode tweaks (V5.1 semantic Dark) ---------------- */
 :root[data-theme='dark'] .lh-cta { background: var(--ss-accent-bright); color: #fff; box-shadow: 0 8px 16px rgba(0,0,0,.35); }
-:root[data-theme='dark'] .hero { background: linear-gradient(148deg, #081634 16.667%, #0c1f4d 53.333%, #13307a 83.333%); }
-:root[data-theme='dark'] .wf { background: linear-gradient(148deg, #0a1b45 16.667%, #12306f 83.333%); }
+:root[data-theme='dark'] .hero { background: var(--ss-hero-gradient); }
+:root[data-theme='dark'] .wf { background: linear-gradient(148deg, #0e2561 16.667%, #1a3f98 83.333%); }
 :root[data-theme='dark'] .ex-stage { box-shadow: 0 30px 60px -20px rgba(0,0,0,.6); }
 
 /* ---------------- Responsive ---------------- */
@@ -497,7 +497,7 @@
 .wf.edu .wf-card > p { color: var(--ss-text-secondary); }
 .wf.edu .wf-note { background: #e3f6f3; color: #0b5e6b !important; }
 .wf.edu .wf-preview { background: linear-gradient(150deg, #0b5e6b 0%, #14b8a6 100%); }
-:root[data-theme='dark'] .wf.edu { background: linear-gradient(180deg, #0a1a36 0%, #0b2338 100%); color: #fff; }
+:root[data-theme='dark'] .wf.edu { background: linear-gradient(180deg, #0e2561 0%, #0f3a52 100%); color: #fff; }
 :root[data-theme='dark'] .wf.edu .sec-title.inv, :root[data-theme='dark'] .wf.edu .wf-stept, :root[data-theme='dark'] .wf.edu .wf-cardhead b { color: #fff; }
 :root[data-theme='dark'] .wf.edu .eyebrow.inv, :root[data-theme='dark'] .wf.edu .wf-cardhead span { color: var(--ss-edu-on-inverse); }
 :root[data-theme='dark'] .wf.edu .wf-step.todo .wf-stept { color: var(--ss-text-on-inverse-soft); }
