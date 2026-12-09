@@ -1,0 +1,6 @@
+node_modules
+dist
+qa/screens
+qa/compare
+*.tsbuildinfo
+.vercel

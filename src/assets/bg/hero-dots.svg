@@ -1,0 +1,27 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="1440" height="900" viewBox="0 0 1440 900" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="Mask group">
+<mask id="mask0_0_436" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="0" y="0" width="1440" height="900">
+<g id="Group">
+<path id="Vector" d="M1440 0H0V900H1440V0Z" fill="url(#paint0_radial_0_436)"/>
+</g>
+</mask>
+<g mask="url(#mask0_0_436)">
+<path id="Vector_2" d="M1440 0H0V900H1440V0Z" fill="url(#pattern0_0_436)"/>
+</g>
+</g>
+<defs>
+<radialGradient id="paint0_radial_0_436" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1008 315) scale(792 495)">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="white" stop-opacity="0"/>
+</radialGradient>
+<pattern id="pattern0_0_436" patternUnits="userSpaceOnUse" patternTransform="matrix(28 0 0 28 0 0)" preserveAspectRatio="none" viewBox="0 0 28 28" width="1" height="1">
+<g id="pattern0_0_436_inner">
+<g id="Frame" clip-path="url(#clip0_0_436)">
+<path id="Vector_3" d="M1 2C1.55228 2 2 1.55228 2 1C2 0.447715 1.55228 0 1 0C0.447715 0 0 0.447715 0 1C0 1.55228 0.447715 2 1 2Z" fill="#DDE8FF" fill-opacity="0.18"/>
+</g>
+</g>
+</pattern><clipPath id="clip0_0_436">
+<rect width="2" height="2" fill="white"/>
+</clipPath>
+</defs>
+</svg>

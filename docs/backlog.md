@@ -1,0 +1,21 @@
+# Internal backlog
+
+Items outside approved scope or blocked on decisions/integrations. Not shown in the product.
+
+| ID | Item | Why it is here | Owner / needs |
+|---|---|---|---|
+| B-01 | Figma frames for screens marked **Pending** in the coverage matrix (contacts, calendar, reports, approvals, products, payments, role dashboards, HRM, admin, AI settings/automations, admissions workspace/follow-ups/programs/reports, five-module landing section) | FE was built from the design system first | Design |
+| B-02 | Consultation form destination | Form posts to `VITE_CONSULT_ENDPOINT`; without it the form says the request was not sent. Needs a real lead-intake endpoint (e.g. CRM webhook) | **PO decision** + backend |
+| B-03 | Backend adapter for all services (`src/services/api/contracts.ts`) | Data lives in browser storage today | Backend (Tùng) — contracts need review before implementation |
+| B-04 | Authentication, authorization and tenant isolation | FE permission checks only hide UI; the server must enforce access | Backend |
+| B-05 | Email delivery (SMTP/provider) | Messages stop at "queued"; no delivery is simulated | Integration |
+| B-06 | Scheduled automation runs | Rules run on demand in the browser; schedules need a server job | Backend |
+| B-07 | AI provider for drafting and Q&A | Current drafts use templates; Q&A is rule-based over scoped data | Integration + data-handling review |
+| B-08 | Calendar, accounting, messaging, storage, SSO integrations | Admin can only file a connection request | Integration |
+| B-09 | Online payments, e-invoicing, tax/accounting entries | Out of approved scope; payments are recorded manually | Not approved |
+| B-10 | Payroll, tax, attendance (HRM) | Out of approved scope | Not approved |
+| B-11 | SIS/LMS, student records, tuition (Education) | Admissions CRM ends at "Applied"/"Admitted" | Not approved |
+| B-12 | EN translations for sample data and money short units (tr/tỷ) | Sample data is Vietnamese by design | Content |
+| B-13 | Code-splitting (main bundle ~630 kB) | Performance; not blocking | FE |
+| B-14 | Brand mark is the provisional "Orbit" concept | Awaiting PO choice (Orbit vs Node Path) | **PO decision** |
+| B-15 | Migration to `continuity243/KimKim-ERP` | Only after PO acceptance; the repo was not accessible from this environment | PO + repo access |

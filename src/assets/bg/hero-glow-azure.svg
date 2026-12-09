@@ -1,0 +1,16 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="1080" height="940" viewBox="0 0 1080 940" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="light/azure-behind-product" filter="url(#filter0_f_0_356)">
+<ellipse cx="540" cy="470" rx="450" ry="380" fill="url(#paint0_radial_0_356)"/>
+</g>
+<defs>
+<filter id="filter0_f_0_356" x="0" y="0" width="1080" height="940" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="45" result="effect1_foregroundBlur_0_356"/>
+</filter>
+<radialGradient id="paint0_radial_0_356" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(540 470) scale(450 380)">
+<stop stop-color="#6FA0FF" stop-opacity="0.55"/>
+<stop offset="1" stop-color="#6FA0FF" stop-opacity="0"/>
+</radialGradient>
+</defs>
+</svg>
