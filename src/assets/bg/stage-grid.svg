@@ -1,0 +1,19 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="780" height="600" viewBox="0 0 780 600" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="Frame" clip-path="url(#clip0_0_316)">
+<path id="Vector" d="M780 0H0V600H780V0Z" fill="url(#pattern0_0_316)"/>
+</g>
+<defs>
+<clipPath id="clip0_0_316">
+<rect width="780" height="600" fill="white"/>
+</clipPath>
+<pattern id="pattern0_0_316" patternUnits="userSpaceOnUse" patternTransform="matrix(40 0 0 40 0 0)" preserveAspectRatio="none" viewBox="0 0 40 40" width="1" height="1">
+<g id="pattern0_0_316_inner">
+<g id="Frame_2" clip-path="url(#clip1_0_316)">
+<path id="Vector_2" d="M40 0H0V40" fill="none" stroke="white" stroke-opacity="0.08"/>
+</g>
+</g>
+</pattern><clipPath id="clip1_0_316">
+<rect width="40" height="40" fill="white"/>
+</clipPath>
+</defs>
+</svg>

@@ -1,0 +1,254 @@
+/*
+ * SotaSync design tokens — generated from Figma variables (file iYc0gxmwtVWzvcwIHZOc1M, 09/12/2026).
+ *   --ss-*  ← "SotaSync / V5.1 Semantic Color"   (Landing, Light / Dark modes)
+ *   --mk-*  ← "SotaSync / Marketing Color" + "Marketing Layout" (Landing form inputs, radius, spacing)
+ *   --kk-*  ← "KK / Direction" mode "D · Corporate Luxury" / "D · Corporate Luxury · Dark" (PoC app shell)
+ * Separate but compatible namespaces: Landing and PoC have different Figma systems.
+ * Do not hand-edit values; re-export from Figma if the variables change.
+ */
+
+:root {
+  /* ---------- V5.1 Semantic (Landing) · Light ---------- */
+  --ss-bg-page: #f4f7fd;
+  --ss-bg-subtle: #f1f5fc;
+  --ss-surface-default: #ffffff;
+  --ss-surface-sunken: #fafbfe;
+  --ss-surface-accent-soft: #e8effd;
+  --ss-bg-inverse: #0b1f4d;
+  --ss-text-primary: #0b1a3a;
+  --ss-text-secondary: #44546f;
+  --ss-text-body-strong: #33415c;
+  --ss-text-tertiary: #5b6b84;
+  --ss-text-muted: #7a8aa6;
+  --ss-text-accent: #1947b9;
+  --ss-text-edu-accent: #0e8f86;
+  --ss-text-on-accent: #ffffff;
+  --ss-text-on-inverse: #eef3fb;
+  --ss-text-on-inverse-strong: #e3ebfa;
+  --ss-text-on-inverse-soft: #c3d1ee;
+  --ss-text-on-inverse-muted: #9fb3da;
+  --ss-text-on-inverse-accent: #8db3ff;
+  --ss-accent-primary: #1947b9;
+  --ss-accent-bright: #2563ff;
+  --ss-chart-2: #5b8df7;
+  --ss-chart-3: #8db3ff;
+  --ss-ai-accent: #7c5cff;
+  --ss-icon-default: #5b6b84;
+  --ss-icon-muted: #7a8aa6;
+  --ss-border-subtle: #e3e9f4;
+  --ss-border-strong: #c9d3e2;
+  --ss-border-accent: #c9dafb;
+  --ss-border-surface-edge: #ffffff;
+  --ss-status-demo: #0f7a5c;
+  --ss-status-demo-soft: #e6f4ee;
+  --ss-status-demo-border: #9fd6bf;
+  --ss-status-preview: #a8650a;
+  --ss-status-preview-soft: #fbf3e4;
+  --ss-status-preview-border: #e1c58f;
+  --ss-status-preview-bright: #f59e0b;
+  --ss-status-danger: #b4232a;
+  --ss-status-danger-soft: #fcefef;
+  --ss-edu-accent: #0e8f86;
+  --ss-edu-bright: #14b8a6;
+  --ss-edu-soft: #e3f7f4;
+  --ss-edu-border: #a7e3da;
+  --ss-edu-on-inverse: #5eead4;
+  --ss-focus-ring: #2563ff;
+  --ss-gradient-page-start: #f4f7fd;
+  --ss-gradient-page-end: #e3edff;
+  --ss-gradient-page-start-edu: #f7fafe;
+  --ss-gradient-page-end-edu: #e6f6f3;
+  --ss-gradient-demo-end: #e9f0fd;
+  --ss-gradient-panel-start: #e9f0ff;
+  --ss-gradient-panel-end: #c9dbff;
+  --ss-gradient-lift: #eaf2ff;
+
+  /* Brand (Sota Sync · Proposal colors) */
+  --brand-text: #071633;
+  --brand-azure: #2563ff;
+
+  /* ---------- Marketing Color / Layout ---------- */
+  --mk-bg-surface: #ffffff;
+  --mk-bg-inverse: #071633;
+  --mk-text-primary: #071633;
+  --mk-text-tertiary: #5b6b84;
+  --mk-text-on-inverse: #eaf0fa;
+  --mk-text-on-inverse-muted: #a9b8d3;
+  --mk-accent-primary: #1947b9;
+  --mk-accent-primary-hover: #102b59;
+  --mk-border-strong: #c9d3e2;
+  --mk-border-on-inverse: #22396b;
+  --mk-status-danger: #b4232a;
+  --space-4: 4px; --space-8: 8px; --space-12: 12px; --space-16: 16px; --space-20: 20px;
+  --space-24: 24px; --space-32: 32px; --space-40: 40px; --space-48: 48px; --space-64: 64px;
+  --space-80: 80px; --space-96: 96px; --space-120: 120px;
+  --radius-sm: 6px; --radius-md: 10px; --radius-lg: 16px; --radius-xl: 24px; --radius-pill: 999px;
+
+  /* Hero / band gradients (from Dev Mode; fixed brand gradients, same in both modes) */
+  --ss-hero-gradient: linear-gradient(148deg, #0e2561 16.667%, #14327e 53.333%, #1c46a8 83.333%);
+  --ss-workflow-gradient: linear-gradient(148deg, #0f2a66 16.667%, #1b3f9e 83.333%);
+  --ss-stage-gradient: linear-gradient(142deg, #163a9a 16.667%, #3d74ff 83.333%);
+  --ss-stage-gradient-edu: linear-gradient(142deg, #0b5e6b 16.667%, #14b8a6 83.333%);
+  --ss-demo-biz-gradient: linear-gradient(162deg, #13348a 16.667%, #2f6bff 83.333%);
+  --ss-demo-edu-gradient: linear-gradient(162deg, #0b5e6b 16.667%, #14b8a6 83.333%);
+  --ss-strip-gradient: linear-gradient(90deg, #0f2a66, #1b3f9e);
+
+  /* Shadows (Dev Mode) */
+  --ss-shadow-card: 0 2px 6px rgba(10, 26, 66, 0.08), 0 30px 60px -12px rgba(6, 18, 58, 0.28);
+  --ss-shadow-float: 0 2px 3px rgba(6, 18, 58, 0.08), 0 24px 24px rgba(6, 18, 58, 0.3);
+  --ss-shadow-menu: 0 2px 6px rgba(6, 18, 58, 0.1), 0 30px 60px -10px rgba(6, 18, 58, 0.35);
+  --ss-shadow-tab: 0 12px 15px rgba(11, 31, 77, 0.12);
+  --ss-shadow-demo: 0 20px 40px -10px rgba(11, 31, 77, 0.12);
+  --ss-shadow-form: 0 24px 64px rgba(5, 15, 51, 0.35);
+
+  /* ---------- PoC · KK / Direction D · Light ---------- */
+  --kk-canvas: #f6f9fe;
+  --kk-surface: #ffffff;
+  --kk-surface-alt: #eef3fb;
+  --kk-border: #e4eaf3;
+  --kk-border-strong: #d5dde8;
+  --kk-text: #08152d;
+  --kk-text-muted: #5b6b84;
+  --kk-primary: #1947b9;
+  --kk-primary-hover: #102b59;
+  --kk-primary-soft: #dceaff;
+  --kk-on-primary: #ffffff;
+  --kk-accent: #3478f6;
+  --kk-accent-soft: #dceaff;
+  --kk-nav-bg: #ffffff;
+  --kk-nav-text: #4a5a74;
+  --kk-nav-active-bg: #e8f0ff;
+  --kk-nav-active-text: #1947b9;
+  --kk-hero-bg: #eaf2ff;
+  --kk-hero-text: #08152d;
+  --kk-hero-muted: #4a5a74;
+  --kk-chart-1: #1947b9;
+  --kk-chart-2: #3478f6;
+  --kk-chart-3: #b9cef5;
+  --kk-chart-4: #0ea5a4;
+  --kk-chart-5: #7c5cff;
+  --kk-chart-6: #f59e0b;
+  --kk-chart-7: #10b981;
+  --kk-success: #0f7a5c;
+  --kk-success-soft: #eaf6f1;
+  --kk-warning: #a8650a;
+  --kk-warning-soft: #fbf3e4;
+  --kk-danger: #b4232a;
+  --kk-danger-soft: #fcefef;
+  --kk-focus-ring: #3478f6;
+  --kk-radius-sm: 6px; --kk-radius-md: 8px; --kk-radius-lg: 12px; --kk-radius-pill: 999px;
+  --kk-shadow-card: 0 1px 2px rgba(8, 21, 45, 0.04);
+  --kk-shadow-pop: 0 12px 32px rgba(8, 21, 45, 0.16);
+
+  --font-display: 'Be Vietnam Pro', system-ui, sans-serif;
+  --font-ui: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-app: 'Be Vietnam Pro', system-ui, sans-serif; /* KK font/sans */
+
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  /* ---------- V5.1 Semantic · Dark ---------- */
+  --ss-bg-page: #0a1838;
+  --ss-bg-subtle: #0e1f48;
+  --ss-surface-default: #112552;
+  --ss-surface-sunken: #0d2150;
+  --ss-surface-accent-soft: #17306b;
+  --ss-bg-inverse: #132a5e;
+  --ss-text-primary: #eaf0fa;
+  --ss-text-secondary: #b4c2dc;
+  --ss-text-body-strong: #c9d5ea;
+  --ss-text-tertiary: #9aabc8;
+  --ss-text-muted: #8496b6;
+  --ss-text-accent: #8db3ff;
+  --ss-text-edu-accent: #5eead4;
+  --ss-accent-primary: #2f62e8;
+  --ss-accent-bright: #3b74ff;
+  --ss-chart-2: #6f9bff;
+  --ss-chart-3: #9cc0ff;
+  --ss-ai-accent: #a08bff;
+  --ss-icon-default: #a9b8d3;
+  --ss-icon-muted: #8496b6;
+  --ss-border-subtle: #22396b;
+  --ss-border-strong: #2c4372;
+  --ss-border-accent: #2c4c8f;
+  --ss-border-surface-edge: #1e3a74;
+  --ss-status-demo: #34d399;
+  --ss-status-demo-soft: #0f3a33;
+  --ss-status-demo-border: #1f6b52;
+  --ss-status-preview: #fbbf24;
+  --ss-status-preview-soft: #3a2e12;
+  --ss-status-preview-border: #6b5320;
+  --ss-status-preview-bright: #fbbf24;
+  --ss-status-danger: #f87171;
+  --ss-status-danger-soft: #3b1620;
+  --ss-edu-accent: #14b8a6;
+  --ss-edu-bright: #2dd4bf;
+  --ss-edu-soft: #0f3b3a;
+  --ss-edu-border: #1d6a63;
+  --ss-focus-ring: #8db3ff;
+  --ss-gradient-page-start: #0a1838;
+  --ss-gradient-page-end: #12285e;
+  --ss-gradient-page-start-edu: #0a1a36;
+  --ss-gradient-page-end-edu: #0d2f3a;
+  --ss-gradient-demo-end: #10255a;
+  --ss-gradient-panel-start: #14306a;
+  --ss-gradient-panel-end: #1c3b80;
+  --ss-gradient-lift: #0a1838;
+
+  --brand-text: #f5f7fa;
+  --brand-azure: #78a4ff;
+
+  --mk-bg-surface: #0d1f42;
+  --mk-bg-inverse: #132a5e;
+  --mk-text-primary: #eaf0fa;
+  --mk-text-tertiary: #9aabc8;
+  --mk-accent-primary: #2563ff;
+  --mk-accent-primary-hover: #1e50e0;
+  --mk-border-strong: #2c4372;
+  --mk-border-on-inverse: #2e4a85;
+  --mk-status-danger: #f87171;
+
+  /* ---------- PoC · D · Corporate Luxury · Dark ---------- */
+  --kk-canvas: #0b1730;
+  --kk-surface: #111f3d;
+  --kk-surface-alt: #172a50;
+  --kk-border: #213559;
+  --kk-border-strong: #2c4372;
+  --kk-text: #eaf0fa;
+  --kk-text-muted: #9aabc8;
+  --kk-primary: #3478f6;
+  --kk-primary-hover: #5b8df7;
+  --kk-primary-soft: #1a2e57;
+  --kk-accent: #6fa3ff;
+  --kk-accent-soft: #1a2e57;
+  --kk-nav-bg: #0a1630;
+  --kk-nav-text: #9aabc8;
+  --kk-nav-active-bg: #1a2e57;
+  --kk-nav-active-text: #ffffff;
+  --kk-hero-bg: #14264a;
+  --kk-hero-text: #eaf0fa;
+  --kk-hero-muted: #9aabc8;
+  --kk-chart-1: #5b8df7;
+  --kk-chart-2: #6fa3ff;
+  --kk-chart-3: #2c4372;
+  --kk-chart-4: #2dd4bf;
+  --kk-chart-5: #a78bfa;
+  --kk-chart-6: #fbbf24;
+  --kk-chart-7: #34d399;
+  --kk-success: #34d399;
+  --kk-success-soft: #0f3a33;
+  --kk-warning: #fbbf24;
+  --kk-warning-soft: #3a2e12;
+  --kk-danger: #f87171;
+  --kk-danger-soft: #3d1a22;
+  --kk-focus-ring: #6fa3ff;
+  --kk-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.2);
+  --kk-shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.45);
+
+  --ss-shadow-tab: 0 12px 15px rgba(0, 0, 0, 0.25);
+  --ss-shadow-demo: 0 20px 40px -10px rgba(0, 0, 0, 0.4);
+
+  color-scheme: dark;
+}
