@@ -128,7 +128,7 @@
 .aud.dark { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.35); box-shadow: none; }
 .aud.dark button { color: var(--ss-text-on-inverse-strong); font-size: 15px; padding: 11px 18px 11px 16px; }
 .aud.dark button.on { background: #fff; color: var(--ss-accent-primary); box-shadow: none; }
-.aud.dark button.on.education { background: #fff; color: #0e8f86; }
+.aud.dark button.on.education { background: #fff; color: #0f766e; }
 
 /* ---------------- Product window mocks ---------------- */
 .pw { display: flex; background: var(--ss-surface-default); border-radius: 18px; overflow: hidden; box-shadow: var(--ss-shadow-card); color: var(--ss-text-primary); text-align: left; border: 1px solid var(--ss-border-subtle); }
@@ -285,7 +285,7 @@
 .wf-step.done .wf-dot { background: #fff; color: var(--ss-accent-primary); border-color: #fff; }
 .wf-step.active .wf-dot { background: var(--ss-accent-bright); border-color: var(--ss-accent-bright); color: #fff; box-shadow: 0 0 0 6px rgba(37,99,255,.25); }
 .wf.edu .wf-step.active .wf-dot { background: var(--ss-edu-bright); border-color: var(--ss-edu-bright); box-shadow: 0 0 0 6px rgba(20,184,166,.25); }
-.wf.edu .wf-step.done .wf-dot { color: #0e8f86; }
+.wf.edu .wf-step.done .wf-dot { color: #0f766e; }
 .wf-stept { flex: 1; font: 600 15px/1.3 var(--font-ui); color: #fff; }
 .wf-step.todo .wf-stept { color: var(--ss-text-on-inverse-soft); font-weight: 500; }
 .wf-role { font: 400 12.5px/1.3 var(--font-ui); color: var(--ss-text-on-inverse-muted); }
@@ -452,7 +452,7 @@
   .lh-cta { display: none; }
   .lh-mobile .lh-cta { display: inline-flex; }
   .hero-inner { padding: 104px 20px 80px; gap: 24px; }
-  .hero-title { font-size: 40px; letter-spacing: -1px; }
+  .hero-title { font-size: 40px; letter-spacing: -1px; line-height: 1.16; }
   .hero-stage { height: auto; }
   .hero-card { position: relative; left: 0; top: 0; width: 100%; }
   .hero-stage .m-approval, .hero-stage .m-toast { display: none; }
@@ -505,7 +505,7 @@
 :root[data-theme='dark'] .wf.edu .wf-step::before { background: rgba(255,255,255,.2); }
 :root[data-theme='dark'] .wf.edu .wf-step.done::before { background: var(--ss-edu-bright); }
 :root[data-theme='dark'] .wf.edu .wf-dot { background: transparent; border-color: rgba(255,255,255,.45); color: var(--ss-text-on-inverse-soft); }
-:root[data-theme='dark'] .wf.edu .wf-step.done .wf-dot { background: #fff; border-color: #fff; color: #0e8f86; }
+:root[data-theme='dark'] .wf.edu .wf-step.done .wf-dot { background: #fff; border-color: #fff; color: #0f766e; }
 :root[data-theme='dark'] .wf.edu .wf-card { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.2); box-shadow: none; }
 :root[data-theme='dark'] .wf.edu .wf-note { background: rgba(0,0,0,.2); color: #fff !important; }
 :root[data-theme='dark'] .wf.edu .wf-preview { background: linear-gradient(160deg, #0f3b3a, #135e58); }
@@ -535,3 +535,15 @@
 .md-card .link-accent { margin-top: auto; align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; }
 @media (max-width: 1200px) { .md { padding: 72px 40px; } .md-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .md { padding: 56px 20px; } .md-grid { grid-template-columns: 1fr; } }
+
+/* Contrast pass (WCAG AA ≥4.5:1 for text) */
+.m-av.muted { background: var(--ss-bg-subtle, #eef2f8); color: var(--ss-text-tertiary); box-shadow: inset 0 0 0 1px var(--ss-border-default, #d5dce8); }
+.wf.edu .wf-step.active .wf-dot { color: #053b36; }
+:root[data-theme='dark'] .btn-solid.edu,
+:root[data-theme='dark'] .wf.edu .wf-nav button.on,
+:root[data-theme='dark'] .m-av:not(.muted) { background: #0f766e; color: #fff; }
+:root[data-theme='dark'] .m-av.muted { background: #2b4c96; color: #eaf0fa; box-shadow: none; }
+:root[data-theme='dark'] .lh-cta { background: var(--ss-accent-primary); }
+:root[data-theme='dark'] .wf-step.active .wf-dot { background: var(--ss-accent-primary); border-color: var(--ss-accent-primary); }
+:root[data-theme='dark'] .wf.edu .wf-step.active .wf-dot { background: var(--ss-edu-bright); border-color: var(--ss-edu-bright); color: #053b36; }
+:root[data-theme='dark'] .cs-steps span { background: var(--ss-accent-primary); }

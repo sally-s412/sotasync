@@ -127,17 +127,17 @@ export function QuoteBuilder() {
             <div className="tbl-wrap"><table className="tbl qlines"><thead><tr><th style={{ minWidth: 260 }}>Sản phẩm / mô tả</th><th className="num">SL</th><th>ĐVT</th><th className="num">Đơn giá</th><th className="num">CK %</th><th className="num">Thành tiền</th><th /></tr></thead><tbody>
               {q.lines.map((l, i) => (
                 <tr key={l.id}>
-                  <td>
+                  <td className="ql-prod">
                     <select className="input" aria-label="Sản phẩm" value={l.productId ?? ''} onChange={(e) => { const p = products.find((x) => x.id === e.target.value); setLine(i, p ? { productId: p.id, description: p.name, unit: p.unit, price: p.price } : { productId: undefined }); }}><option value="">Hạng mục tuỳ chỉnh</option>{products.map((p) => <option key={p.id} value={p.id}>{p.sku} · {p.name}</option>)}</select>
                     <input className="input" style={{ marginTop: 6 }} aria-label="Mô tả" value={l.description} onChange={(e) => setLine(i, { description: e.target.value })} />
                     {errs[`line${i}`] && <p className="field-err">{errs[`line${i}`]}</p>}
                   </td>
-                  <td className="num"><input className="input" style={{ width: 80, textAlign: 'right' }} type="number" min={0} aria-label="Số lượng" value={l.qty} onChange={(e) => setLine(i, { qty: Number(e.target.value) })} /></td>
-                  <td><input className="input" style={{ width: 90 }} aria-label="Đơn vị" value={l.unit} onChange={(e) => setLine(i, { unit: e.target.value })} /></td>
-                  <td className="num"><input className="input" style={{ width: 140, textAlign: 'right' }} inputMode="numeric" aria-label="Đơn giá" value={l.price.toLocaleString('vi-VN')} onChange={(e) => setLine(i, { price: Number(e.target.value.replace(/\D/g, '') || 0) })} /></td>
-                  <td className="num"><input className="input" style={{ width: 70, textAlign: 'right', borderColor: l.discountPct > APPROVAL_POLICY.maxDiscountPct ? 'var(--kk-warning)' : undefined }} type="number" min={0} max={50} aria-label="Chiết khấu" value={l.discountPct} onChange={(e) => setLine(i, { discountPct: Number(e.target.value) })} /></td>
-                  <td className="num"><b>{vnd(lineTotal(l))}</b>{l.discountPct > 0 && <small>{vnd(lineGross(l))}</small>}</td>
-                  <td><button className="link" aria-label="Xoá dòng" onClick={() => set({ lines: q.lines.filter((_, j) => j !== i) })} disabled={q.lines.length === 1}><Icon name="x" size={14} /></button></td>
+                  <td className="num" data-label="SL"><input className="input" style={{ width: 80, textAlign: 'right' }} type="number" min={0} aria-label="Số lượng" value={l.qty} onChange={(e) => setLine(i, { qty: Number(e.target.value) })} /></td>
+                  <td data-label="ĐVT"><input className="input" style={{ width: 90 }} aria-label="Đơn vị" value={l.unit} onChange={(e) => setLine(i, { unit: e.target.value })} /></td>
+                  <td className="num" data-label="Đơn giá"><input className="input" style={{ width: 140, textAlign: 'right' }} inputMode="numeric" aria-label="Đơn giá" value={l.price.toLocaleString('vi-VN')} onChange={(e) => setLine(i, { price: Number(e.target.value.replace(/\D/g, '') || 0) })} /></td>
+                  <td className="num" data-label="CK %"><input className="input" style={{ width: 70, textAlign: 'right', borderColor: l.discountPct > APPROVAL_POLICY.maxDiscountPct ? 'var(--kk-warning)' : undefined }} type="number" min={0} max={50} aria-label="Chiết khấu" value={l.discountPct} onChange={(e) => setLine(i, { discountPct: Number(e.target.value) })} /></td>
+                  <td className="num ql-total" data-label="Thành tiền"><b>{vnd(lineTotal(l))}</b>{l.discountPct > 0 && <small>{vnd(lineGross(l))}</small>}</td>
+                  <td className="ql-del"><button className="link" aria-label="Xoá dòng" onClick={() => set({ lines: q.lines.filter((_, j) => j !== i) })} disabled={q.lines.length === 1}><Icon name="x" size={14} /></button></td>
                 </tr>
               ))}
             </tbody></table></div>

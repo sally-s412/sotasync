@@ -182,3 +182,5 @@ a.rl:hover { text-decoration: underline; }
   .top-userbtn { padding: 2px; }
 }
 .dgrid > *, .cols-2 > *, .cols-3 > *, .stack > * { min-width: 0; }
+
+:root[data-theme='dark'] .bell-dot { color: #3d0a12; }
