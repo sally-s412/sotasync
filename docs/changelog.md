@@ -9,3 +9,13 @@
 - EN coverage for app chrome, tables, buttons, statuses, dialogs.
 - Landing: five-module overview; production copy edits ported to source (status badges hidden, no PoC/Techfest wording); consultation form posts to `VITE_CONSULT_ENDPOINT` and no longer fakes success.
 - QA suite rewritten for path routes (63 checks).
+- Dark mode re-based on the landing hero blue (page `#0e2561`, surfaces `#14307a`–`#16357f`) for landing and app; dark hero now uses the same gradient as light (as in Figma). New `--kk-link` / Figma `color/link` for text links; dark muted, danger and viz violet lightened after contrast checks. Figma dark-mode variables (V5.1 Semantic, KK / Direction D Dark, Marketing Color) updated to the same values.
+- Figma: section `405:26249` “12 — FULL PRODUCT · MÀN HÌNH MỚI” adds 34 Desktop 1440 · Light · VI app frames (account, CRM, ERP Lite, dashboards, HRM Lite, AI settings/automations, admissions, platform admin) plus the landing five-module block in Light and Dark. Built from Nav Item / Button / Status Badge / Command Search components and KK / Direction (mode D) and V5.1 Semantic variables; sidebar follows `src/app/nav.ts`. Content is demo data.
+
+## Responsive & contrast pass (light + dark)
+- Automated audit: 55 routes × 390/768/1440 × light/dark, checking page overflow, text clipped or spilling out of its box, and WCAG AA text contrast.
+- Fixed: Education inquiry list/detail overflowing at 390px (toolbar select, header actions now wrap).
+- Fixed: quote line items now stack as labelled cards on phones instead of scrolling sideways.
+- Fixed: hero title line-height on phones (Vietnamese diacritics no longer touch).
+- Contrast tokens raised to ≥4.5:1: light muted text #64748f, warning #925708, edu accent #0f766e, AI text #6a45ee (new `--kk-ai-text`); dark primary button #2f62e8, accent text #9cc0ff, AI #b3a1ff/#bba7fc; edu solid buttons in dark #0f766e; bell badge text in dark; app skip link colour.
+- Remaining by design: decorative icon glyphs (≥3:1, non-text).
