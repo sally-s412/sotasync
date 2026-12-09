@@ -1,3 +1,4 @@
+import { tx } from '../../i18n';
 /** PoC UI kit — maps to Figma KK/Direction components (Nav Item, Button, Pill, Card, Drawer, Dialog). */
 import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -42,7 +43,7 @@ export function Tabs({ items, active, onChange }: { items: { id: string; label: 
     <div className="tabs" role="tablist">
       {items.map((t) => (
         <button key={t.id} role="tab" aria-selected={t.id === active} className={t.id === active ? 'on' : ''} disabled={t.disabled} onClick={() => onChange?.(t.id)}>
-          {t.label}
+          {tx(t.label)}
         </button>
       ))}
     </div>
@@ -51,16 +52,14 @@ export function Tabs({ items, active, onChange }: { items: { id: string; label: 
 
 export type Tone = 'info' | 'success' | 'warning' | 'danger' | 'neutral' | 'ai';
 export function Pill({ tone = 'neutral', children, dot = true }: { tone?: Tone; children: ReactNode; dot?: boolean }) {
-  return <span className={`pill ${tone}`}>{dot && <i />}{children}</span>;
+  return <span className={`pill ${tone}`}>{dot && <i />}{tx(children)}</span>;
 }
-
-/** Demo truth-labels required by the brief: Preview / Demo Fixture / Unverified / Mô phỏng. */
 
 export function Btn({ kind = 'secondary', icon, children, ...rest }: { kind?: 'primary' | 'secondary' | 'ghost' | 'danger'; icon?: IconName; children: ReactNode } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button {...rest} className={`btn ${kind} ${rest.className ?? ''}`}>
       {icon && <Icon name={icon} size={16} />}
-      {children}
+      {tx(children)}
     </button>
   );
 }
@@ -70,7 +69,7 @@ export function Card({ title, extra, children, className = '', pad = true }: { t
     <section className={`card ${pad ? '' : 'nopad'} ${className}`}>
       {(title || extra) && (
         <div className="card-head">
-          {title && <h2 className="card-title">{title}</h2>}
+          {title && <h2 className="card-title">{tx(title)}</h2>}
           {extra}
         </div>
       )}
@@ -116,8 +115,8 @@ export function Drawer({ open, title, sub, onClose, children, footer }: { open: 
       <div ref={ref} className="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
         <div className="drawer-head">
           <div>
-            <h2 id="drawer-title">{title}</h2>
-            {sub && <p>{sub}</p>}
+            <h2 id="drawer-title">{tx(title)}</h2>
+            {sub && <p>{tx(sub)}</p>}
           </div>
           <button className="link" onClick={onClose}>Đóng</button>
         </div>
@@ -136,7 +135,7 @@ export function Modal({ open, title, onClose, children, footer, width = 512 }: {
     <div className="app-root overlay center">
       <div className="scrim" onClick={onClose} />
       <div ref={ref} className="modal" style={{ width }} role="dialog" aria-modal="true" aria-labelledby="modal-title">
-        <h2 id="modal-title">{title}</h2>
+        <h2 id="modal-title">{tx(title)}</h2>
         <div className="modal-body">{children}</div>
         {footer && <div className="modal-foot">{footer}</div>}
       </div>
@@ -165,8 +164,8 @@ export function Empty({ icon = 'inbox', title, body, action }: { icon?: IconName
   return (
     <div className="empty">
       <span className="empty-ic"><Icon name={icon} size={22} /></span>
-      <p className="empty-t">{title}</p>
-      {body && <p className="empty-b">{body}</p>}
+      <p className="empty-t">{tx(title)}</p>
+      {body && <p className="empty-b">{tx(body)}</p>}
       {action}
     </div>
   );
@@ -179,7 +178,7 @@ export function Avatar({ initials, tone = 'blue' }: { initials: string; tone?: '
 export function Field({ label, children, hint, error, htmlFor }: { label: string; children: ReactNode; hint?: ReactNode; error?: string; htmlFor?: string }) {
   return (
     <div className={`field ${error ? 'err' : ''}`}>
-      <label htmlFor={htmlFor}>{label}</label>
+      <label htmlFor={htmlFor}>{tx(label)}</label>
       {children}
       {error ? <p className="field-err" role="alert">{error}</p> : hint ? <p className="field-hint">{hint}</p> : null}
     </div>

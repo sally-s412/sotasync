@@ -1,4 +1,5 @@
 /** Generic app components shared by every module: feedback, data table, forms, charts, kanban, related links. */
+import { tx } from '../../i18n';
 import { Component, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Icon, type IconName } from '../../design-system/Icon';
@@ -27,7 +28,7 @@ export function ToastHost() {
       {list.map((t) => (
         <div key={t.id} className={`t ${t.tone}`}>
           <span className="ic"><Icon name={t.tone === 'danger' ? 'x' : t.tone === 'info' ? 'inbox' : 'check'} size={16} /></span>
-          <span>{t.msg}</span>
+          <span>{tx(t.msg)}</span>
           <button aria-label="Đóng" onClick={() => { toasts = toasts.filter((x) => x.id !== t.id); temit(); }}><Icon name="x" size={14} /></button>
         </div>
       ))}
@@ -68,7 +69,7 @@ export function ConfirmHost() {
       {a.input && (
         <div style={{ marginTop: 12 }}>
           <Field label={a.input.label} error={err} htmlFor="ask-in">
-            {a.input.options ? <select id="ask-in" data-autofocus value={v} onChange={(e) => setV(e.target.value)}><option value="">— Chọn —</option>{a.input.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
+            {a.input.options ? <select id="ask-in" data-autofocus value={v} onChange={(e) => setV(e.target.value)}><option value="">— Chọn —</option>{a.input.options.map((o) => <option key={o.value} value={o.value}>{tx(o.label)}</option>)}</select>
               : a.input.multiline ? <textarea id="ask-in" rows={3} data-autofocus value={v} placeholder={a.input.placeholder} onChange={(e) => setV(e.target.value)} />
               : <input id="ask-in" data-autofocus value={v} placeholder={a.input.placeholder} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && ok()} />}
           </Field>
@@ -137,13 +138,13 @@ export function DataTable<T extends { id: string }>({ rows, cols, search, filter
           <label className="searchbox">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
             <span className="sr-only">Tìm kiếm</span>
-            <input value={q} placeholder="Tìm kiếm…" onChange={(e) => set({ q: e.target.value })} />
+            <input value={q} placeholder={tx('Tìm kiếm…')} onChange={(e) => set({ q: e.target.value })} />
           </label>
         )}
         {filters.map((f) => (
           <select key={f.key} className="sel" aria-label={f.label} value={sp.get(f.key) ?? ''} onChange={(e) => set({ [f.key]: e.target.value })}>
-            <option value="">{f.label}: Tất cả</option>
-            {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            <option value="">{tx(f.label)}: {tx('Tất cả')}</option>
+            {f.options.map((o) => <option key={o.value} value={o.value}>{tx(o.label)}</option>)}
           </select>
         ))}
         {active && <button className="link" onClick={() => set(Object.fromEntries([['q', null], ...filters.map((f) => [f.key, null])]))}>Xoá lọc</button>}
@@ -160,7 +161,7 @@ export function DataTable<T extends { id: string }>({ rows, cols, search, filter
                   <th key={c.key} className={`${c.num ? 'num' : ''} ${c.sort ? 'sortable' : ''}`} style={{ width: c.width }} aria-sort={sortKey === c.key ? (dir === 'asc' ? 'ascending' : 'descending') : undefined}
                     onClick={c.sort ? () => set({ sort: c.key, dir: sortKey === c.key && dir === 'asc' ? 'desc' : 'asc' }) : undefined}
                     tabIndex={c.sort ? 0 : undefined} onKeyDown={c.sort ? (e) => { if (e.key === 'Enter') set({ sort: c.key, dir: sortKey === c.key && dir === 'asc' ? 'desc' : 'asc' }); } : undefined}>
-                    {c.label}{sortKey === c.key && <span className="arr">{dir === 'asc' ? '▲' : '▼'}</span>}
+                    {tx(c.label)}{sortKey === c.key && <span className="arr">{dir === 'asc' ? '▲' : '▼'}</span>}
                   </th>
                 ))}
               </tr>
@@ -232,12 +233,12 @@ export function FormDrawer({ open, title, sub, fields, initial, validate, onSubm
           {fields.map((f, i) => {
             const id = `f-${f.name}`;
             const val = v[f.name];
-            const label = <>{f.label}{f.required && <span className="req" aria-hidden>*</span>}</>;
+            const label = <>{tx(f.label)}{f.required && <span className="req" aria-hidden>*</span>}</>;
             let input: ReactNode;
-            if (f.type === 'select') input = <select id={id} value={String(val ?? '')} disabled={f.disabled} onChange={(e) => ch(f.name, e.target.value)}><option value="">— Chọn —</option>{f.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>;
+            if (f.type === 'select') input = <select id={id} value={String(val ?? '')} disabled={f.disabled} onChange={(e) => ch(f.name, e.target.value)}><option value="">{tx('— Chọn —')}</option>{f.options?.map((o) => <option key={o.value} value={o.value}>{tx(o.label)}</option>)}</select>;
             else if (f.type === 'textarea') input = <textarea id={id} rows={3} value={String(val ?? '')} placeholder={f.placeholder} onChange={(e) => ch(f.name, e.target.value)} />;
-            else if (f.type === 'checkbox') input = <label className="chkline"><input id={id} type="checkbox" checked={!!val} onChange={(e) => ch(f.name, e.target.checked)} />{f.placeholder ?? f.label}</label>;
-            else if (f.type === 'multicheck') input = <div className="chipset" role="group" aria-label={f.label}>{f.options?.map((o) => { const arr = (val as string[]) ?? []; const on = arr.includes(o.value); return <button type="button" key={o.value} className={on ? 'on' : ''} aria-pressed={on} onClick={() => ch(f.name, on ? arr.filter((x) => x !== o.value) : [...arr, o.value])}>{o.label}</button>; })}</div>;
+            else if (f.type === 'checkbox') input = <label className="chkline"><input id={id} type="checkbox" checked={!!val} onChange={(e) => ch(f.name, e.target.checked)} />{tx(f.placeholder ?? f.label)}</label>;
+            else if (f.type === 'multicheck') input = <div className="chipset" role="group" aria-label={f.label}>{f.options?.map((o) => { const arr = (val as string[]) ?? []; const on = arr.includes(o.value); return <button type="button" key={o.value} className={on ? 'on' : ''} aria-pressed={on} onClick={() => ch(f.name, on ? arr.filter((x) => x !== o.value) : [...arr, o.value])}>{tx(o.label)}</button>; })}</div>;
             else if (f.type === 'money') input = <input id={id} inputMode="numeric" value={val == null || val === '' ? '' : Number(val).toLocaleString('vi-VN')} placeholder={f.placeholder ?? '0'} onChange={(e) => { const n = e.target.value.replace(/\D/g, ''); ch(f.name, n === '' ? '' : Number(n)); }} />;
             else input = <input id={id} type={f.type ?? 'text'} value={String(val ?? '')} min={f.min} max={f.max} disabled={f.disabled} placeholder={f.placeholder} autoFocus={i === 0} onChange={(e) => ch(f.name, f.type === 'number' ? (e.target.value === '' ? '' : Number(e.target.value)) : e.target.value)} />;
             return (
@@ -259,7 +260,7 @@ export function FormDrawer({ open, title, sub, fields, initial, validate, onSubm
 
 /* ------------------------------------------------------------------ Display */
 export function Kpi({ label, value, sub, to, tone }: { label: string; value: ReactNode; sub?: ReactNode; to?: string; tone?: 'warn' | 'danger' }) {
-  const inner = <><p>{label}</p><b>{value}</b>{sub && <span>{sub}</span>}</>;
+  const inner = <><p>{tx(label)}</p><b>{value}</b>{sub && <span>{sub}</span>}</>;
   return to ? <Link className={`kpi ${tone ?? ''}`} to={to}>{inner}</Link> : <div className={`kpi ${tone ?? ''}`}>{inner}</div>;
 }
 export function RefLink({ type, id }: { type: EntityType; id: string }) {
@@ -288,7 +289,7 @@ export function History({ type, id, limit = 12, extraIds = [] }: { type?: Entity
   );
 }
 export function Seg<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
-  return <div className="seg" role="group" aria-label={label}>{options.map((o) => <button key={o.value} className={o.value === value ? 'on' : ''} aria-pressed={o.value === value} onClick={() => onChange(o.value)}>{o.label}</button>)}</div>;
+  return <div className="seg" role="group" aria-label={label}>{options.map((o) => <button key={o.value} className={o.value === value ? 'on' : ''} aria-pressed={o.value === value} onClick={() => onChange(o.value)}>{tx(o.label)}</button>)}</div>;
 }
 export function NotFoundCard({ what, back }: { what: string; back: string }) {
   return <div className="card"><Empty icon="inbox" title={`Không tìm thấy ${what}`} body="Bản ghi có thể đã bị xoá hoặc bạn không có quyền xem." action={<Link className="btn secondary" to={back}>Quay lại danh sách</Link>} /></div>;
@@ -301,7 +302,7 @@ export function BarList({ items, format = String, max }: { items: { label: strin
   return (
     <div className="barlist">
       {items.map((i) => {
-        const body = <><span className="bl-l" title={i.label}>{i.label}</span><span className="bl-track"><i style={{ width: `${Math.max(1.5, (i.value / m) * 100)}%` }} /></span><span className="bl-v">{format(i.value)}</span></>;
+        const body = <><span className="bl-l" title={i.label}>{tx(i.label)}</span><span className="bl-track"><i style={{ width: `${Math.max(1.5, (i.value / m) * 100)}%` }} /></span><span className="bl-v">{format(i.value)}</span></>;
         return i.to ? <Link key={i.label} className="bl" to={i.to} title={`${i.label}: ${format(i.value)}${i.sub ? ` · ${i.sub}` : ''}`}>{body}</Link> : <div key={i.label} className="bl" title={`${i.label}: ${format(i.value)}`}>{body}</div>;
       })}
     </div>
@@ -354,7 +355,7 @@ export function Stack100({ parts, format = String }: { parts: { label: string; v
       <div className="stack100" role="img" aria-label={top.map((p) => `${p.label} ${format(p.value)}`).join(', ')}>
         {top.map((p, i) => p.value > 0 && <i key={p.label} title={`${p.label}: ${format(p.value)}`} style={{ width: `${(p.value / total) * 100}%`, background: VIZ[i] }} />)}
       </div>
-      <div className="legend">{top.map((p, i) => <span key={p.label}><i style={{ background: VIZ[i] }} />{p.to ? <Link to={p.to} className="rl">{p.label}</Link> : p.label} · <b style={{ color: 'var(--kk-text)' }}>{format(p.value)}</b> ({Math.round((p.value / total) * 100)}%)</span>)}</div>
+      <div className="legend">{top.map((p, i) => <span key={p.label}><i style={{ background: VIZ[i] }} />{p.to ? <Link to={p.to} className="rl">{tx(p.label)}</Link> : tx(p.label)} · <b style={{ color: 'var(--kk-text)' }}>{format(p.value)}</b> ({Math.round((p.value / total) * 100)}%)</span>)}</div>
     </div>
   );
 }
@@ -363,7 +364,7 @@ export function Funnel({ steps }: { steps: { label: string; value: number; to?: 
   return (
     <div className="funnel">
       {steps.map((s) => {
-        const body = <><span className="bl-l">{s.label}</span><i style={{ width: `${(s.value / m) * 100}%` }} /><span>{s.value}</span></>;
+        const body = <><span className="bl-l">{tx(s.label)}</span><i style={{ width: `${(s.value / m) * 100}%` }} /><span>{s.value}</span></>;
         return s.to ? <Link key={s.label} to={s.to} className="fr" title={`${s.label}: ${s.value}`}>{body}</Link> : <div key={s.label} className="fr">{body}</div>;
       })}
     </div>
@@ -384,7 +385,7 @@ export function Kanban<T extends { id: string }>({ columns, items, colOf, onMove
           <section key={c.id} className={`kcol ${over === c.id ? 'over' : ''}`} aria-label={c.label}
             onDragOver={(e) => { e.preventDefault(); setOver(c.id); }} onDragLeave={() => setOver(null)}
             onDrop={() => { const t = items.find((x) => x.id === drag); if (t && colOf(t) !== c.id) onMove(t, c.id); setDrag(null); setOver(null); }}>
-            <div className="kcol-head"><i style={{ background: c.color }} />{c.label}<span>{list.length}</span>{colExtra && <em>{colExtra(c.id, list)}</em>}</div>
+            <div className="kcol-head"><i style={{ background: c.color }} />{tx(c.label)}<span>{list.length}</span>{colExtra && <em>{colExtra(c.id, list)}</em>}</div>
             {list.map((t) => (
               <article key={t.id} className={`kcard ${drag === t.id ? 'dragging' : ''}`} draggable onDragStart={() => setDrag(t.id)} onDragEnd={() => setDrag(null)}>
                 {card(t)}

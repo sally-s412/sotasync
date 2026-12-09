@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { OPP_STAGES, TICKET_STATUS, PRIORITY } from '../../domain/labels';
 import { agingBucket, daysBetween, invoiceBalance, invoiceState, quoteTotals } from '../../domain/rules';
 import { useDb, today, nowISO } from '../../services/store';
-import { accountName, can, me, refLink, roleOf, userName } from '../../services/core';
+import { canSeeRef, accountName, can, me, refLink, roleOf, userName } from '../../services/core';
 import { resolveSuggestion } from '../../services/ai';
 import { Card, Pill } from '../../components/ui/primitives';
 import { BarList, ColumnChart, Funnel, Kpi, Stack100, run } from '../../components/kit/kit';
@@ -24,7 +24,7 @@ function monthly(d: Db, T: string, pick: 'payments' | 'won') {
 
 function Suggestions() {
   const d = useDb();
-  const list = d.suggestions.filter((s) => s.status === 'open').slice(0, 4);
+  const list = d.suggestions.filter((s) => s.status === 'open' && canSeeRef(d, s.related?.type)).slice(0, 4);
   return (
     <Card title={<span className="row" style={{ gap: 8 }}><Icon name="sparkles" size={16} />Gợi ý cho bạn</span>} extra={<Link className="link" to="/app/ai">Tất cả</Link>}>
       {list.length ? <div className="hlist">{list.map((s) => { const r = s.related ? refLink(d, s.related.type, s.related.id) : null; return (

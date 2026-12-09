@@ -174,3 +174,11 @@ a.rl:hover { text-decoration: underline; }
 .flow li.done { border-top-color: var(--kk-success); } .flow li.done b { color: var(--kk-text); }
 .flow li.cur { border-top-color: var(--kk-primary); background: var(--kk-primary-soft); } .flow li.cur b { color: var(--kk-primary); }
 @media (max-width: 760px) { .flow { flex-direction: column; } }
+@media (max-width: 767px) {
+  .top { gap: 4px; padding: 0 12px; }
+  .gsearch { flex: 1; min-width: 0; }
+  .gsearch .top-search { width: 100%; min-width: 0; padding: 0 8px; }
+  .top .top-icon { width: 32px; height: 32px; }
+  .top-userbtn { padding: 2px; }
+}
+.dgrid > *, .cols-2 > *, .cols-3 > *, .stack > * { min-width: 0; }

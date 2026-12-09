@@ -7,7 +7,7 @@ import { useTheme } from '../design-system/theme';
 import { useI18n } from '../i18n';
 import { NAV, homeOf, type NavLeaf } from './nav';
 import { useDb, resetDb } from '../services/store';
-import { can, me, myNotifications, markNotification, roleOf, switchUser, switchWorkspace } from '../services/core';
+import { canSeeRef, can, me, myNotifications, markNotification, roleOf, switchUser, switchWorkspace } from '../services/core';
 import { answer } from '../services/ai';
 import { ConfirmHost, ErrorBoundary, ToastHost, confirmDialog, toast } from '../components/kit/kit';
 import { dtt } from '../components/kit/format';
@@ -85,7 +85,7 @@ function AskPanel({ onClose }: { onClose: () => void }) {
   const sugs = ctx === 'edu' ? ['Tình hình tuyển sinh hôm nay?', 'Có gì đang chờ duyệt?'] : ctx === 'hrm' ? ['Nhân sự hôm nay thế nào?', 'Có gì đang chờ duyệt?']
     : ['Công nợ quá hạn bao nhiêu?', 'Pipeline hiện tại thế nào?', 'Có gì đang chờ duyệt?', 'Ticket nào quá SLA?'];
   const ask = (text: string) => { if (!text.trim()) return; setLog((l) => [...l, { q: text, a: answer(d, text) }]); setQ(''); };
-  const open = d.suggestions.filter((s) => s.status === 'open').slice(0, 3);
+  const open = d.suggestions.filter((s) => s.status === 'open' && canSeeRef(d, s.related?.type)).slice(0, 3);
   return (
     <aside className="ask askpanel" role="dialog" aria-label="Hỏi SotaSync">
       <div className="ask-head"><Icon name="sparkles" size={16} /><b>Hỏi SotaSync</b><button className="link" onClick={onClose}>Đóng</button></div>

@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { Message } from '../../domain/types';
 import { MESSAGE_STATUS } from '../../domain/labels';
 import { useDb } from '../../services/store';
-import { can, refLink, userName } from '../../services/core';
+import { canSeeRef, can, refLink, userName } from '../../services/core';
 import { TEMPLATES, answer, cancelMessage, confirmSend, createDraft, editDraft, emailIntegrationConnected, evaluateRules, markReviewed, recipientChecks, resolveSuggestion, retryMessage, saveAiSettings, toggleAutomation, verifyRecipient, type Template } from '../../services/ai';
 import { Btn, Card, Field, Pill } from '../../components/ui/primitives';
 import { DL, DataTable, History, Kpi, NotFoundCard, RefLink, confirmDialog, run, toast, useLoading } from '../../components/kit/kit';
@@ -19,7 +19,7 @@ export function AssistantPage() {
   const nav = useNavigate();
   const [q, setQ] = useState('');
   const [log, setLog] = useState<{ q: string; a: ReturnType<typeof answer> }[]>([]);
-  const sugs = d.suggestions.filter((s) => s.status === 'open');
+  const sugs = d.suggestions.filter((s) => s.status === 'open' && canSeeRef(d, s.related?.type));
   const ask = (text: string) => { if (text.trim()) { setLog((l) => [...l, { q: text, a: answer(d, text) }]); setQ(''); } };
   const drafts = d.messages.filter((m) => ['draft', 'reviewed', 'verified'].includes(m.status));
   return (

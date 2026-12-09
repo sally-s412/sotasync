@@ -6,7 +6,7 @@ import type { InvoiceState } from './rules';
 type L = { label: string; tone: Tone };
 export const LEAD_STATUS: Record<LeadStatus, L> = {
   new: { label: 'Mới', tone: 'info' }, contacted: { label: 'Đã liên hệ', tone: 'ai' }, qualified: { label: 'Đủ điều kiện', tone: 'success' },
-  disqualified: { label: 'Loại', tone: 'neutral' }, converted: { label: 'Đã chuyển đổi', tone: 'success' },
+  disqualified: { label: 'Đã loại', tone: 'neutral' }, converted: { label: 'Đã chuyển đổi', tone: 'success' },
 };
 export const OPP_STAGES: { id: OppStage; label: string; color: string }[] = [
   { id: 'qualification', label: 'Tiềm năng', color: 'var(--kk-chart-3)' },

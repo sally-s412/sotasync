@@ -66,3 +66,12 @@ export function markNotification(id: string | 'all') {
   update((d) => { d.notifications.forEach((n) => { if (id === 'all' || n.id === id) n.read = true; }); });
 }
 export const myNotifications = (d: Db) => d.notifications.filter((n) => !n.userId || n.userId === d.currentUserId);
+
+/** AI suggestions are only shown to roles that can open the record they refer to. */
+const PERM_BY_ENTITY: Partial<Record<EntityType, Permission>> = {
+  lead: 'crm.view', account: 'crm.view', contact: 'crm.view', opportunity: 'crm.view', activity: 'crm.view',
+  quote: 'erp.view', order: 'erp.view', invoice: 'erp.view', payment: 'erp.view', ticket: 'erp.view', approval: 'erp.view', product: 'erp.view',
+  employee: 'hrm.view', department: 'hrm.view', position: 'hrm.view', leave: 'hrm.view',
+  inquiry: 'edu.view', application: 'edu.view', program: 'edu.view',
+};
+export function canSeeRef(d: Db, type?: EntityType) { const p = type && PERM_BY_ENTITY[type]; return !p || can(d, p); }
