@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import '../../components/ui/app.css';
 import '../../components/landing/landing.css';
-import { Icon } from '../../design-system/Icon';
+import { Icon, type IconName } from '../../design-system/Icon';
 import { Logo } from '../../design-system/Logo';
 import { useI18n } from '../../i18n';
 import { useTheme } from '../../design-system/theme';
-import { resetDb, useDb } from '../../services/store';
+import { resetDb } from '../../services/store';
 import { switchUser, switchWorkspace } from '../../services/core';
 import { toast, ToastHost } from '../../components/kit/kit';
 
@@ -25,24 +25,28 @@ const GO: Record<string, [Ws, string, string]> = {
   education: ['education', 'u-an', '/app/edu/workspace'],
   'edu-dashboard': ['education', 'u-ngoc', '/app/edu/dashboard'],
 };
-const PERSONAS: Record<Ws, { id: string; path: string; focus: string }[]> = {
+/** Demo roles. Shown by role only (no personal names); each maps to a seeded demo account. */
+const ROLES: Record<Ws, { id: string; path: string; role: string; focus: string; icon: IconName }[]> = {
   business: [
-    { id: 'u-kim', path: '/app', focus: 'Toàn quyền · dashboard điều hành, duyệt báo giá' },
-    { id: 'u-bao', path: '/app/crm/opportunities', focus: 'Lead, cơ hội, báo giá, email khách hàng' },
-    { id: 'u-chau', path: '/app/erp/receivables', focus: 'Công nợ, ghi nhận thanh toán, dashboard tài chính' },
-    { id: 'u-hang', path: '/app/erp/tickets', focus: 'Yêu cầu hỗ trợ và chăm sóc khách hàng' },
-    { id: 'u-mai', path: '/app/hrm', focus: 'Hồ sơ nhân sự, phòng ban, duyệt nghỉ phép' },
+    { id: 'u-kim', path: '/app', role: 'Ban giám đốc', focus: 'Toàn quyền · dashboard điều hành, duyệt báo giá', icon: 'nav-dashboard' },
+    { id: 'u-bao', path: '/app/crm/opportunities', role: 'Kinh doanh', focus: 'Lead, cơ hội, báo giá, email khách hàng', icon: 'nav-crm' },
+    { id: 'u-chau', path: '/app/erp/receivables', role: 'Kế toán', focus: 'Công nợ, ghi nhận thanh toán, dashboard tài chính', icon: 'nav-erp' },
+    { id: 'u-hang', path: '/app/erp/tickets', role: 'Chăm sóc khách hàng', focus: 'Yêu cầu hỗ trợ và chăm sóc khách hàng', icon: 'inbox' },
+    { id: 'u-mai', path: '/app/hrm', role: 'Nhân sự', focus: 'Hồ sơ nhân sự, phòng ban, duyệt nghỉ phép', icon: 'nav-hrm' },
   ],
   education: [
-    { id: 'u-an', path: '/app/edu/workspace', focus: 'Tư vấn thí sinh, hồ sơ đăng ký, email tư vấn' },
-    { id: 'u-ngoc', path: '/app/edu/dashboard', focus: 'Phân công tư vấn viên, báo cáo tuyển sinh' },
+    { id: 'u-an', path: '/app/edu/workspace', role: 'Tư vấn tuyển sinh', focus: 'Tư vấn thí sinh, hồ sơ đăng ký, email tư vấn', icon: 'users' },
+    { id: 'u-ngoc', path: '/app/edu/dashboard', role: 'Trưởng nhóm tuyển sinh', focus: 'Phân công tư vấn viên, báo cáo tuyển sinh', icon: 'chart' },
   ],
+};
+const MODULES: Record<Ws, string[]> = {
+  business: ['CRM', 'ERP Lite', 'HRM Lite', 'Dashboard', 'AI'],
+  education: ['CRM tuyển sinh', 'Dashboard', 'AI'],
 };
 
 export function DemoEntry() {
   const { t, lang, setLang } = useI18n();
   const { theme, toggle } = useTheme();
-  const d = useDb();
   const nav = useNavigate();
   const [params] = useSearchParams();
   const go = GO[params.get('go') ?? ''];
@@ -62,25 +66,23 @@ export function DemoEntry() {
             <span className="ds-ic"><Icon name={biz ? 'building' : 'graduation'} size={20} /></span>
             <span className="ds-label">{biz ? t('Doanh nghiệp') : t('Giáo dục')}</span>
           </div>
-          <h3>{t(biz ? 'CRM · ERP Lite · HRM Lite · Dashboard · AI' : 'CRM tuyển sinh · Dashboard · AI')}</h3>
-          <p className="ds-time">{biz ? d.tenant.name : d.eduTenant.name}</p>
+          <h3>{t(biz ? 'Không gian Doanh nghiệp' : 'Không gian Tuyển sinh')}</h3>
+          <ul className="entry-mods" aria-label={t('Phân hệ')}>
+            {MODULES[ws].map((m) => <li key={m}>{t(m)}</li>)}
+          </ul>
         </div>
         <div className="ds-body">
           <p className="entry-role">{t('Chọn vai trò để bắt đầu')}</p>
           <ul className="entry-personas">
-            {PERSONAS[ws].map((p) => {
-              const u = d.users.find((x) => x.id === p.id);
-              if (!u) return null;
-              return (
-                <li key={p.id}>
-                  <button className="entry-persona" onClick={() => enter(ws, p.id, p.path)}>
-                    <span className="av sm">{u.initials}</span>
-                    <span><b>{u.name}</b> · {t(u.title)}<small>{t(p.focus)}</small></span>
-                    <Icon name="arrow-right" size={14} />
-                  </button>
-                </li>
-              );
-            })}
+            {ROLES[ws].map((r) => (
+              <li key={r.id}>
+                <button className="entry-persona" onClick={() => enter(ws, r.id, r.path)}>
+                  <span className="ep-ic"><Icon name={r.icon} size={18} /></span>
+                  <span className="ep-txt"><b>{t(r.role)}</b><small>{t(r.focus)}</small></span>
+                  <Icon name="arrow-right" size={16} className="ep-go" />
+                </button>
+              </li>
+            ))}
           </ul>
           <button className={`btn-solid ${biz ? '' : 'edu'}`} onClick={() => enter(ws, defUser, defPath)}>
             {t(biz ? 'Vào không gian Doanh nghiệp' : 'Vào không gian Tuyển sinh')} <Icon name="arrow-right" size={16} />
