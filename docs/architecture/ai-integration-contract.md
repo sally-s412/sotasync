@@ -1,0 +1,57 @@
+# AI integration contract — SotaSync platform ↔ AI service (draft v0.1)
+
+Status: **Draft for review with Tùng.** Owners: platform side = Claude (Full-stack lead); AI side = Tùng (AI Engineering Lead). Nothing here prescribes models, prompts, RAG or agent design — those belong to the AI service.
+
+## 1. Boundary
+```
+FE ──(session)──▶ SotaSync API ──(service token, HTTPS)──▶ AI Service (Tùng)
+                       ▲                                        │
+                       └──── tool calls (service token + user delegation) ◀──┘
+```
+- The **API is the only door to business data.** The AI service never receives database credentials, never connects to Postgres, never reads another tenant's data.
+- Every AI call carries a **delegation context**: `tenantId`, `userId`, the user's effective permissions and enabled modules at the time of the request, `requestId`. The AI service may only act within it; the API re-checks it on every tool call.
+- **No autonomous sensitive actions** (AI-01/02, MAIL-01): the AI may *propose*; sending email, changing a state, recording money, assigning people requires a `human_approval` recorded by the platform.
+
+## 2. Platform → AI service (Tùng implements)
+| Endpoint | Purpose | Notes |
+|---|---|---|
+| `POST /v1/runs` | Start an AI capability run | body: `{ runId, capability: "summary"|"draft_email"|"suggest_followups"|…, delegation, subject: {type,id}, input, locale, callbackUrl }` → `202 { externalRunId }` |
+| `GET /v1/runs/:externalRunId` | Status/result poll | `{ status: queued|running|succeeded|failed|cancelled, output?, usage? }` |
+| `POST /v1/runs/:externalRunId/cancel` | Cancel | |
+| `GET /v1/capabilities` | Discovery: capability list, input/output JSON schemas, version | Platform validates against these schemas |
+
+Callbacks (AI → platform): `POST /v1/ai/callbacks/runs` signed with HMAC-SHA256 (`X-SotaSync-Signature`, timestamp, 5-min skew), idempotent by `externalRunId + seq`.
+
+## 3. AI service → Platform (Claude implements): tool API
+`POST /v1/ai/tools/{tool}` with service token + `X-Delegation` (signed, short-lived token minted by the platform for that run; carries tenant, user, run, expiry).
+
+| Tool (initial set) | Kind | Permission checked | Approval |
+|---|---|---|---|
+| `crm.get_account_overview`, `crm.search`, `crm.list_activities` | read | `crm.view` | no |
+| `erp.get_quote`, `finance.get_receivables` | read | `erp.view` | no |
+| `edu.get_inquiry` | read | `edu.view` | no |
+| `mail.create_draft` | write (draft only) | `ai.use` | no — draft is inert |
+| `crm.create_activity_suggestion` | write (suggestion) | `ai.use` | no — shown as suggestion |
+| `mail.request_send` | sensitive | `ai.send` | **yes** — creates a pending `human_approval`; send happens only after the user confirms in the UI |
+| any state change (stage, assignment, payment, approval) | sensitive | domain permission | **yes**, or not exposed |
+
+Each call is written to `ai_tool_calls` (tool, redacted args, decision, result reference). Reads return only fields the delegated user may see (same serializers as the UI API); PII minimisation per tool.
+
+## 4. Platform-side records (ERD §Mail & AI)
+`ai_requests`, `ai_executions` (externalRunId, model reference string supplied by the AI service, token usage, latency, outcome), `ai_tool_calls`, `human_approvals`. Usage metadata enables per-tenant quotas/billing later.
+
+## 5. Async jobs/events
+Platform outbox events the AI service may subscribe to (webhook, signed): `lead.created`, `opportunity.stage_changed`, `quote.decided`, `receivable.overdue`, `ticket.sla_at_risk`, `inquiry.assigned`. Payload = ids + minimal fields; the AI service fetches details through tools (so permissions apply).
+
+## 6. Non-functional
+- Timeouts: run start ≤ 2 s (async), tool calls ≤ 5 s p95. Retries with idempotency keys on both sides.
+- Rate limits per tenant and per user; kill switch per tenant (`tenant_modules.ai`).
+- Observability: shared `requestId`/`traceparent` (W3C) across calls.
+- Environments: AI service has its own Staging/Production; Staging API only talks to Staging AI.
+
+## 7. Open points for Tùng
+1. Runtime/hosting of the AI service and how it authenticates (proposal: OAuth2 client credentials issued by the platform per environment).
+2. Sync vs async capabilities (proposal: all async with callback; summary may be sync ≤ 10 s).
+3. Which capabilities are needed for Techfest+1 (summary, email draft, follow-up suggestions per SRS AI-01).
+4. Data retention of prompts/outputs inside the AI service and PII handling.
+5. Evaluation hooks: where feedback (accepted/edited/dismissed) is sent — proposal: platform emits `ai.suggestion_feedback` events.
