@@ -1,27 +1,17 @@
 {
-  "name": "sotasync-techfest-poc",
+  "name": "sotasync",
   "private": true,
   "version": "1.0.0",
   "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
-    "preview": "vite preview",
+    "dev": "npm run dev -w @sotasync/web",
+    "build": "npm run build -w @sotasync/web",
+    "preview": "npm run preview -w @sotasync/web",
+    "typecheck": "npm run typecheck -w @sotasync/web && tsc -p packages/domain",
     "qa": "node qa/run-qa.mjs"
-  },
-  "dependencies": {
-    "@fontsource/be-vietnam-pro": "^5.1.0",
-    "@fontsource/inter": "^5.1.0",
-    "@fontsource/jetbrains-mono": "^5.1.0",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "react-router-dom": "^6.28.0"
-  },
-  "devDependencies": {
-    "@types/react": "^18.3.12",
-    "@types/react-dom": "^18.3.1",
-    "@vitejs/plugin-react": "^4.3.4",
-    "typescript": "^5.6.3",
-    "vite": "^5.4.11"
   }
 }

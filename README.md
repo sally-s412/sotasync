@@ -7,7 +7,7 @@ Data is sample data kept in the browser (`localStorage`). There is no backend ye
 ```bash
 npm install
 npm run dev       # http://localhost:5173
-npm run build     # type-check + production build to dist/
+npm run build     # type-check + production build to apps/web/dist/
 npm run preview   # http://localhost:4173
 ```
 QA (Playwright + Chromium, with `npm run preview` running): `BASE=http://localhost:4173 node qa/run-qa.mjs`
@@ -17,7 +17,10 @@ Environment: `VITE_CONSULT_ENDPOINT` (landing consultation form, POST JSON), `VI
 ## Structure
 | Path | Contents |
 |---|---|
-| `src/domain` | Types, business rules, status labels |
+| `apps/web` | The web app (Landing, Demo, product UI). Paths below are relative to `apps/web/` |
+| `packages/domain` | Framework-free domain types and rules (shared by web and, later, api) |
+| `packages/contracts`, `packages/config` | API contracts (PR-B) · shared TypeScript config |
+| `src/domain` | Status labels; `types.ts`/`rules.ts` re-export `@sotasync/domain` |
 | `src/data/seed` | Deterministic sample data |
 | `src/services` | Store + services per module (business-rule validation, audit, notifications); `api/` proposed contracts |
 | `src/components/ui`, `src/components/kit` | Primitives and the app UI kit (tables, forms, charts, kanban, dialogs) |
