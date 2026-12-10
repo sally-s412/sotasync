@@ -1,13 +1,23 @@
-/** Application shell for api mode (Staging/Production): real session, active workspace, server-driven access. */
-import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+/**
+ * Application shell for api mode (Staging/Production): real session, active workspace, server-driven access.
+ * Navigation shows only modules the workspace has enabled; the server re-checks every request.
+ */
+import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '../design-system/Icon';
 import { Logo } from '../design-system/Logo';
-import { ConfirmHost, ErrorBoundary, ToastHost, toast } from '../components/kit/kit';
 import { useTheme } from '../design-system/theme';
-import { onSessionChange, readSession } from '../services/data/session-store';
+import { useI18n } from '../i18n';
+import { ConfirmHost, ErrorBoundary, ToastHost, toast } from '../components/kit/kit';
+import { onSessionChange, readSession, writeSession } from '../services/data/session-store';
 import { sessionPort } from '../services/data';
-import { clearCache } from '../services/data/hooks';
+import { clearCache, useQuery } from '../services/data/hooks';
+import { errorMessage } from '../services/data/errors';
+import type { ModuleKey } from '../services/data/ports';
+import { PrefsToggles, ROLE_LABEL } from './AuthPages';
+import { NotEnabledState } from './states';
+import { MODULE_INFO } from './modules';
+import { Header } from '../features/shared';
 
 export function useSession() {
   const [s, setS] = useState(readSession);
@@ -15,40 +25,108 @@ export function useSession() {
   return s;
 }
 
+/** Ends the session at its expiry time even if the tab is idle, so the next action never runs on a dead token. */
+function useExpiry(expiresAt?: string) {
+  useEffect(() => {
+    if (!expiresAt) return;
+    const ms = Date.parse(expiresAt) - Date.now();
+    const id = setTimeout(() => writeSession(null), Math.max(0, Math.min(ms, 2 ** 31 - 1)));
+    return () => clearTimeout(id);
+  }, [expiresAt]);
+}
+
+export function RequireModule({ m, children }: { m: ModuleKey; children: ReactNode }) {
+  const s = useSession();
+  if (!s?.modules?.includes(m)) return <NotEnabledState module={m} canManage={s?.role === 'owner' || s?.role === 'admin'} />;
+  return <>{children}</>;
+}
+
+function WorkspaceSwitcher() {
+  const s = useSession()!;
+  const { t } = useI18n();
+  const nav = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  const q = useQuery(open ? 'session:workspaces' : null, () => sessionPort.workspaces());
+  useEffect(() => {
+    if (!open) return;
+    const onDoc = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', onDoc); document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDoc); document.removeEventListener('keydown', onKey); };
+  }, [open]);
+  const choose = async (id: string) => {
+    if (busy) return;
+    if (id === s.tenantId) { setOpen(false); return; }
+    setBusy(id);
+    try { await sessionPort.select(id); clearCache(); setOpen(false); nav('/app', { replace: true }); toast(t('Đã chuyển không gian làm việc'), 'info'); }
+    catch (x) { toast(errorMessage(x), 'danger'); } finally { setBusy(null); }
+  };
+  return (
+    <div className="ws-switch-wrap" ref={ref}>
+      <button className="ws-switch-btn" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <span className="ws-mono" aria-hidden>{(s.workspaceName ?? '?').slice(0, 1)}</span>
+        <span className="ws-meta"><b data-testid="active-tenant">{s.workspaceName ?? s.tenantId}</b><small>{t(ROLE_LABEL[s.role ?? ''] ?? s.role ?? '')}</small></span>
+        <Icon name="chevron-down" size={14} />
+      </button>
+      {open && (
+        <div className="ws-menu" role="menu" aria-label={t('Không gian làm việc')}>
+          <p className="ws-menu-h">{t('Không gian làm việc')}</p>
+          {q.loading && <div className="skel" style={{ height: 40, margin: 8 }} />}
+          {q.error && <p className="form-err" style={{ margin: 8 }}>{q.error.message}</p>}
+          {q.data?.items.map((w) => (
+            <button key={w.id} role="menuitemradio" aria-checked={w.id === s.tenantId} className={`ws-menu-item ${w.id === s.tenantId ? 'on' : ''}`} disabled={!!busy} onClick={() => choose(w.id)}>
+              <span className="ws-mono" aria-hidden>{w.name.slice(0, 1)}</span>
+              <span className="ws-meta"><b>{w.name}</b><small>{t(ROLE_LABEL[w.role] ?? w.role)}</small></span>
+              {w.id === s.tenantId && <Icon name="check" size={16} />}
+            </button>
+          ))}
+          <Link role="menuitem" className="ws-menu-item add" to="/onboarding" onClick={() => setOpen(false)}>{t('+ Tạo không gian làm việc mới')}</Link>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function ApiShell() {
   const s = useSession();
   const loc = useLocation();
   const nav = useNavigate();
   const { theme } = useTheme();
+  const { t } = useI18n();
   const [sideOpen, setSideOpen] = useState(false);
   useEffect(() => setSideOpen(false), [loc.pathname]);
-  if (!s) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname)}&expired=1`} replace />;
+  useExpiry(s?.expiresAt);
+  if (!s) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname + loc.search)}&expired=1`} replace />;
   if (!s.tenantId) return <Navigate to="/workspaces" replace />;
+  const mods = (s.modules ?? []) as ModuleKey[];
+  const admin = s.role !== 'viewer';
   const logout = async () => {
     try { await sessionPort.logout(); } catch { /* session is cleared locally either way */ }
-    clearCache(); toast('Đã đăng xuất', 'info'); nav('/login', { replace: true });
+    clearCache(); toast(t('Đã đăng xuất'), 'info'); nav('/login', { replace: true });
   };
+  const item = (to: string, icon: Parameters<typeof Icon>[0]['name'], label: string, end = false) =>
+    <NavLink to={to} end={end} className={({ isActive }) => `nav-item ${isActive ? 'on' : ''}`}><Icon name={icon} size={20} />{t(label)}</NavLink>;
   return (
     <div className={`app-root app ${sideOpen ? 'side-open' : ''}`}>
-      <a className="skip" href="#main">Bỏ qua tới nội dung</a>
-      <aside className="side" aria-label="Điều hướng phân hệ">
+      <a className="skip" href="#main">{t('Bỏ qua tới nội dung')}</a>
+      <aside className="side" aria-label={t('Điều hướng phân hệ')}>
         <span className="side-logo"><Logo variant="compact" tone={theme === 'dark' ? 'dark' : 'light'} /></span>
-        <p className="side-label">CRM</p>
-        <NavLink to="/app/crm/leads" className={({ isActive }) => `nav-item ${isActive ? 'on' : ''}`}><Icon name="users" size={20} />Lead</NavLink>
+        {item('/app', 'nav-home', 'Tổng quan', true)}
+        {mods.includes('crm') && <><p className="side-label">CRM</p>{item('/app/crm/leads', 'users', 'Lead')}</>}
+        {admin && <><p className="side-label">{t('Quản trị')}</p>{item('/app/admin/modules', 'nav-admin', 'Phân hệ')}</>}
         <div className="side-spacer" />
-        <div className="side-tenant">
-          <p>Không gian làm việc</p>
-          <b data-testid="active-tenant">{s.workspaceName ?? s.tenantId}</b>
-          <button className="link ws-switch" onClick={() => { clearCache(); nav('/workspaces'); }}>Đổi không gian làm việc →</button>
-        </div>
       </aside>
       <div className="side-scrim" onClick={() => setSideOpen(false)} />
       <div className="main-col">
         <header className="top">
-          <button className="top-burger" aria-label="Mở điều hướng" onClick={() => setSideOpen(true)}><Icon name="layers" size={18} /></button>
-          <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 12 }}>
-            <span className="note">{s.displayName}</span>
-            <button className="btn secondary" onClick={logout}>Đăng xuất</button>
+          <button className="top-burger" aria-label={t('Mở điều hướng')} onClick={() => setSideOpen(true)}><Icon name="layers" size={18} /></button>
+          <WorkspaceSwitcher />
+          <div className="top-right">
+            <PrefsToggles />
+            <span className="note top-user">{s.displayName}</span>
+            <button className="btn secondary" onClick={logout}>{t('Đăng xuất')}</button>
           </div>
         </header>
         <main id="main" className="page" tabIndex={-1}><ErrorBoundary><Outlet /></ErrorBoundary></main>
@@ -56,5 +134,23 @@ export function ApiShell() {
       <ToastHost />
       <ConfirmHost />
     </div>
+  );
+}
+
+export function WorkspaceHome() {
+  const s = useSession()!;
+  const { t } = useI18n();
+  const mods = (s.modules ?? []) as ModuleKey[];
+  return (
+    <>
+      <Header crumbs={['Tổng quan']} title={s.workspaceName ?? ''} sub={<>{t('Vai trò của bạn')}: {t(ROLE_LABEL[s.role ?? ''] ?? s.role ?? '')}</>} />
+      <div className="home-mods">
+        {(Object.keys(MODULE_INFO) as ModuleKey[]).map((k) => {
+          const on = mods.includes(k);
+          const body = <><b>{t(MODULE_INFO[k].label)}</b><p className="note">{t(MODULE_INFO[k].desc)}</p><span className={`pill ${on ? 'success' : 'neutral'}`}><i />{t(on ? 'Đang bật' : 'Đang tắt')}</span></>;
+          return on && k === 'crm' ? <Link key={k} className="card home-mod" to={MODULE_INFO[k].home}>{body}</Link> : <div key={k} className="card home-mod">{body}</div>;
+        })}
+      </div>
+    </>
   );
 }

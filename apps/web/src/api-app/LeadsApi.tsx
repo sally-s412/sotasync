@@ -4,7 +4,8 @@
  */
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Btn, Card, Empty } from '../components/ui/primitives';
+import { Btn, Card } from '../components/ui/primitives';
+import { ConflictBanner, ErrorState, LoadingState } from './states';
 import { DL, DataTable, FormDrawer, toast, type FieldDef } from '../components/kit/kit';
 import { dtt } from '../components/kit/format';
 import { Header, Status } from '../features/shared';
@@ -34,10 +35,6 @@ const toDraft = (v: Record<string, unknown>, ownerId: string): LeadDraft => ({
   company: String(v.company ?? ''), contactName: String(v.contactName ?? ''), jobTitle: String(v.jobTitle ?? ''), email: String(v.email ?? ''),
   phone: String(v.phone ?? ''), source: String(v.source ?? ''), notes: String(v.notes ?? ''), ownerId,
 });
-const ErrorState = ({ error, retry }: { error: ApiError; retry: () => void }) => (
-  <div className="card"><Empty icon={error.kind === 'forbidden' ? 'lock' : 'x'} title={error.kind === 'forbidden' ? 'Bạn không có quyền xem mục này' : 'Không tải được dữ liệu'} body={error.message}
-    action={error.kind !== 'forbidden' && <Btn onClick={retry}>Thử lại</Btn>} /></div>
-);
 
 export function LeadsApiPage() {
   const nav = useNavigate();
@@ -77,13 +74,12 @@ export function LeadsApiPage() {
 export function LeadApiDetail() {
   const { id = '' } = useParams();
   const [edit, setEdit] = useState(false);
+  const [conflict, setConflict] = useState(false);
   const me = useQuery('session:me', () => sessionPort.me());
   const q = useQuery(`leads:item:${id}`, () => leadsPort.get(id));
   const save = useMutation(({ l, v }: { l: LeadRecord; v: Record<string, unknown> }) => leadsPort.update(l.id, toDraft(v, l.owner.id), l.version), { invalidates: ['leads:'] });
-  if (q.loading && !q.data) return <div className="card" aria-busy="true"><div className="skel" style={{ height: 160 }} /></div>;
-  if (q.error) return q.error.kind === 'not_found'
-    ? <div className="card"><Empty icon="inbox" title="Không tìm thấy lead" body="Lead có thể đã bị xoá, thuộc không gian làm việc khác hoặc bạn không có quyền xem." action={<Link className="btn secondary" to="/app/crm/leads">Quay lại danh sách</Link>} /></div>
-    : <ErrorState error={q.error} retry={q.refetch} />;
+  if (q.loading && !q.data) return <LoadingState rows={3} height={80} />;
+  if (q.error) return <ErrorState error={q.error} retry={q.refetch} notFound={{ title: 'Không tìm thấy lead', body: 'Lead có thể đã bị xoá, thuộc không gian làm việc khác hoặc bạn không có quyền xem.', back: '/app/crm/leads', backLabel: 'Quay lại danh sách' }} />;
   const l = q.data!;
   const canWrite = !!me.data?.permissions.includes('lead:write') && l.status !== 'converted';
   return (
@@ -91,6 +87,7 @@ export function LeadApiDetail() {
       <Header crumbs={['CRM', { label: 'Lead', to: '/app/crm/leads' }]} title={l.company} status={<Status m={LEAD_STATUS} v={l.status} />}
         sub={`${l.contactName}${l.jobTitle ? ` · ${l.jobTitle}` : ''} · ${l.source}`}
         actions={canWrite && <Btn icon="file" onClick={() => setEdit(true)}>Sửa</Btn>} />
+      {conflict && <ConflictBanner onReload={() => { setConflict(false); void q.refetch(); }} onDismiss={() => setConflict(false)} />}
       <div className="dgrid">
         <div className="stack">
           <Card title="Thông tin lead">
@@ -106,7 +103,7 @@ export function LeadApiDetail() {
         initial={{ company: l.company, contactName: l.contactName, jobTitle: l.jobTitle ?? '', email: l.email ?? '', phone: l.phone ?? '', source: l.source, notes: l.notes ?? '' }}
         onSubmit={async (v) => {
           try { await save.mutate({ l, v }); toast('Đã cập nhật lead'); }
-          catch (e) { if (e instanceof ApiError && e.kind === 'precondition') void q.refetch(); throw e; }
+          catch (e) { if (e instanceof ApiError && (e.kind === 'precondition' || e.kind === 'conflict')) { setConflict(true); setEdit(false); return; } throw e; }
         }} />
     </>
   );

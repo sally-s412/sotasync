@@ -1,0 +1,19 @@
+import type { ModuleKey } from '../services/data/ports';
+/** Module catalogue shown in onboarding and entitlement admin (keys follow the platform contract). */
+export const MODULE_INFO: Record<ModuleKey, { label: string; desc: string; home: string; value: string; uses: string[] }> = {
+  crm: {
+    label: 'CRM', desc: 'Lead, khách hàng, cơ hội, hoạt động.', home: '/app/crm/leads',
+    value: 'Không bỏ lỡ khách hàng tiềm năng nào.',
+    uses: ['Thu thập và phân loại lead', 'Giao lead cho nhân viên phụ trách', 'Theo dõi lịch sử liên hệ'],
+  },
+  sales: {
+    label: 'Bán hàng', desc: 'Báo giá, phê duyệt, đơn bán, công nợ.', home: '/app/sales',
+    value: 'Từ báo giá đến đơn hàng, có kiểm soát.',
+    uses: ['Lập và gửi báo giá', 'Phê duyệt trước khi gửi khách hàng', 'Theo dõi đơn hàng và thanh toán'],
+  },
+  care: {
+    label: 'Chăm sóc khách hàng', desc: 'Yêu cầu hỗ trợ và cam kết thời gian xử lý.', home: '/app/care',
+    value: 'Phản hồi khách hàng đúng hẹn.',
+    uses: ['Tiếp nhận yêu cầu hỗ trợ', 'Giao việc và theo dõi tiến độ', 'Cam kết thời gian xử lý'],
+  },
+};

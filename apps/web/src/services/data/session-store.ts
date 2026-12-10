@@ -5,7 +5,7 @@
  */
 import { session } from '../../lib/storage';
 const KEY = 'ss-api-session';
-export interface StoredSession { token: string; expiresAt: string; tenantId?: string; workspaceName?: string; displayName: string; email?: string }
+export interface StoredSession { token: string; expiresAt: string; tenantId?: string; workspaceName?: string; role?: string; modules?: string[]; displayName: string; email?: string }
 type Listener = (s: StoredSession | null) => void;
 const listeners = new Set<Listener>();
 

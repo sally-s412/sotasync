@@ -6,3 +6,5 @@ qa/compare
 .vercel
 qa/shots/
 dist-api
+dist-api-mock
+qa/out/
