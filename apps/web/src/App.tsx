@@ -1,6 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { Suspense, lazy, useEffect, type ReactElement } from 'react';
-import { DATA_MODE } from './services/data/mode';
+import { USES_API_APP } from './services/data/mode';
 import type { Permission } from './domain/types';
 import { ThemeProvider } from './design-system/theme';
 import { I18nProvider } from './i18n';
@@ -49,7 +49,7 @@ export function App() {
       <I18nProvider>
         <BrowserRouter>
           <ScrollToTop />
-          {DATA_MODE === 'api' ? <Suspense fallback={null}><ApiApp /></Suspense> : <>
+          {USES_API_APP ? <Suspense fallback={null}><ApiApp /></Suspense> : <>
           <HashRedirect />
           <Routes>
             <Route path="/" element={<LandingPage />} />

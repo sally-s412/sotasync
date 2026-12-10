@@ -23,8 +23,18 @@ export const httpSession: SessionPort = {
     const list = await this.workspaces();
     const s = await request<Session>(`/workspaces/${encodeURIComponent(id)}/select`, { method: 'POST' });
     // Selecting a workspace issues a new token bound to that tenant; the server re-checks membership.
-    writeSession({ token: s.token, expiresAt: s.expiresAt, tenantId: s.tenantId, workspaceName: list.items.find((w) => w.id === id)?.name, displayName: s.displayName, email: s.email });
+    const w = list.items.find((x) => x.id === id);
+    writeSession({ token: s.token, expiresAt: s.expiresAt, tenantId: s.tenantId, workspaceName: w?.name, role: w?.role, modules: w?.modules, displayName: s.displayName, email: s.email });
   },
   me: () => request<Actor>('/me'),
+  createWorkspace: (name, requestKey) => request<{ id: string; name: string }>('/workspaces', { method: 'POST', body: { name }, idempotencyKey: requestKey }),
+  async setModules(id, modules) {
+    await request(`/workspaces/${encodeURIComponent(id)}/modules`, { method: 'PATCH', body: { modules } });
+    const cur = readSession();
+    if (cur?.tenantId === id) writeSession({ ...cur, modules });
+  },
+  async invite(id, email, role) {
+    await request(`/workspaces/${encodeURIComponent(id)}/members`, { method: 'POST', body: { email, role, active: true } });
+  },
 };
 export const hasTenantSession = () => !!readSession()?.tenantId;

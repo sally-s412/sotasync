@@ -41,10 +41,32 @@ export interface Account { email: string; displayName: string }
 export interface WorkspaceSummary { id: string; name: string; role: string; modules: string[] }
 export interface Actor { id: string; tenantId: string; displayName: string; permissions: string[]; timeZone: string }
 
+export type ModuleKey = 'crm' | 'sales' | 'care';
+export const MODULE_KEYS: ModuleKey[] = ['crm', 'sales', 'care'];
+export type MemberRole = 'admin' | 'sales' | 'approver' | 'viewer' | 'finance' | 'support';
+
 export interface SessionPort {
   login(email: string, password: string): Promise<Account>;
   logout(): Promise<void>;
   workspaces(): Promise<{ account: Account; selectedId: string | null; items: WorkspaceSummary[] }>;
   select(workspaceId: string): Promise<void>;
   me(): Promise<Actor>;
+  /** Onboarding: the caller becomes owner. `requestKey` makes a double submit create one workspace. */
+  createWorkspace(name: string, requestKey: string): Promise<{ id: string; name: string }>;
+  setModules(workspaceId: string, modules: ModuleKey[]): Promise<void>;
+  /** Adds an existing account, or (once the invitation endpoint exists) sends an invitation. */
+  invite(workspaceId: string, email: string, role: MemberRole): Promise<void>;
+}
+
+export type InvitationStatus = 'pending' | 'expired' | 'accepted' | 'revoked';
+export interface Invitation { workspaceName: string; inviterName: string; email: string; role: string; status: InvitationStatus; accountExists: boolean }
+
+/** Account recovery and invitations. Endpoints are proposed (contract gaps P0-G1..G3), not yet in KimKim-ERP-API. */
+export interface AccountPort {
+  /** Always resolves the same way whether or not the email has an account (no account enumeration). */
+  requestPasswordReset(email: string): Promise<void>;
+  checkResetToken(token: string): Promise<{ email: string }>;
+  resetPassword(token: string, password: string): Promise<void>;
+  getInvitation(token: string): Promise<Invitation>;
+  acceptInvitation(token: string, input: { displayName?: string; password?: string }): Promise<void>;
 }

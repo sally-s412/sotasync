@@ -22,6 +22,13 @@ jobs:
         run: npx vite build --outDir ../../dist-api
         working-directory: apps/web
         env: { VITE_DATA_MODE: api }
+      - name: Build Production UI on mock adapters (api-mock, QA only)
+        run: npx vite build --outDir ../../dist-api-mock
+        working-directory: apps/web
+        env: { VITE_DATA_MODE: api-mock }
+      - name: api-mock is refused for Vercel Production
+        run: "! VITE_DATA_MODE=api-mock VERCEL_ENV=production npx vite build --outDir /tmp/never"
+        working-directory: apps/web
       - name: Install Playwright for QA (not a project dependency)
         run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
       - name: Demo regression (QA suite + runtime checks)
@@ -29,5 +36,9 @@ jobs:
           (cd apps/web && npx vite preview --port 4173 --strictPort &) && npx wait-on -t 30000 http://localhost:4173
           node qa/run-qa.mjs
           node qa/verify-demo-runtime.mjs
+      - name: Production UI P0 (auth, onboarding, workspaces, entitlements, states)
+        run: |
+          (cd apps/web && npx vite preview --outDir ../../dist-api-mock --port 4176 --strictPort &) && npx wait-on -t 30000 http://localhost:4176/login
+          BASE=http://localhost:4176 OUT=qa/out/prod-ui-p0 node qa/prod-ui-p0.mjs
   # The api-mode E2E (qa/e2e-lead-slice.mjs) needs the backend in this repository; it is added to CI with the
   # apps/api import (PR-C, after Q1). Until then it is run locally against the KimKim-ERP-API baseline.

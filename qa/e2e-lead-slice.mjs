@@ -40,9 +40,11 @@ const text = (p) => p.evaluate(() => document.body.innerText);
 const login = async (p, who, wsName) => {
   await p.goto(base + '/login', { waitUntil: 'networkidle' });
   await p.fill('#login-email', who.email); await p.fill('#login-password', pw);
-  await p.getByRole('button', { name: 'Đăng nhập' }).click();
+  await p.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await p.waitForURL(/\/workspaces/);
   await p.getByRole('button', { name: new RegExp(wsName) }).click();
+  await p.waitForURL(/\/app$/);
+  await p.getByRole('link', { name: 'Lead', exact: true }).click();
   await p.waitForURL(/\/app\/crm\/leads/);
   await p.waitForLoadState('networkidle');
 };
@@ -55,7 +57,7 @@ await check('Unauthenticated access to /app redirects to login', async () => {
 });
 await check('Wrong password shows an error and no session', async () => {
   await pa.fill('#login-email', A.email); await pa.fill('#login-password', 'wrong-password-123');
-  await pa.getByRole('button', { name: 'Đăng nhập' }).click();
+  await pa.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await pa.getByRole('alert').waitFor();
   ok(/không đúng/.test(await text(pa)), 'no error text');
   ok(!(await pa.evaluate(() => sessionStorage.getItem('ss-api-session'))), 'session stored');
@@ -96,15 +98,16 @@ await check('Update lead: new values saved with version 2 and survive reload', a
   ok(t.includes('0903 112 457') && t.includes('Quan tâm CRM + ERP'), 'values missing after reload');
   ok(sql(`select version||'|'||(contact->>'phone')||'|'||notes from "Lead" where "tenantId"='${wsA.id}' and id='${leadId}'`) === '2|0903 112 457|Quan tâm CRM + ERP', 'db not updated');
 });
-await check('Concurrent modification: stale edit gets a conflict message, nothing overwritten', async () => {
+await check('Concurrent modification: stale edit shows the conflict banner, nothing overwritten, reload shows the other change', async () => {
   const other = await call(`/leads/${leadId}`, { method: 'PATCH', token: (await pa.evaluate(() => JSON.parse(sessionStorage.getItem('ss-api-session')).token)), headers: { 'If-Match': '"2"' }, body: { notes: 'Sửa từ thiết bị khác' } });
   ok(other.status === 200, 'background update ' + other.status);
   await pa.getByRole('button', { name: 'Sửa' }).click();
   await pa.fill('#f-notes', 'Bản sửa cũ');
   await pa.getByRole('button', { name: 'Lưu', exact: true }).click();
-  await pa.getByText(/vừa được người khác cập nhật/).waitFor();
+  await pa.locator('[data-state=conflict]').waitFor();
   ok(sql(`select notes from "Lead" where id='${leadId}'`) === 'Sửa từ thiết bị khác', 'stale write overwrote data');
-  await pa.getByRole('button', { name: 'Huỷ' }).click();
+  await pa.getByRole('button', { name: 'Tải lại' }).click();
+  await pa.getByText('Sửa từ thiết bị khác').waitFor();
 });
 await check('Lost response on create: retry reuses the Idempotency-Key, still one new record', async () => {
   await pa.goto(base + '/app/crm/leads', { waitUntil: 'networkidle' });
