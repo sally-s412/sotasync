@@ -99,7 +99,7 @@ export function ProductPreview({ kind = 'pipeline' }: { kind?: 'pipeline' | 'rec
           {cols.map(([c, cards]) => (
             <div key={c} className="ax-col">
               <small>{t(c)}</small>
-              {cards.map(([n, v]) => <div key={n} className="ax-lead"><b>{n}</b><span>{v}</span></div>)}
+              {cards.map(([n, v]) => <div key={n} className="ax-lead"><b>{n}</b><span>{t(v)}</span></div>)}
             </div>
           ))}
         </div>

@@ -1,6 +1,8 @@
 # Production UI — P0 (access, workspace, entitlements, shared states)
 
 Status: **implemented in FE on mock adapters + designed in Figma — awaiting PO review.**
+
+> **Visual redesign:** the v1 visuals described in §5 were rejected by the PO and are superseded by [prod-ui-p0-redesign.md](prod-ui-p0-redesign.md) (P0 v2, Figma section 14). Scope, data modes, fixtures and backend contracts below are unchanged.
 Real backend endpoints for password reset and invitations do not exist yet (see §4); in `api` mode those screens show an honest "not available on the server" error, never a fake success.
 
 ## 1. Scope and coverage check
@@ -45,7 +47,7 @@ Password for all accounts: `Sotasync-2026`. Accounts: `an@example.com` (owner of
 
 Email delivery for resets/invitations depends on the mail provider decision (PO register) and is not claimed as working.
 
-## 5. Figma
+## 5. Figma (v1 — before, superseded)
 
 File `iYc0gxmwtVWzvcwIHZOc1M`, page *SOTASYNC - TechFest PoC*, section **`420:28237` "13 — PRODUCTION UI · P0"**. All layers editable, bound to the *KK / Direction* variables (Light/Dark modes), font Be Vietnam Pro, no raster screenshots.
 

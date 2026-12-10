@@ -65,7 +65,7 @@ function WorkspacePreview({ d, inline }: { d: Draft; inline?: boolean }) {
       <div className="ax-wsprev-mods">
         {MODULE_KEYS.map((k) => <span key={k} className={`ax-chip ${d.modules.includes(k) ? 'on' : ''}`}><Icon name={MOD_ICON[k]} size={14} />{t(MODULE_INFO[k].label)}</span>)}
       </div>
-      {d.invites.length > 0 && <p className="ax-wsprev-team">{d.invites.length} {t('lời mời đã gửi')}</p>}
+      {d.invites.length > 0 && <p className="ax-wsprev-team">{d.invites.length} {t(d.invites.length === 1 ? 'invites.sent.one' : 'invites.sent.other')}</p>}
     </div>
   );
 }
@@ -205,7 +205,7 @@ export function OnboardingPage() {
           </div>
           <dl className="ax-summary">
             <div><dt>{t('Phân hệ')}</dt><dd>{d.modules.map((k) => t(MODULE_INFO[k].label)).join(' · ')}</dd></div>
-            <div><dt>{t('Đội ngũ')}</dt><dd>{d.invites.length ? `${d.invites.length} ${t('lời mời đã gửi')}` : t('Chưa mời ai — có thể mời sau')}</dd></div>
+            <div><dt>{t('Đội ngũ')}</dt><dd>{d.invites.length ? `${d.invites.length} ${t(d.invites.length === 1 ? 'invites.sent.one' : 'invites.sent.other')}` : t('Chưa mời ai — có thể mời sau')}</dd></div>
           </dl>
           <p className="ax-aside-note">{t('Gợi ý: bắt đầu bằng việc thêm lead đầu tiên hoặc mời người phê duyệt báo giá.')}</p>
           <SubmitBtn type="button" busy={busy} label="Vào SotaSync" busyLabel="Đang mở…" onClick={enter} />

@@ -367,6 +367,8 @@ const pairs: Record<string, [string, string]> = {
   'ex.e4.p1': ['Ngành quan tâm & mức độ', 'Program interest & level'],
   'ex.e4.p2': ['Checklist giấy tờ', 'Document checklist'],
   'ex.e4.p3': ['Kết thúc ở "Đã nộp hồ sơ"', 'Ends at "Application submitted"'],
+  'invites.sent.one': ['lời mời đã gửi', 'invitation sent'],
+  'invites.sent.other': ['lời mời đã gửi', 'invitations sent'],
 };
 
 export const dict: Record<Lang, Record<string, string>> = { vi: {}, en: {} };

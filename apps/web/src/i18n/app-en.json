@@ -833,5 +833,9 @@
  "Tiếp nhận yêu cầu hỗ trợ": "Receive support requests",
  "Giao việc và theo dõi tiến độ": "Assign and track progress",
  "Cam kết thời gian xử lý": "Commit to response times",
- "Bước": "Step"
+ "Bước": "Step",
+ "45 tr ₫": "₫45M",
+ "18 tr ₫": "₫18M",
+ "120 tr ₫": "₫120M",
+ "86 tr ₫": "₫86M"
 }
