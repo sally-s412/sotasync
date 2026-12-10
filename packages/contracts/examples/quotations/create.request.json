@@ -1,0 +1,34 @@
+{
+  "summary": "Draft quotation with two lines",
+  "value": {
+    "customerId": "cus_01HZX3K9",
+    "title": "Triển khai ERP Hòa Bình",
+    "currency": "VND",
+    "validUntil": "2026-12-31",
+    "paymentTerms": "Thanh toán 50% khi ký, 50% khi nghiệm thu.",
+    "lines": [
+      {
+        "productId": null,
+        "description": "Triển khai KimKim ERP gói chuẩn",
+        "unit": "gói",
+        "quantity": 1,
+        "unitPrice": {
+          "amount": 150000000,
+          "currency": "VND"
+        },
+        "discountPercent": 0
+      },
+      {
+        "productId": null,
+        "description": "Thuê bao người dùng 12 tháng",
+        "unit": "người dùng",
+        "quantity": 50,
+        "unitPrice": {
+          "amount": 600000,
+          "currency": "VND"
+        },
+        "discountPercent": 10
+      }
+    ]
+  }
+}

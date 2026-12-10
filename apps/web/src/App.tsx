@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
-import { useEffect, type ReactElement } from 'react';
+import { Suspense, lazy, useEffect, type ReactElement } from 'react';
+import { DATA_MODE } from './services/data/mode';
 import type { Permission } from './domain/types';
 import { ThemeProvider } from './design-system/theme';
 import { I18nProvider } from './i18n';
@@ -39,6 +40,8 @@ function HashRedirect() {
   return null;
 }
 const g = (perm: Permission, el: ReactElement) => <Guard perm={perm}>{el}</Guard>;
+/** Staging/Production route tree (real API). Code-split so the Demo bundle never loads it. */
+const ApiApp = lazy(() => import('./api-app/ApiApp'));
 
 export function App() {
   return (
@@ -46,6 +49,7 @@ export function App() {
       <I18nProvider>
         <BrowserRouter>
           <ScrollToTop />
+          {DATA_MODE === 'api' ? <Suspense fallback={null}><ApiApp /></Suspense> : <>
           <HashRedirect />
           <Routes>
             <Route path="/" element={<LandingPage />} />
@@ -134,6 +138,7 @@ export function App() {
             </Route>
             <Route path="*" element={<NotFound standalone />} />
           </Routes>
+          </>}
         </BrowserRouter>
       </I18nProvider>
     </ThemeProvider>

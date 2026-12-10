@@ -1,0 +1,219 @@
+openapi: 3.1.0
+info:
+  title: KimKim ERP — Sales orders (W4)
+  version: 0.1.0-draft
+  description: |
+    DRAFT — pending review. W4 creates and reads draft sales orders from accepted quotations.
+    Tracking issue: upstream ERP #2
+
+    A quotation must be internally approved and accepted by the customer. Creation
+    requires an existing contract linked to the same quotation in the same tenant.
+    Record an existing contract with POST /quotations/{quotationId}:record-contract.
+    Use the returned quotation's contract.id. Contract authoring and signature
+    workflows are outside this API. Draft creation can proceed after the accepted quotation's validity date.
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: SalesOrders
+paths:
+  /quotations/{quotationId}:create-order:
+    post:
+      tags: [SalesOrders]
+      operationId: createSalesOrderFromQuotation
+      summary: Create the draft order from an accepted quotation and its linked contract
+      x-kimkim-permission: sales-order:create
+      description: |
+        One order per source quotation in the tenant. The API snapshots the approved
+        quotation's customer, lines, totals, currency and payment terms. Order creation,
+        linking it to the quotation, advancing the quotation version and audit are atomic.
+        Replay of the same request with the same Idempotency-Key returns the original
+        result even after the quotation version changes. Look up replays after authorization
+        and before evaluating the current quotation version. The key is scoped to the
+        caller and tenant. Reusing it with a different quotation or body returns 409.
+        Refresh the quotation after creation to pick up its new ETag and salesOrderId.
+      parameters:
+        - name: quotationId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: './common.yaml#/components/parameters/IfMatch'
+        - $ref: './common.yaml#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSalesOrderInput'
+            example:
+              contractId: con_01HZX7M2
+      responses:
+        '201':
+          description: Draft order created.
+          headers:
+            ETag:
+              $ref: './common.yaml#/components/headers/ETag'
+            Location:
+              description: URL of the created order.
+              schema:
+                type: string
+                format: uri-reference
+              example: /api/v1/sales-orders/ord_01HZX7M2
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesOrder'
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '404':
+          description: The quotation or contract is not visible to the caller (`NOT_FOUND`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Problem'
+        '409':
+          description: 'Quotation is not eligible (QUOTATION_INVALID_TRANSITION), contract is not linked (CONTRACT_NOT_LINKED), an order already exists (SALES_ORDER_ALREADY_EXISTS), or the key was reused for a different request (IDEMPOTENCY_KEY_REUSED).'
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Problem'
+        '412':
+          $ref: './common.yaml#/components/responses/PreconditionFailed'
+        '422':
+          $ref: './common.yaml#/components/responses/ValidationFailed'
+  /sales-orders:
+    get:
+      tags: [SalesOrders]
+      operationId: listSalesOrders
+      summary: List sales orders
+      x-kimkim-permission: sales-order:read
+      parameters:
+        - $ref: './common.yaml#/components/parameters/Cursor'
+        - $ref: './common.yaml#/components/parameters/Limit'
+        - name: customerId
+          in: query
+          schema:
+            type: string
+        - name: quotationId
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: One page of orders, newest first with ID as the tie-breaker.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, page]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SalesOrderSummary'
+                  page:
+                    $ref: './common.yaml#/components/schemas/PageInfo'
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '422':
+          $ref: './common.yaml#/components/responses/ValidationFailed'
+  /sales-orders/{salesOrderId}:
+    get:
+      tags: [SalesOrders]
+      operationId: getSalesOrder
+      summary: Get a sales order
+      x-kimkim-permission: sales-order:read
+      parameters:
+        - name: salesOrderId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Draft order and its source references.
+          headers:
+            ETag:
+              $ref: './common.yaml#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesOrder'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+components:
+  securitySchemes:
+    bearerAuth:
+      $ref: './common.yaml#/components/securitySchemes/bearerAuth'
+  schemas:
+    CreateSalesOrderInput:
+      type: object
+      required: [contractId]
+      additionalProperties: false
+      properties:
+        contractId:
+          type: string
+          minLength: 1
+          description: ID of the existing contract linked to the source quotation.
+    SalesOrderSummary:
+      type: object
+      required: [id, number, quotationId, contractId, customer, status, grandTotal]
+      properties:
+        id:
+          type: string
+        number:
+          type: string
+          description: Human-readable number assigned by the API.
+        quotationId:
+          type: string
+        contractId:
+          type: string
+        customer:
+          type: object
+          required: [id, name]
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+        status:
+          type: string
+          const: draft
+        grandTotal:
+          $ref: './common.yaml#/components/schemas/Money'
+    SalesOrder:
+      allOf:
+        - $ref: '#/components/schemas/SalesOrderSummary'
+        - type: object
+          required: [currency, lines, totals, audit, version]
+          properties:
+            paymentTerms:
+              type: [string, 'null']
+            currency:
+              type: string
+              pattern: '^[A-Z]{3}$'
+            lines:
+              type: array
+              items:
+                $ref: './quotations.yaml#/components/schemas/QuotationLine'
+            totals:
+              $ref: './quotations.yaml#/components/schemas/QuotationTotals'
+            audit:
+              $ref: './common.yaml#/components/schemas/AuditStamp'
+            version:
+              type: integer
+              readOnly: true

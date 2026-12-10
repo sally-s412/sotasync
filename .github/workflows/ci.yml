@@ -1,0 +1,33 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Contract types are up to date
+        run: npm run check -w @sotasync/contracts
+      - name: Build Demo (mock mode)
+        run: npm run build
+      - name: Build api mode
+        run: npx vite build --outDir ../../dist-api
+        working-directory: apps/web
+        env: { VITE_DATA_MODE: api }
+      - name: Install Playwright for QA (not a project dependency)
+        run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
+      - name: Demo regression (QA suite + runtime checks)
+        run: |
+          (cd apps/web && npx vite preview --port 4173 --strictPort &) && npx wait-on -t 30000 http://localhost:4173
+          node qa/run-qa.mjs
+          node qa/verify-demo-runtime.mjs
+  # The api-mode E2E (qa/e2e-lead-slice.mjs) needs the backend in this repository; it is added to CI with the
+  # apps/api import (PR-C, after Q1). Until then it is run locally against the KimKim-ERP-API baseline.

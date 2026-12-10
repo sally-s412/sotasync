@@ -1,0 +1,1045 @@
+openapi: 3.1.0
+info:
+  title: KimKim ERP — CRM workspace
+  version: 1.0.0
+  description: Customer contacts, opportunity pipeline, activities and Customer 360 timeline.
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+paths:
+  /contacts:
+    get:
+      operationId: listContacts
+      summary: List contacts
+      description: Without an archived filter, returns active contacts.
+      parameters:
+        - in: query
+          name: customerId
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+        - in: query
+          name: q
+          required: false
+          schema:
+            type: string
+        - in: query
+          name: cursor
+          required: false
+          schema:
+            type: string
+        - in: query
+          name: limit
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+        - in: query
+          name: archived
+          required: false
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Contact'
+                  page:
+                    $ref: ./common.yaml#/components/schemas/PageInfo
+                required:
+                  - items
+                  - page
+                additionalProperties: false
+        '400':
+          $ref: ./common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ./common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./common.yaml#/components/responses/NotFound
+        '409':
+          $ref: ./common.yaml#/components/responses/Conflict
+        '412':
+          $ref: ./common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: ./common.yaml#/components/responses/ValidationFailed
+    post:
+      operationId: createContact
+      summary: Create contact
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          description: UUID for retry-safe creation
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactInput'
+      responses:
+        '201':
+          description: Success
+          headers:
+            ETag:
+              description: Resource version
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contact'
+        '400':
+          $ref: ./common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ./common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./common.yaml#/components/responses/NotFound
+        '409':
+          $ref: ./common.yaml#/components/responses/Conflict
+        '412':
+          $ref: ./common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: ./common.yaml#/components/responses/ValidationFailed
+  /contacts/{id}:
+    get:
+      operationId: getContact
+      summary: Get contact
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+      responses:
+        '200':
+          description: Success
+          headers:
+            ETag:
+              description: Resource version
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contact'
+        '400':
+          $ref: ./common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ./common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./common.yaml#/components/responses/NotFound
+        '409':
+          $ref: ./common.yaml#/components/responses/Conflict
+        '412':
+          $ref: ./common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: ./common.yaml#/components/responses/ValidationFailed
+    patch:
+      operationId: updateContact
+      summary: Update contact
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+        - in: header
+          name: If-Match
+          required: true
+          description: Strong ETag last read from the resource
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactPatch'
+      responses:
+        '200':
+          description: Success
+          headers:
+            ETag:
+              description: Resource version
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contact'
+        '400':
+          $ref: ./common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ./common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./common.yaml#/components/responses/NotFound
+        '409':
+          $ref: ./common.yaml#/components/responses/Conflict
+        '412':
+          $ref: ./common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: ./common.yaml#/components/responses/ValidationFailed
+  /opportunities:
+    get:
+      operationId: listOpportunitys
+      summary: List opportunities
+      parameters:
+        - in: query
+          name: customerId
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+        - in: query
+          name: q
+          required: false
+          schema:
+            type: string
+        - in: query
+          name: cursor
+          required: false
+          schema:
+            type: string
+        - in: query
+          name: limit
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+        - in: query
+          name: stage
+          required: false
+          schema:
+            $ref: '#/components/schemas/OpportunityStage'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Opportunity'
+                  page:
+                    $ref: ./common.yaml#/components/schemas/PageInfo
+                required:
+                  - items
+                  - page
+                additionalProperties: false
+        '400':
+          $ref: ./common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ./common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./common.yaml#/components/responses/NotFound
+        '409':
+          $ref: ./common.yaml#/components/responses/Conflict
+        '412':
+          $ref: ./common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: ./common.yaml#/components/responses/ValidationFailed
+    post:
+      operationId: createOpportunity
+      summary: Create opportunity
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          description: UUID for retry-safe creation
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpportunityInput'
+      responses:
+        '201':
+          description: Success
+          headers:
+            ETag:
+              description: Resource version
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Opportunity'
+        '400':
+          $ref: ./common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ./common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./common.yaml#/components/responses/NotFound
+        '409':
+          $ref: ./common.yaml#/components/responses/Conflict
+        '412':
+          $ref: ./common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: ./common.yaml#/components/responses/ValidationFailed
+  /opportunities/{id}:
+    get:
+      operationId: getOpportunity
+      summary: Get opportunity
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+      responses:
+        '200':
+          description: Success
+          headers:
+            ETag:
+              description: Resource version
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Opportunity'
+        '400':
+          $ref: ./common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ./common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./common.yaml#/components/responses/NotFound
+        '409':
+          $ref: ./common.yaml#/components/responses/Conflict
+        '412':
+          $ref: ./common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: ./common.yaml#/components/responses/ValidationFailed
+    patch:
+      operationId: updateOpportunity
+      summary: Update opportunity
+      description: Closed opportunities can reopen to negotiation. Amount is an integer in VND.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+        - in: header
+          name: If-Match
+          required: true
+          description: Strong ETag last read from the resource
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpportunityPatch'
+      responses:
+        '200':
+          description: Success
+          headers:
+            ETag:
+              description: Resource version
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Opportunity'
+        '400':
+          $ref: ./common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ./common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./common.yaml#/components/responses/NotFound
+        '409':
+          $ref: ./common.yaml#/components/responses/Conflict
+        '412':
+          $ref: ./common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: ./common.yaml#/components/responses/ValidationFailed
+  /activities:
+    get:
+      operationId: listActivitys
+      summary: List activities
+      parameters:
+        - in: query
+          name: customerId
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+        - in: query
+          name: q
+          required: false
+          schema:
+            type: string
+        - in: query
+          name: cursor
+          required: false
+          schema:
+            type: string
+        - in: query
+          name: limit
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+        - in: query
+          name: status
+          required: false
+          schema:
+            $ref: '#/components/schemas/ActivityStatus'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Activity'
+                  page:
+                    $ref: ./common.yaml#/components/schemas/PageInfo
+                required:
+                  - items
+                  - page
+                additionalProperties: false
+        '400':
+          $ref: ./common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ./common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./common.yaml#/components/responses/NotFound
+        '409':
+          $ref: ./common.yaml#/components/responses/Conflict
+        '412':
+          $ref: ./common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: ./common.yaml#/components/responses/ValidationFailed
+    post:
+      operationId: createActivity
+      summary: Create activity
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          description: UUID for retry-safe creation
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivityInput'
+      responses:
+        '201':
+          description: Success
+          headers:
+            ETag:
+              description: Resource version
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Activity'
+        '400':
+          $ref: ./common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ./common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./common.yaml#/components/responses/NotFound
+        '409':
+          $ref: ./common.yaml#/components/responses/Conflict
+        '412':
+          $ref: ./common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: ./common.yaml#/components/responses/ValidationFailed
+  /activities/{id}:
+    get:
+      operationId: getActivity
+      summary: Get activity
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+      responses:
+        '200':
+          description: Success
+          headers:
+            ETag:
+              description: Resource version
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Activity'
+        '400':
+          $ref: ./common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ./common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./common.yaml#/components/responses/NotFound
+        '409':
+          $ref: ./common.yaml#/components/responses/Conflict
+        '412':
+          $ref: ./common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: ./common.yaml#/components/responses/ValidationFailed
+    patch:
+      operationId: updateActivity
+      summary: Update activity
+      description: Complete or cancel a planned activity with a result. Reschedule by changing dueAt.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+        - in: header
+          name: If-Match
+          required: true
+          description: Strong ETag last read from the resource
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivityPatch'
+      responses:
+        '200':
+          description: Success
+          headers:
+            ETag:
+              description: Resource version
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Activity'
+        '400':
+          $ref: ./common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ./common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./common.yaml#/components/responses/NotFound
+        '409':
+          $ref: ./common.yaml#/components/responses/Conflict
+        '412':
+          $ref: ./common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: ./common.yaml#/components/responses/ValidationFailed
+  /customers/{id}/timeline:
+    get:
+      operationId: getCustomerTimeline
+      summary: Read CRM history newest first
+      parameters:
+        - in: query
+          name: cursor
+          required: false
+          schema:
+            type: string
+        - in: query
+          name: limit
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TimelineEvent'
+                  page:
+                    $ref: ./common.yaml#/components/schemas/PageInfo
+                required:
+                  - items
+                  - page
+                additionalProperties: false
+        '400':
+          $ref: ./common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ./common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ./common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ./common.yaml#/components/responses/NotFound
+        '409':
+          $ref: ./common.yaml#/components/responses/Conflict
+        '412':
+          $ref: ./common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: ./common.yaml#/components/responses/ValidationFailed
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    OpportunityStage:
+      type: string
+      enum:
+        - new
+        - discovery
+        - proposal
+        - negotiation
+        - won
+        - lost
+    ActivityStatus:
+      type: string
+      enum:
+        - planned
+        - done
+        - cancelled
+    Contact:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 100
+        customerId:
+          type: string
+          minLength: 1
+          maxLength: 100
+        updatedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          minimum: 1
+        fullName:
+          type: string
+          minLength: 1
+          maxLength: 160
+        jobTitle:
+          anyOf:
+            - type: string
+              minLength: 0
+              maxLength: 100
+            - type: 'null'
+        email:
+          anyOf:
+            - type: string
+              minLength: 0
+              maxLength: 254
+              format: email
+            - type: 'null'
+        phone:
+          anyOf:
+            - type: string
+              minLength: 0
+              maxLength: 40
+            - type: 'null'
+        archived:
+          type: boolean
+      required:
+        - id
+        - customerId
+        - updatedAt
+        - version
+        - fullName
+        - archived
+      additionalProperties: false
+    Opportunity:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 100
+        customerId:
+          type: string
+          minLength: 1
+          maxLength: 100
+        updatedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          minimum: 1
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        amount:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        expectedClose:
+          anyOf:
+            - type: string
+              format: date
+            - type: 'null'
+        stage:
+          $ref: '#/components/schemas/OpportunityStage'
+        owner:
+          $ref: ./common.yaml#/components/schemas/EmployeeRef
+      required:
+        - id
+        - customerId
+        - updatedAt
+        - version
+        - title
+        - amount
+        - stage
+        - owner
+      additionalProperties: false
+    Activity:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 100
+        customerId:
+          type: string
+          minLength: 1
+          maxLength: 100
+        updatedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          minimum: 1
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 200
+        kind:
+          type: string
+          enum:
+            - call
+            - meeting
+            - email
+            - task
+        dueAt:
+          type: string
+          format: date-time
+        opportunityId:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 100
+            - type: 'null'
+        status:
+          $ref: '#/components/schemas/ActivityStatus'
+        result:
+          anyOf:
+            - type: string
+              minLength: 0
+              maxLength: 1000
+            - type: 'null'
+        owner:
+          $ref: ./common.yaml#/components/schemas/EmployeeRef
+      required:
+        - id
+        - customerId
+        - updatedAt
+        - version
+        - subject
+        - kind
+        - dueAt
+        - status
+        - owner
+      additionalProperties: false
+    TimelineEvent:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 100
+        resource:
+          type: string
+        resourceId:
+          type: string
+          minLength: 1
+          maxLength: 100
+        action:
+          type: string
+        actor:
+          $ref: ./common.yaml#/components/schemas/EmployeeRef
+        fromStatus:
+          anyOf:
+            - type: string
+            - type: 'null'
+        toStatus:
+          anyOf:
+            - type: string
+            - type: 'null'
+        at:
+          type: string
+          format: date-time
+      required:
+        - id
+        - resource
+        - resourceId
+        - action
+        - actor
+        - at
+      additionalProperties: false
+    ContactInput:
+      type: object
+      properties:
+        customerId:
+          type: string
+          minLength: 1
+          maxLength: 100
+        fullName:
+          type: string
+          minLength: 1
+          maxLength: 160
+        jobTitle:
+          anyOf:
+            - type: string
+              minLength: 0
+              maxLength: 100
+            - type: 'null'
+        email:
+          anyOf:
+            - type: string
+              minLength: 0
+              maxLength: 254
+              format: email
+            - type: 'null'
+        phone:
+          anyOf:
+            - type: string
+              minLength: 0
+              maxLength: 40
+            - type: 'null'
+      required:
+        - customerId
+        - fullName
+      additionalProperties: false
+    ContactPatch:
+      type: object
+      properties:
+        fullName:
+          type: string
+          minLength: 1
+          maxLength: 160
+        jobTitle:
+          anyOf:
+            - type: string
+              minLength: 0
+              maxLength: 100
+            - type: 'null'
+        email:
+          anyOf:
+            - type: string
+              minLength: 0
+              maxLength: 254
+              format: email
+            - type: 'null'
+        phone:
+          anyOf:
+            - type: string
+              minLength: 0
+              maxLength: 40
+            - type: 'null'
+        archived:
+          type: boolean
+      required: []
+      additionalProperties: false
+      minProperties: 1
+    OpportunityInput:
+      type: object
+      properties:
+        customerId:
+          type: string
+          minLength: 1
+          maxLength: 100
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        amount:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        expectedClose:
+          anyOf:
+            - type: string
+              format: date
+            - type: 'null'
+      required:
+        - customerId
+        - title
+        - amount
+      additionalProperties: false
+    OpportunityPatch:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        amount:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        expectedClose:
+          anyOf:
+            - type: string
+              format: date
+            - type: 'null'
+        stage:
+          $ref: '#/components/schemas/OpportunityStage'
+      required: []
+      additionalProperties: false
+      minProperties: 1
+    ActivityInput:
+      type: object
+      properties:
+        customerId:
+          type: string
+          minLength: 1
+          maxLength: 100
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 200
+        kind:
+          type: string
+          enum:
+            - call
+            - meeting
+            - email
+            - task
+        dueAt:
+          type: string
+          format: date-time
+        opportunityId:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 100
+            - type: 'null'
+      required:
+        - customerId
+        - subject
+        - kind
+        - dueAt
+      additionalProperties: false
+    ActivityPatch:
+      type: object
+      properties:
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 200
+        kind:
+          type: string
+          enum:
+            - call
+            - meeting
+            - email
+            - task
+        dueAt:
+          type: string
+          format: date-time
+        opportunityId:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 100
+            - type: 'null'
+        status:
+          type: string
+          enum:
+            - done
+            - cancelled
+        result:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required: []
+      additionalProperties: false
+      minProperties: 1

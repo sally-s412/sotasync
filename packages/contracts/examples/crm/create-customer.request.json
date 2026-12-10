@@ -1,0 +1,10 @@
+{
+  "summary": "Create a customer from the CRM list",
+  "value": {
+    "name": "Trường Đại học Hòa Bình",
+    "taxCode": "0101234567",
+    "industry": "Giáo dục",
+    "city": "Hà Nội",
+    "ownerId": "EMP-001"
+  }
+}

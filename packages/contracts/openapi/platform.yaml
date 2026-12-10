@@ -1,0 +1,492 @@
+openapi: 3.1.0
+info:
+  title: KimKim ERP — Identity and Workspaces
+  version: 1.0.0
+  description: >-
+    Five-hour revocable bearer sessions. Register an account, create or select an authorized workspace, then
+    call business APIs. Workspace permissions and module entitlements are enforced on every request.
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+paths:
+  /auth/register:
+    post:
+      operationId: registerAccount
+      summary: Register an account
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          $ref: '#/components/responses/Rejected'
+        '401':
+          $ref: '#/components/responses/Rejected'
+        '403':
+          $ref: '#/components/responses/Rejected'
+        '404':
+          $ref: '#/components/responses/Rejected'
+        '409':
+          $ref: '#/components/responses/Rejected'
+        '422':
+          $ref: '#/components/responses/Rejected'
+        '429':
+          $ref: '#/components/responses/Rejected'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterInput'
+  /auth/login:
+    post:
+      operationId: loginAccount
+      summary: Sign in with email and password
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          $ref: '#/components/responses/Rejected'
+        '401':
+          $ref: '#/components/responses/Rejected'
+        '403':
+          $ref: '#/components/responses/Rejected'
+        '404':
+          $ref: '#/components/responses/Rejected'
+        '409':
+          $ref: '#/components/responses/Rejected'
+        '422':
+          $ref: '#/components/responses/Rejected'
+        '429':
+          $ref: '#/components/responses/Rejected'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+  /auth/logout:
+    post:
+      operationId: logoutAccount
+      summary: Revoke the current session
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/Rejected'
+        '401':
+          $ref: '#/components/responses/Rejected'
+        '403':
+          $ref: '#/components/responses/Rejected'
+        '404':
+          $ref: '#/components/responses/Rejected'
+        '409':
+          $ref: '#/components/responses/Rejected'
+        '422':
+          $ref: '#/components/responses/Rejected'
+        '429':
+          $ref: '#/components/responses/Rejected'
+  /workspaces:
+    get:
+      operationId: listWorkspaces
+      summary: List active workspace memberships
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceList'
+        '400':
+          $ref: '#/components/responses/Rejected'
+        '401':
+          $ref: '#/components/responses/Rejected'
+        '403':
+          $ref: '#/components/responses/Rejected'
+        '404':
+          $ref: '#/components/responses/Rejected'
+        '409':
+          $ref: '#/components/responses/Rejected'
+        '422':
+          $ref: '#/components/responses/Rejected'
+        '429':
+          $ref: '#/components/responses/Rejected'
+    post:
+      operationId: createWorkspace
+      summary: Create a workspace as its owner
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  name:
+                    type: string
+                required:
+                  - id
+                  - name
+        '400':
+          $ref: '#/components/responses/Rejected'
+        '401':
+          $ref: '#/components/responses/Rejected'
+        '403':
+          $ref: '#/components/responses/Rejected'
+        '404':
+          $ref: '#/components/responses/Rejected'
+        '409':
+          $ref: '#/components/responses/Rejected'
+        '422':
+          $ref: '#/components/responses/Rejected'
+        '429':
+          $ref: '#/components/responses/Rejected'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 2
+                  maxLength: 100
+              required:
+                - name
+  /workspaces/{id}/select:
+    post:
+      operationId: selectWorkspace
+      summary: Issue a session scoped to this workspace
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          $ref: '#/components/responses/Rejected'
+        '401':
+          $ref: '#/components/responses/Rejected'
+        '403':
+          $ref: '#/components/responses/Rejected'
+        '404':
+          $ref: '#/components/responses/Rejected'
+        '409':
+          $ref: '#/components/responses/Rejected'
+        '422':
+          $ref: '#/components/responses/Rejected'
+        '429':
+          $ref: '#/components/responses/Rejected'
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+  /workspaces/{id}/members:
+    get:
+      operationId: listWorkspaceMembers
+      summary: List members (owner or admin)
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Member'
+        '400':
+          $ref: '#/components/responses/Rejected'
+        '401':
+          $ref: '#/components/responses/Rejected'
+        '403':
+          $ref: '#/components/responses/Rejected'
+        '404':
+          $ref: '#/components/responses/Rejected'
+        '409':
+          $ref: '#/components/responses/Rejected'
+        '422':
+          $ref: '#/components/responses/Rejected'
+        '429':
+          $ref: '#/components/responses/Rejected'
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+    post:
+      operationId: setWorkspaceMember
+      summary: Add or change an existing registered account (owner or admin)
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/Rejected'
+        '401':
+          $ref: '#/components/responses/Rejected'
+        '403':
+          $ref: '#/components/responses/Rejected'
+        '404':
+          $ref: '#/components/responses/Rejected'
+        '409':
+          $ref: '#/components/responses/Rejected'
+        '422':
+          $ref: '#/components/responses/Rejected'
+        '429':
+          $ref: '#/components/responses/Rejected'
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberInput'
+  /workspaces/{id}/modules:
+    patch:
+      operationId: setWorkspaceModules
+      summary: Enable or disable workspace modules (owner or admin)
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/Rejected'
+        '401':
+          $ref: '#/components/responses/Rejected'
+        '403':
+          $ref: '#/components/responses/Rejected'
+        '404':
+          $ref: '#/components/responses/Rejected'
+        '409':
+          $ref: '#/components/responses/Rejected'
+        '422':
+          $ref: '#/components/responses/Rejected'
+        '429':
+          $ref: '#/components/responses/Rejected'
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                modules:
+                  type: array
+                  items:
+                    type: string
+                    enum:
+                      - crm
+                      - sales
+                      - care
+              required:
+                - modules
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    Credentials:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+      required:
+        - email
+        - password
+    RegisterInput:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 12
+          maxLength: 128
+        displayName:
+          type: string
+          minLength: 2
+          maxLength: 100
+      required:
+        - email
+        - password
+        - displayName
+    Session:
+      type: object
+      properties:
+        token:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        displayName:
+          type: string
+        tenantId:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum:
+            - owner
+            - admin
+            - sales
+            - approver
+            - viewer
+            - finance
+            - support
+      required:
+        - token
+        - expiresAt
+        - displayName
+    Workspace:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          enum:
+            - owner
+            - admin
+            - sales
+            - approver
+            - viewer
+            - finance
+            - support
+        modules:
+          type: array
+          items:
+            type: string
+            enum:
+              - crm
+              - sales
+              - care
+      required:
+        - id
+        - name
+        - role
+        - modules
+    WorkspaceList:
+      type: object
+      properties:
+        user:
+          type: object
+          properties:
+            id:
+              type: string
+            email:
+              type: string
+            displayName:
+              type: string
+          required:
+            - id
+            - email
+            - displayName
+        selectedId:
+          type:
+            - string
+            - 'null'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Workspace'
+      required:
+        - user
+        - selectedId
+        - items
+    MemberInput:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum:
+            - admin
+            - sales
+            - approver
+            - viewer
+            - finance
+            - support
+        active:
+          type: boolean
+      required:
+        - email
+        - role
+        - active
+    Member:
+      type: object
+      properties:
+        userId:
+          type: string
+        email:
+          type: string
+        displayName:
+          type: string
+        role:
+          type: string
+        active:
+          type: boolean
+      required:
+        - userId
+        - email
+        - displayName
+        - role
+        - active
+  responses:
+    Rejected:
+      description: Request rejected with a stable problem code
+      content:
+        application/problem+json:
+          schema:
+            $ref: ./common.yaml#/components/schemas/Problem

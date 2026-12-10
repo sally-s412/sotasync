@@ -1,0 +1,847 @@
+openapi: 3.1.0
+info:
+  title: KimKim ERP — Quotations (W2 approval and W3 customer response)
+  version: 0.3.0-draft
+  description: |
+    DRAFT — not approved. Workflows W2 and W3 of the lead-to-cash slice.
+    Tracking issue: upstream ERP #2
+
+    Screen served today by fixtures: `#feature:quotes-01` (Báo giá) in `ERPSuite.tsx`.
+
+    States (from the prototype's quote states plus "Cần sửa"):
+
+    | From | Action | To | Proposed permission |
+    | --- | --- | --- | --- |
+    | — | create | draft | quotation:create |
+    | draft, changes_requested | PATCH (edit) | same | quotation:create (owner) |
+    | draft, changes_requested | :submit | pending_approval | quotation:create (owner) |
+    | pending_approval | :approve | approved | quotation:approve |
+    | pending_approval | :request-changes | changes_requested | quotation:approve |
+
+    Any other action returns 409 `QUOTATION_INVALID_TRANSITION`.
+    The table is a proposal: **PO decision D-W2-1**.
+
+    Totals are calculated by the server and are authoritative. The frontend may show a
+    preview computed with the same formula, labelled as provisional.
+
+    W3 records delivery and customer response for approved quotations. `status` and
+    `allowedActions` keep their W2 meanings. Approved quotations start as `not_sent`.
+    The quotation owner with `quotation:record-customer-response` may record W3
+    actions. Every successful action records the actor and time in the audit trail,
+    advances the quotation version and returns a strong ETag. Approved prices, lines,
+    totals and terms stay fixed. Rejection and expiry end this quotation's workflow.
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: Quotations
+paths:
+  /quotations:
+    get:
+      tags: [Quotations]
+      operationId: listQuotations
+      summary: List quotations
+      x-kimkim-permission: quotation:read
+      parameters:
+        - $ref: './common.yaml#/components/parameters/Cursor'
+        - $ref: './common.yaml#/components/parameters/Limit'
+        - $ref: './common.yaml#/components/parameters/Search'
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/QuotationStatus'
+        - name: customerId
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: One page of quotation summaries.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuotationPage'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+    post:
+      tags: [Quotations]
+      operationId: createQuotation
+      summary: Create a draft quotation
+      x-kimkim-permission: quotation:create
+      parameters:
+        - $ref: './common.yaml#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuotationInput'
+            examples:
+              erpRollout:
+                $ref: '../examples/quotations/create.request.json'
+      responses:
+        '201':
+          description: Created in `draft` with server-calculated totals.
+          headers:
+            ETag:
+              $ref: './common.yaml#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quotation'
+              examples:
+                created:
+                  $ref: '../examples/quotations/create.201.json'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '422':
+          description: Validation failed.
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Problem'
+              examples:
+                badLines:
+                  $ref: '../examples/quotations/create.422.json'
+  /quotations/{quotationId}:
+    parameters:
+      - name: quotationId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [Quotations]
+      operationId: getQuotation
+      summary: Get a quotation with lines, totals and history
+      x-kimkim-permission: quotation:read
+      responses:
+        '200':
+          description: The quotation.
+          headers:
+            ETag:
+              $ref: './common.yaml#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quotation'
+              examples:
+                draft:
+                  $ref: '../examples/quotations/create.201.json'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+    patch:
+      tags: [Quotations]
+      operationId: updateQuotation
+      summary: Edit a draft or changes-requested quotation
+      description: Sending `lines` replaces all lines. Totals are recalculated.
+      x-kimkim-permission: quotation:create
+      parameters:
+        - $ref: './common.yaml#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuotationPatch'
+      responses:
+        '200':
+          description: Updated.
+          headers:
+            ETag:
+              $ref: './common.yaml#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quotation'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '409':
+          description: Not editable in the current status.
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Problem'
+        '412':
+          $ref: './common.yaml#/components/responses/PreconditionFailed'
+        '422':
+          $ref: './common.yaml#/components/responses/ValidationFailed'
+  /quotations/{quotationId}:submit:
+    post:
+      tags: [Quotations]
+      operationId: submitQuotation
+      summary: 'draft | changes_requested → pending_approval'
+      x-kimkim-permission: quotation:create
+      parameters:
+        - name: quotationId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: './common.yaml#/components/parameters/IfMatch'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransitionNote'
+      responses:
+        '200':
+          description: Submitted for approval.
+          headers:
+            ETag:
+              $ref: './common.yaml#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quotation'
+              examples:
+                submitted:
+                  $ref: '../examples/quotations/submit.200.json'
+        '409':
+          $ref: './common.yaml#/components/responses/Conflict'
+        '412':
+          $ref: './common.yaml#/components/responses/PreconditionFailed'
+        '422':
+          description: The quotation is incomplete (e.g. no lines, validity date in the past).
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Problem'
+  /quotations/{quotationId}:approve:
+    post:
+      tags: [Quotations]
+      operationId: approveQuotation
+      summary: 'pending_approval → approved'
+      description: |
+        **PO decision D-W2-2:** may the creator approve their own quotation? Proposal: no
+        (403 `QUOTATION_SELF_APPROVAL`).
+        **PO decision D-W2-3:** approval thresholds by amount or discount (single approver
+        proposed for v1).
+      x-kimkim-permission: quotation:approve
+      parameters:
+        - name: quotationId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: './common.yaml#/components/parameters/IfMatch'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransitionNote'
+      responses:
+        '200':
+          description: Approved. The quotation is now read-only.
+          headers:
+            ETag:
+              $ref: './common.yaml#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quotation'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '409':
+          description: Not pending approval.
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Problem'
+              examples:
+                alreadyApproved:
+                  $ref: '../examples/quotations/approve.409.json'
+        '412':
+          $ref: './common.yaml#/components/responses/PreconditionFailed'
+  /quotations/{quotationId}:request-changes:
+    post:
+      tags: [Quotations]
+      operationId: requestQuotationChanges
+      summary: 'pending_approval → changes_requested (reason required)'
+      x-kimkim-permission: quotation:approve
+      parameters:
+        - name: quotationId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: './common.yaml#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+                  minLength: 3
+                  maxLength: 1000
+      responses:
+        '200':
+          description: Returned to the owner for changes.
+          headers:
+            ETag:
+              $ref: './common.yaml#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quotation'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '409':
+          $ref: './common.yaml#/components/responses/Conflict'
+        '422':
+          $ref: './common.yaml#/components/responses/ValidationFailed'
+  /quotations/{quotationId}:mark-sent:
+    post:
+      tags: [Quotations]
+      operationId: markQuotationSent
+      summary: Record that the approved quotation was sent
+      description: Allowed from `not_sent` through the end of `validUntil` in the tenant time zone.
+      x-kimkim-permission: quotation:record-customer-response
+      parameters:
+        - name: quotationId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: './common.yaml#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkSentInput'
+            example:
+              channel: email
+      responses:
+        '200':
+          description: Updated quotation with its new strong ETag.
+          headers:
+            ETag:
+              $ref: './common.yaml#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quotation'
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+        '409':
+          description: The transition is unavailable (`QUOTATION_INVALID_TRANSITION`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Problem'
+        '412':
+          $ref: './common.yaml#/components/responses/PreconditionFailed'
+        '422':
+          $ref: './common.yaml#/components/responses/ValidationFailed'
+  /quotations/{quotationId}:record-response:
+    post:
+      tags: [Quotations]
+      operationId: recordQuotationResponse
+      summary: Record acceptance or rejection from the customer
+      description: Allowed from `sent`. Acceptance must be recorded through the end of `validUntil` in the tenant time zone.
+      x-kimkim-permission: quotation:record-customer-response
+      parameters:
+        - name: quotationId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: './common.yaml#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerResponseInput'
+            example:
+              decision: accepted
+              note: Customer accepted the quoted terms.
+              evidenceUrl: https://example.com/customer-replies/123
+      responses:
+        '200':
+          description: Updated quotation with its new strong ETag.
+          headers:
+            ETag:
+              $ref: './common.yaml#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quotation'
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+        '409':
+          description: The transition is unavailable (`QUOTATION_INVALID_TRANSITION`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Problem'
+        '412':
+          $ref: './common.yaml#/components/responses/PreconditionFailed'
+        '422':
+          $ref: './common.yaml#/components/responses/ValidationFailed'
+  /quotations/{quotationId}:expire:
+    post:
+      tags: [Quotations]
+      operationId: expireQuotation
+      summary: Record that the quotation expired
+      description: Allowed from `not_sent` or `sent` after `validUntil` in the tenant time zone.
+      x-kimkim-permission: quotation:record-customer-response
+      parameters:
+        - name: quotationId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: './common.yaml#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: Updated quotation with its new strong ETag.
+          headers:
+            ETag:
+              $ref: './common.yaml#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quotation'
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+        '409':
+          description: The transition is unavailable (`QUOTATION_INVALID_TRANSITION`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Problem'
+        '412':
+          $ref: './common.yaml#/components/responses/PreconditionFailed'
+        '422':
+          $ref: './common.yaml#/components/responses/ValidationFailed'
+  /quotations/{quotationId}:record-contract:
+    post:
+      tags: [Quotations]
+      operationId: recordQuotationContract
+      summary: Record an existing contract against an accepted quotation
+      description: The quotation owner may record one contract with its number and document link.
+      x-kimkim-permission: sales-order:create
+      parameters:
+        - name: quotationId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: './common.yaml#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordContractInput'
+            example:
+              number: HD-2026-0001
+              documentUrl: https://example.com/contracts/HD-2026-0001
+      responses:
+        '200':
+          description: Updated quotation with its linked contract and new strong ETag.
+          headers:
+            ETag:
+              $ref: './common.yaml#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quotation'
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+        '409':
+          description: The quotation is not accepted or already has a contract.
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Problem'
+        '412':
+          $ref: './common.yaml#/components/responses/PreconditionFailed'
+        '422':
+          $ref: './common.yaml#/components/responses/ValidationFailed'
+components:
+  securitySchemes:
+    bearerAuth:
+      $ref: './common.yaml#/components/securitySchemes/bearerAuth'
+  schemas:
+    QuotationStatus:
+      type: string
+      description: Prototype labels — draft Bản nháp, pending_approval Chờ duyệt, approved Đã duyệt, changes_requested Cần sửa.
+      enum: [draft, pending_approval, approved, changes_requested]
+    QuotationLineInput:
+      type: object
+      required: [description, quantity, unitPrice]
+      properties:
+        productId:
+          type: [string, 'null']
+          description: Optional link to the product catalog (feature catalog-*); free-text lines allowed.
+        description:
+          type: string
+          minLength: 1
+          maxLength: 500
+        unit:
+          type: [string, 'null']
+          maxLength: 30
+          examples: [gói, tháng, người dùng]
+        quantity:
+          type: number
+          exclusiveMinimum: 0
+        unitPrice:
+          $ref: './common.yaml#/components/schemas/Money'
+        discountPercent:
+          type: number
+          minimum: 0
+          maximum: 100
+          default: 0
+          description: Same 0–100 rule the prototype validates today. Maximum allowed discount is **PO decision D-W2-4**.
+    QuotationLine:
+      allOf:
+        - $ref: '#/components/schemas/QuotationLineInput'
+        - type: object
+          required: [lineNo, lineTotal]
+          properties:
+            lineNo:
+              type: integer
+              minimum: 1
+            lineTotal:
+              $ref: './common.yaml#/components/schemas/Money'
+              readOnly: true
+    QuotationTotals:
+      type: object
+      readOnly: true
+      description: |
+        Server-calculated. Proposed formula: lineTotal = quantity × unitPrice × (1 − discount%);
+        subtotal = Σ lineTotal; grandTotal = subtotal + taxTotal.
+        **PO/Tech decision D-W2-5:** VAT rate(s), whether tax is per line or per document,
+        and rounding (proposal: round half up to whole đồng per line).
+      required: [subtotal, discountTotal, taxTotal, grandTotal]
+      properties:
+        subtotal:
+          $ref: './common.yaml#/components/schemas/Money'
+        discountTotal:
+          $ref: './common.yaml#/components/schemas/Money'
+        taxTotal:
+          $ref: './common.yaml#/components/schemas/Money'
+        grandTotal:
+          $ref: './common.yaml#/components/schemas/Money'
+    HistoryEntry:
+      type: object
+      required: [at, by, action, toStatus]
+      properties:
+        at:
+          type: string
+          format: date-time
+        by:
+          $ref: './common.yaml#/components/schemas/EmployeeRef'
+        action:
+          type: string
+          enum: [create, update, submit, approve, request_changes]
+        fromStatus:
+          oneOf:
+            - $ref: '#/components/schemas/QuotationStatus'
+            - type: 'null'
+        toStatus:
+          $ref: '#/components/schemas/QuotationStatus'
+        note:
+          type: [string, 'null']
+    Quotation:
+      type: object
+      required:
+        [
+          id,
+          number,
+          title,
+          customer,
+          status,
+          currency,
+          validUntil,
+          owner,
+          lines,
+          totals,
+          history,
+          allowedActions,
+          audit,
+          version,
+        ]
+      properties:
+        opportunityId:
+          type: string
+          maxLength: 100
+        id:
+          type: string
+          examples: [quo_01HZX7M2]
+        number:
+          type: string
+          description: Human-readable number. Format is **PO decision D-W2-6** (proposal BG-YYYY-NNNN).
+          examples: [BG-2026-0001]
+        title:
+          type: string
+        customer:
+          type: object
+          required: [id, name]
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+        status:
+          $ref: '#/components/schemas/QuotationStatus'
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+        validUntil:
+          type: string
+          format: date
+        paymentTerms:
+          type: [string, 'null']
+        owner:
+          $ref: './common.yaml#/components/schemas/EmployeeRef'
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuotationLine'
+        totals:
+          $ref: '#/components/schemas/QuotationTotals'
+        deliveryStatus:
+          type: string
+          readOnly: true
+          description: W3 delivery and response state. Present on approved quotations in W3.
+          enum: [not_sent, sent, accepted, rejected, expired]
+        postApprovalActions:
+          type: array
+          readOnly: true
+          description: |
+            Available actions for the current user. Omission means no actions.
+            `create_order` requires an accepted quotation, an existing linked contract,
+            permission to create an order and no previously created order.
+          items:
+            type: string
+            enum: [mark_sent, record_response, expire, record_contract, create_order]
+        delivery:
+          allOf:
+            - $ref: '#/components/schemas/MarkSentInput'
+            - $ref: '#/components/schemas/RecordedAction'
+          readOnly: true
+        customerResponse:
+          allOf:
+            - $ref: '#/components/schemas/CustomerResponseInput'
+            - $ref: '#/components/schemas/RecordedAction'
+          readOnly: true
+        contract:
+          readOnly: true
+          description: Recorded contract, when present.
+          $ref: '#/components/schemas/RecordedContract'
+        salesOrderId:
+          type: string
+          readOnly: true
+          description: Present once a draft sales order has been created from this quotation.
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistoryEntry'
+        allowedActions:
+          type: array
+          readOnly: true
+          description: Actions the current user may take now. Lets the UI show buttons without duplicating authorization logic.
+          items:
+            type: string
+            enum: [edit, submit, approve, request_changes]
+        audit:
+          $ref: './common.yaml#/components/schemas/AuditStamp'
+        version:
+          type: integer
+          readOnly: true
+    QuotationSummary:
+      type: object
+      required: [id, number, title, customer, status, grandTotal, validUntil, owner]
+      properties:
+        id:
+          type: string
+        number:
+          type: string
+        title:
+          type: string
+        customer:
+          type: object
+          required: [id, name]
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+        status:
+          $ref: '#/components/schemas/QuotationStatus'
+        grandTotal:
+          $ref: './common.yaml#/components/schemas/Money'
+        validUntil:
+          type: string
+          format: date
+        owner:
+          $ref: './common.yaml#/components/schemas/EmployeeRef'
+    QuotationPage:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuotationSummary'
+        page:
+          $ref: './common.yaml#/components/schemas/PageInfo'
+    QuotationInput:
+      type: object
+      required: [customerId, title, validUntil, lines]
+      properties:
+        opportunityId:
+          type: string
+          maxLength: 100
+        customerId:
+          type: string
+        title:
+          type: string
+          minLength: 3
+          maxLength: 200
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          default: VND
+        validUntil:
+          type: string
+          format: date
+          description: Must not be in the past (tenant time zone).
+        paymentTerms:
+          type: [string, 'null']
+          maxLength: 1000
+        ownerId:
+          type: string
+          description: Defaults to the current user.
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/QuotationLineInput'
+    QuotationPatch:
+      type: object
+      minProperties: 1
+      properties:
+        title:
+          type: string
+          minLength: 3
+          maxLength: 200
+        validUntil:
+          type: string
+          format: date
+        paymentTerms:
+          type: [string, 'null']
+        ownerId:
+          type: string
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/QuotationLineInput'
+    TransitionNote:
+      type: object
+      properties:
+        note:
+          type: string
+          maxLength: 1000
+    MarkSentInput:
+      type: object
+      required: [channel]
+      properties:
+        channel:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: '\S'
+          description: Channel used to send the quotation outside the ERP.
+        note:
+          type: string
+          maxLength: 1000
+    CustomerResponseInput:
+      type: object
+      required: [decision, note, evidenceUrl]
+      properties:
+        decision:
+          type: string
+          enum: [accepted, rejected]
+        note:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          pattern: '\S'
+        evidenceUrl:
+          type: string
+          format: uri
+          pattern: '^https://[^/?#\s]+'
+          maxLength: 2048
+          description: An HTTPS link is sufficient evidence. The API stores the URL as supplied.
+    RecordedAction:
+      type: object
+      required: [at, by]
+      properties:
+        at:
+          type: string
+          format: date-time
+        by:
+          $ref: './common.yaml#/components/schemas/EmployeeRef'
+    RecordContractInput:
+      type: object
+      required: [number, documentUrl]
+      properties:
+        number:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: '\S'
+        documentUrl:
+          type: string
+          format: uri
+          pattern: '^https://[^/?#\s]+'
+          maxLength: 2048
+          description: Reference to the existing contract document. The API stores only the URL.
+    RecordedContract:
+      allOf:
+        - $ref: '#/components/schemas/RecordContractInput'
+        - $ref: '#/components/schemas/RecordedAction'
+        - type: object
+          required: [id]
+          properties:
+            id:
+              type: string

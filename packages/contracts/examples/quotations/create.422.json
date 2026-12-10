@@ -1,0 +1,21 @@
+{
+  "summary": "No lines and a discount over 100%",
+  "value": {
+    "type": "https://kimkim.example/problems/validation-failed",
+    "title": "Dữ liệu không hợp lệ",
+    "status": 422,
+    "code": "VALIDATION_FAILED",
+    "errors": [
+      {
+        "field": "validUntil",
+        "code": "DATE_IN_PAST",
+        "message": "Ngày hiệu lực không được ở quá khứ."
+      },
+      {
+        "field": "lines[0].discountPercent",
+        "code": "OUT_OF_RANGE",
+        "message": "Chiết khấu phải từ 0 đến 100."
+      }
+    ]
+  }
+}

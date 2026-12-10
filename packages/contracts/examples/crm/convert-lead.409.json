@@ -1,0 +1,10 @@
+{
+  "summary": "Lead is still new, so it cannot be converted",
+  "value": {
+    "type": "https://kimkim.example/problems/invalid-transition",
+    "title": "Không thể chuyển trạng thái",
+    "status": 409,
+    "code": "LEAD_INVALID_TRANSITION",
+    "detail": "Lead đang ở trạng thái new; chỉ lead qualified mới chuyển đổi được."
+  }
+}
