@@ -69,7 +69,7 @@ await check('Landing: consultation form never fakes success without an endpoint'
 });
 
 await check('Demo entry: counselor lands on admissions workspace and cannot open ERP', async () => {
-  await reset(); await asUser('Nguyễn An');
+  await reset(); await asUser('^Tư vấn tuyển sinh');
   ok(p.url().endsWith('/app/edu/workspace'), 'url ' + p.url());
   ok((await body()).includes('Nguyễn An'), 'name missing');
   await go('/app/erp/quotes');
@@ -77,7 +77,7 @@ await check('Demo entry: counselor lands on admissions workspace and cannot open
 });
 
 await check('Quote approval → AI email → queued (never “sent”)', async () => {
-  await reset(); await asUser('KimKim');
+  await reset(); await asUser('^Ban giám đốc');
   await go('/app/erp/approvals/AP-0142');
   await p.getByRole('button', { name: 'Duyệt', exact: true }).click();
   await dialog().getByRole('button', { name: 'Duyệt', exact: true }).click();
@@ -120,7 +120,7 @@ await check('Role matrix toggles a permission and audit records it', async () =>
 });
 
 await check('HR user sees only HR-relevant suggestions and no ERP/CRM navigation', async () => {
-  await reset(); await asUser('Bùi Thanh Mai');
+  await reset(); await asUser('^Nhân sự');
   await go('/app');
   const t = await body();
   ok(!/Báo giá BG-|hoá đơn/.test(t), 'shows sales/finance suggestions');

@@ -65,7 +65,7 @@
  "Ngành đào tạo": "Programs",
  "Người dùng": "Users",
  "Người liên hệ tại các doanh nghiệp khách hàng.": "People at customer companies.",
- "Nhân sự": "People",
+ "Nhân sự": "HR",
  "Nhật ký hoạt động": "Activity log",
  "Nhật ký kiểm toán": "Audit log",
  "PHÂN HỆ": "MODULES",
@@ -141,7 +141,7 @@
  "Chủ sở hữu": "Owner",
  "Trưởng nhóm kinh doanh": "Sales manager",
  "Nhân viên kinh doanh": "Sales representative",
- "Kế toán": "Accountant",
+ "Kế toán": "Accounting",
  "Chăm sóc khách hàng": "Customer care",
  "Trưởng nhóm tuyển sinh": "Admissions lead",
  "Tư vấn viên tuyển sinh": "Admissions counselor",
@@ -587,5 +587,12 @@
  "Trợ lý trả lời trên dữ liệu của bạn, soạn nháp email và gợi ý việc cần làm. Con người duyệt trước khi gửi.": "An assistant that answers from your data, drafts emails and suggests next steps. People approve before anything is sent.",
  "Soạn → duyệt → xác minh người nhận → xác nhận gửi": "Draft → review → verify recipient → confirm send",
  "Quy tắc tạo gợi ý theo điều kiện": "Condition-based suggestion rules",
- "Lịch sử AI và nhật ký đầy đủ": "AI history and a full activity log"
+ "Lịch sử AI và nhật ký đầy đủ": "AI history and a full activity log",
+ "Không gian Doanh nghiệp": "Business workspace",
+ "Không gian Tuyển sinh": "Admissions workspace",
+ "Phân hệ": "Modules",
+ "Ban giám đốc": "Leadership",
+ "Kinh doanh": "Sales",
+ "Tư vấn tuyển sinh": "Admissions counselor",
+ "CRM tuyển sinh": "Admissions CRM"
 }
