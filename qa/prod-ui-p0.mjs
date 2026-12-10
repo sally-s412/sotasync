@@ -36,7 +36,7 @@ const login = async (email, next = '') => {
   await p.waitForURL(/\/(workspaces|invite)/);
   if (p.url().includes('/workspaces')) await wsReady();
 };
-const wsReady = () => p.waitForSelector('.ws-option, [data-state=no-workspace]');
+const wsReady = () => p.waitForSelector('.ws-option, [data-state=no-workspace], [data-state=invitations-pending]');
 const pickWs = async (name) => { await p.getByRole('button', { name: new RegExp(name) }).click(); await p.waitForURL(/\/app/); await p.waitForTimeout(300); };
 
 await fresh();
@@ -221,20 +221,20 @@ await check('Onboarding: no workspace → create; validation; reload keeps step;
 // Theme / language / responsive evidence
 // Third-party sign-in (Google / Microsoft). In api-mock the provider page is a simulator; the real OAuth runs server-side.
 const ssoPick = async (provider, email) => {
-  await p.getByRole('button', { name: provider === 'google' ? 'Tiếp tục với Google' : 'Tiếp tục với Microsoft' }).click();
+  await p.getByRole('button', { name: `Tiếp tục với ${{ google: 'Google', microsoft: 'Microsoft', apple: 'Apple' }[provider]}` }).click();
   await p.waitForURL(new RegExp(`/auth/sso-sim/${provider}`));
   if (email) await p.getByRole('button', { name: new RegExp(email.replace('.', '\\.')) }).click();
   else await p.getByRole('button', { name: 'Huỷ', exact: true }).click();
 };
 await fresh();
-await check('SSO: login shows Google + Microsoft above the email form; Google → existing account → workspaces', async () => {
+await check('SSO: login shows Google + Microsoft + Apple above the email form; Google → existing account → workspaces', async () => {
   await go('/login');
   const sso = p.locator('[data-state=sso-options]');
   ok(await sso.isVisible(), 'no SSO block');
-  ok((await p.locator('.ax-sso-btn').count()) === 2, 'expected 2 provider buttons');
+  ok((await p.locator('.ax-sso-btn').count()) === 3, 'expected 3 provider buttons');
   const box = await sso.boundingBox(); const form = await p.locator('form.ax-form').boundingBox();
   ok(box.y < form.y, 'SSO block should sit above the email form');
-  ok(/Gmail, Google Workspace, Outlook và Microsoft 365/.test(await body()), 'provider hint missing');
+  ok(/Gmail, Google Workspace, Outlook, Microsoft 365 hoặc Apple ID/.test(await body()), 'provider hint missing');
   await shot('sso-login');
   await ssoPick('google', 'an@example.com');
   await p.waitForURL(/\/workspaces/); await wsReady();
@@ -248,11 +248,25 @@ await check('SSO: cancel at provider → login with neutral notice; form still u
   ok(/huỷ đăng nhập với Microsoft/.test(await body()), 'provider name missing');
   ok(await p.locator('#login-email').isEnabled(), 'form disabled');
 });
-await check('SSO: email without account → invite-only message (no account created)', async () => {
-  await go('/login'); await ssoPick('google', 'khach@example.com');
-  await p.waitForURL(/sso=no_account/);
-  ok(await p.locator('[data-state=sso-no-account]').isVisible(), 'no notice');
-  await shot('sso-no-account');
+await check('SSO sign-up: new email creates an account but opens no workspace without an invitation', async () => {
+  await go('/login'); await ssoPick('apple', 'khach@example.com');
+  await p.waitForURL(/\/workspaces/); await wsReady();
+  ok(await p.locator('[data-state=no-workspace]').isVisible(), 'not waiting for invitation');
+  ok(/Đang chờ lời mời/.test(await body()) && /khach@example\.com/.test(await body()), 'waiting copy');
+  ok(!(await p.locator('a[href$="/onboarding"]').count()), 'create-workspace offered without permission');
+  await go('/onboarding'); await p.waitForTimeout(600); ok(/\/workspaces$/.test(p.url()), 'onboarding not guarded: ' + p.url());
+  await shot('sso-signup-waiting');
+});
+await fresh();
+await check('SSO linking: provider email of an existing password account links it, shows security notice, pending invitation joins', async () => {
+  await go('/login'); await ssoPick('google', 'hoa@example.com');
+  await p.waitForURL(/\/workspaces\?linked=google/); await p.waitForSelector('[data-state=invitations-pending]');
+  ok(await p.locator('[data-state=sso-linked]').isVisible(), 'no linked notice');
+  ok(/email thông báo bảo mật/.test(await body()), 'security email not mentioned');
+  await shot('sso-linked-invited');
+  await p.getByRole('button', { name: 'Tham gia' }).click();
+  await p.waitForSelector('.ws-option'); ok(/Hạ Long Logistics/.test(await body()), 'not joined');
+  ok(!(await p.locator('[data-state=invitations-pending]').count()), 'invitation still pending');
 });
 await check('SSO: unverified provider email is refused', async () => {
   await go('/login'); await ssoPick('microsoft', 'chua-xac-minh@example.com');
@@ -298,6 +312,48 @@ await check('SSO: EN + dark copy, provider marks keep their colours', async () =
   await shot('sso-login-en-dark');
 });
 
+// Self-registration + email verification; workspaces only through invitations (PO decisions).
+await fresh();
+await check('Sign-up: link from login, validation, neutral confirmation; unverified login refused with resend', async () => {
+  await go('/login'); await p.getByRole('link', { name: 'Đăng ký' }).click(); await p.waitForURL(/\/signup/);
+  ok((await p.locator('.ax-sso-btn').count()) === 3, 'SSO on sign-up');
+  await p.getByRole('button', { name: 'Tạo tài khoản' }).click(); await p.waitForTimeout(200);
+  ok((await p.locator('.ax-err').count()) === 3, 'expected 3 field errors');
+  await p.fill('#signup-name', 'Khách Mới'); await p.fill('#signup-email', 'dangky@example.com'); await p.fill('#signup-password', 'mot-cum-tu-dai');
+  await p.getByRole('button', { name: 'Tạo tài khoản' }).click();
+  await p.waitForSelector('[data-state=signup-sent]');
+  ok(/Nếu email này chưa có tài khoản/.test(await body()), 'confirmation must be neutral');
+  await shot('signup-sent');
+  await go('/login'); await p.fill('#login-email', 'dangky@example.com'); await p.fill('#login-password', 'mot-cum-tu-dai');
+  await p.locator('form button[type=submit]').click(); await p.waitForSelector('[data-state=login-unverified]');
+  await p.getByRole('button', { name: 'Gửi lại email xác minh' }).click(); await p.waitForTimeout(500);
+  ok(/đã gửi lại liên kết/.test(await body()), 'resend confirmation');
+});
+await check('Sign-up with an existing email gives the same response (no enumeration)', async () => {
+  await go('/signup');
+  await p.fill('#signup-name', 'Ai Đó'); await p.fill('#signup-email', 'an@example.com'); await p.fill('#signup-password', 'mot-cum-tu-dai');
+  await p.getByRole('button', { name: 'Tạo tài khoản' }).click(); await p.waitForSelector('[data-state=signup-sent]');
+});
+await check('Verify email: valid link → verified → login → waiting for invitation; expired link → resend', async () => {
+  await go('/verify-email?token=ver-valid'); await p.waitForSelector('[data-state=email-verified]');
+  await login('pending@example.com');
+  ok(await p.locator('[data-state=no-workspace]').isVisible(), 'not waiting');
+  await fresh();
+  await go('/verify-email?token=ver-expired'); await p.waitForSelector('[data-state=verify-expired]');
+  await p.fill('#verify-email', 'pending@example.com'); await p.getByRole('button', { name: 'Gửi lại liên kết' }).click();
+  await p.waitForSelector('[data-state=verify-resent]');
+});
+await fresh();
+await check('Workspace picker: account without invitation waits (no create); invited account joins from the picker', async () => {
+  await login('solo@example.com');
+  ok(await p.locator('[data-state=no-workspace]').isVisible(), 'not waiting');
+  ok(!(await p.locator('a[href$="/onboarding"]').count()), 'create offered without permission');
+  await fresh(); await login('hoa@example.com');
+  ok(await p.locator('[data-state=invitations-pending]').isVisible(), 'no pending invitation');
+  ok(!(await p.locator('[data-state=sso-linked]').count()), 'linked notice without SSO');
+  await shot('workspaces-invited');
+});
+
 for (const [name, vp, prefs, path, who] of [
   ['login-dark', { width: 1440, height: 900 }, { 'ss-theme': 'dark' }, '/login', null],
   ['login-en', { width: 1440, height: 900 }, { 'ss-lang': 'en' }, '/login', null],
@@ -308,6 +364,7 @@ for (const [name, vp, prefs, path, who] of [
   ['forgot-en-dark', { width: 390, height: 844 }, { 'ss-theme': 'dark', 'ss-lang': 'en' }, '/forgot-password', null],
   ['sso-login-mobile-en', { width: 390, height: 844 }, { 'ss-lang': 'en' }, '/login', null],
   ['sso-invite-tablet-dark', { width: 834, height: 1112 }, { 'ss-theme': 'dark' }, '/invite/inv-new', null],
+  ['signup-mobile-en-dark', { width: 390, height: 844 }, { 'ss-theme': 'dark', 'ss-lang': 'en' }, '/signup', null],
 ]) {
   await fresh(vp, prefs);
   await check(`Render ${name} (${vp.width}px${prefs['ss-theme'] ? ', dark' : ''}${prefs['ss-lang'] ? ', EN' : ''}) without horizontal overflow`, async () => {

@@ -1,12 +1,12 @@
 import type { components as Platform } from '@sotasync/contracts/platform';
-import { SSO_PROVIDERS, type Actor, type SessionPort, type SsoProvider } from '../ports';
+import { SSO_PROVIDERS, type Actor, type PendingInvitation, type SessionPort, type SsoProvider } from '../ports';
 import { ApiError } from '../errors';
 import { API_BASE } from '../mode';
 import { readSession, writeSession } from '../session-store';
 import { request } from './client';
 
 type Session = Platform['schemas']['Session'];
-interface WorkspacesResponse { user: { id: string; email: string; displayName: string }; selectedId: string | null; items: { id: string; name: string; role: string; modules: string[] }[] }
+interface WorkspacesResponse { user: { id: string; email: string; displayName: string }; selectedId: string | null; items: { id: string; name: string; role: string; modules: string[] }[]; invitations?: PendingInvitation[]; canCreateWorkspace?: boolean }
 
 export const httpSession: SessionPort = {
   async login(email, password) {
@@ -29,16 +29,17 @@ export const httpSession: SessionPort = {
     external: true,
   }),
   async ssoComplete(code) {
-    const s = await request<Session>('/auth/sso/exchange', { method: 'POST', body: { code }, auth: false });
+    const s = await request<Session & { linked?: boolean; created?: boolean }>('/auth/sso/exchange', { method: 'POST', body: { code }, auth: false });
     writeSession({ token: s.token, expiresAt: s.expiresAt, displayName: s.displayName, email: s.email });
-    return { email: s.email ?? '', displayName: s.displayName };
+    return { email: s.email ?? '', displayName: s.displayName, linked: s.linked === true, created: s.created === true };
   },
   async logout() {
     try { await request('/auth/logout', { method: 'POST' }); } finally { writeSession(null); }
   },
   async workspaces() {
     const r = await request<WorkspacesResponse>('/workspaces');
-    return { account: { email: r.user.email, displayName: r.user.displayName }, selectedId: r.selectedId, items: r.items };
+    // Fields absent on older servers mean: no pending invitations, no right to create an organisation (never assumed).
+    return { account: { email: r.user.email, displayName: r.user.displayName }, selectedId: r.selectedId, items: r.items, invitations: r.invitations ?? [], canCreateWorkspace: r.canCreateWorkspace === true };
   },
   async select(id) {
     const list = await this.workspaces();

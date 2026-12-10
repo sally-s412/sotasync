@@ -10,7 +10,7 @@ import { Icon, type IconName } from '../design-system/Icon';
 import { useI18n } from '../i18n';
 import { session } from '../lib/storage';
 import { sessionPort } from '../services/data';
-import { clearCache } from '../services/data/hooks';
+import { clearCache, useQuery } from '../services/data/hooks';
 import { newRequestKey } from '../services/data/http/client';
 import { ApiError, errorMessage } from '../services/data/errors';
 import { MODULE_KEYS, type MemberRole, type ModuleKey } from '../services/data/ports';
@@ -83,7 +83,10 @@ export function OnboardingPage() {
   const [sent, setSent] = useState('');
   useEffect(() => { session.set(KEY, JSON.stringify(d)); }, [d]);
   useEffect(() => { document.querySelector<HTMLElement>('.ax-head h1')?.focus(); }, [d.step]);
+  // Creating an organisation is a server-granted right (PO): without it, workspaces come only from invitations.
+  const ws = useQuery(s ? 'session:workspaces' : null, () => sessionPort.workspaces());
   if (!s) return <Navigate to="/login?next=/onboarding" replace />;
+  if (ws.data && !ws.data.canCreateWorkspace && !d.workspaceId) return <Navigate to="/workspaces" replace />;
   const patch = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
 
   const step1 = async (e: FormEvent) => {

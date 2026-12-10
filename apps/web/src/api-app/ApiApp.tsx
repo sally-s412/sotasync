@@ -1,7 +1,7 @@
 /** Route tree for api mode (Staging/Production) and api-mock (UI dev/QA). The Demo never loads it. */
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { ApiShell, RequireModule, WorkspaceHome } from './ApiShell';
-import { ForgotPasswordPage, InvitePage, LoginPage, ResetPasswordPage, WorkspacesPage } from './AuthPages';
+import { ForgotPasswordPage, InvitePage, LoginPage, ResetPasswordPage, SignupPage, VerifyEmailPage, WorkspacesPage } from './AuthPages';
 import { OnboardingPage } from './Onboarding';
 import { SsoCallbackPage, SsoSimulatorPage } from './Sso';
 import { DATA_MODE } from '../services/data/mode';
@@ -16,6 +16,8 @@ export default function ApiApp() {
     <Routes>
       <Route path="/" element={<Navigate to="/app" replace />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/signup" element={<SignupPage />} />
+      <Route path="/verify-email" element={<VerifyEmailPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/invite/:token" element={<InvitePage />} />

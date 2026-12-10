@@ -1,7 +1,9 @@
 /**
- * Third-party sign-in (Google, Microsoft: Outlook / Microsoft 365). The OAuth dance runs on the server (state + PKCE,
+ * Third-party sign-in and sign-up (Google, Microsoft: Outlook / Microsoft 365, Apple). The OAuth dance runs on the server (state + PKCE,
  * verified email only); the browser only starts it, then trades the one-time code on /auth/callback for a session.
  * Providers come from the server: none configured means no buttons, never a pretend sign-in. Contract gap P0-G8.
+ * PO decisions: a verified provider email links to an existing account (security email sent); anyone may register,
+ * but a workspace opens only through an invitation.
  */
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -19,7 +21,7 @@ interface Ctx { provider: SsoProvider; next?: string; inviteToken?: string }
 /** Only same-app paths survive the round trip (no open redirect). */
 export const safeNext = (n?: string | null) => (n && n.startsWith('/') && !n.startsWith('//') && !n.includes('\\') ? n : undefined);
 const isProvider = (p: string | null): p is SsoProvider => !!p && (SSO_PROVIDERS as string[]).includes(p);
-const FAILURES: SsoFailure[] = ['cancelled', 'no_account', 'unverified', 'mismatch', 'rate_limited', 'failed'];
+const FAILURES: SsoFailure[] = ['cancelled', 'unverified', 'mismatch', 'rate_limited', 'failed'];
 export const readFailure = (v: string | null): SsoFailure | null => (v ? (FAILURES as string[]).includes(v) ? v as SsoFailure : 'failed' : null);
 
 export function GoogleMark({ size = 18 }: { size?: number }) {
@@ -40,7 +42,15 @@ export function MicrosoftMark({ size = 18 }: { size?: number }) {
     </svg>
   );
 }
-const MARK: Record<SsoProvider, typeof GoogleMark> = { google: GoogleMark, microsoft: MicrosoftMark };
+/** Apple logo in the current text colour (black on light, white on dark), as Apple's guidelines allow. */
+export function AppleMark({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden focusable="false" fill="currentColor">
+      <path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701" />
+    </svg>
+  );
+}
+const MARK: Record<SsoProvider, typeof GoogleMark> = { google: GoogleMark, microsoft: MicrosoftMark, apple: AppleMark };
 
 /** Provider buttons + "or" divider. Renders nothing until the server lists at least one provider. */
 export function SsoOptions({ next, inviteToken, divider }: { next?: string; inviteToken?: string; divider: string }) {
@@ -73,7 +83,7 @@ export function SsoOptions({ next, inviteToken, divider }: { next?: string; invi
           );
         })}
       </div>
-      {providers.includes('google') && providers.includes('microsoft') && <p className="ax-sso-hint">{t('Hỗ trợ Gmail, Google Workspace, Outlook và Microsoft 365.')}</p>}
+      {providers.length === SSO_PROVIDERS.length && <p className="ax-sso-hint">{t('Dùng Gmail, Google Workspace, Outlook, Microsoft 365 hoặc Apple ID.')}</p>}
       <div className="ax-divider" role="separator"><span>{t(divider)}</span></div>
     </div>
   );
@@ -84,11 +94,6 @@ export function SsoNotice({ reason, provider, invitedEmail }: { reason: SsoFailu
   const { t } = useI18n();
   const name = isProvider(provider) ? SSO_NAME[provider] : t('nhà cung cấp');
   if (reason === 'cancelled') return <Notice tone="info" state="sso-cancelled"><p>{t('Bạn đã huỷ đăng nhập với')} {name}. {t('Bạn có thể thử lại hoặc dùng email và mật khẩu.')}</p></Notice>;
-  if (reason === 'no_account') return (
-    <Notice tone="warning" role="alert" state="sso-no-account" title="Email này chưa có tài khoản SotaSync">
-      <p>{t('SotaSync chỉ dành cho thành viên được mời. Hãy nhờ quản trị viên doanh nghiệp gửi lời mời tới email của bạn, hoặc chọn tài khoản')} {name} {t('khác.')}</p>
-    </Notice>
-  );
   if (reason === 'unverified') return (
     <Notice tone="warning" role="alert" state="sso-unverified" title="Email chưa được xác minh">
       <p>{t('Email của tài khoản')} {name} {t('chưa được xác minh. Để bảo vệ dữ liệu, hãy xác minh email hoặc đăng nhập bằng email và mật khẩu.')}</p>
@@ -97,13 +102,14 @@ export function SsoNotice({ reason, provider, invitedEmail }: { reason: SsoFailu
   if (reason === 'mismatch') return (
     <Notice tone="warning" role="alert" state="sso-invite-mismatch" title="Email không khớp với lời mời">
       <p>{t('Bạn đã chọn tài khoản')} {name} {t('dùng một email khác.')} {invitedEmail && <>{t('Lời mời này dành cho')} <b>{invitedEmail}</b>. </>}{t('Hãy chọn đúng tài khoản đó, hoặc tạo mật khẩu bên dưới.')}</p>
+      {provider === 'apple' && <p>{t('Nếu bạn đã chọn “Ẩn email của tôi”, Apple sẽ gửi một địa chỉ thay thế nên không khớp với lời mời. Hãy chọn chia sẻ email thật.')}</p>}
     </Notice>
   );
   if (reason === 'rate_limited') return <Notice tone="danger" role="alert" state="sso-failed"><p>{t('Bạn đã thử đăng nhập quá nhiều lần. Vui lòng thử lại sau ít phút.')}</p></Notice>;
   return <Notice tone="danger" role="alert" state="sso-failed"><p>{t('Không thể đăng nhập với')} {name}. {t('Vui lòng thử lại.')}</p></Notice>;
 }
 
-const CODE: Record<string, SsoFailure> = { SSO_NO_ACCOUNT: 'no_account', SSO_EMAIL_UNVERIFIED: 'unverified', SSO_INVITE_EMAIL_MISMATCH: 'mismatch' };
+const CODE: Record<string, SsoFailure> = { SSO_EMAIL_UNVERIFIED: 'unverified', SSO_INVITE_EMAIL_MISMATCH: 'mismatch' };
 const consumed = new Set<string>();
 
 /** /auth/callback: the server redirects here with `code` (success) or `error` (cancelled / failed). */
@@ -126,9 +132,13 @@ export function SsoCallbackPage() {
     if (error) return fail(error === 'access_denied' ? 'cancelled' : 'failed');
     if (!code || consumed.has(code)) return fail('failed');
     consumed.add(code);
-    sessionPort.ssoComplete(code).then(() => {
+    sessionPort.ssoComplete(code).then((r) => {
       clearCache();
-      nav(ctx.inviteToken ? '/workspaces' : next?.startsWith('/invite/') ? next : `/workspaces${next ? `?next=${encodeURIComponent(next)}` : ''}`, { replace: true });
+      if (!ctx.inviteToken && next?.startsWith('/invite/')) return nav(next, { replace: true });
+      const q = new URLSearchParams();
+      if (!ctx.inviteToken && next) q.set('next', next);
+      if (r.linked && provider) q.set('linked', provider);
+      nav(`/workspaces${q.size ? `?${q}` : ''}`, { replace: true });
     }).catch((x: unknown) => fail(x instanceof ApiError ? (x.kind === 'rate_limited' ? 'rate_limited' : CODE[x.code ?? ''] ?? 'failed') : 'failed'));
   }, [nav, sp]);
   return <AuthLayout story="signin" title="Đang hoàn tất đăng nhập…"><div data-state="sso-completing"><LoadingState rows={2} /></div></AuthLayout>;

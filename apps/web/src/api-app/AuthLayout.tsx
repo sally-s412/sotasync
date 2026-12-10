@@ -36,7 +36,7 @@ const STORY: Record<Story, { eyebrow: string; title: string; body: string; point
     eyebrow: 'Không gian làm việc',
     title: 'Mỗi doanh nghiệp, một không gian làm việc riêng.',
     body: 'Thành viên, phân hệ và dữ liệu được quản lý riêng cho từng không gian. Bạn có thể chuyển đổi bất cứ lúc nào.',
-    points: ['Vai trò của bạn có thể khác nhau ở mỗi nơi', 'Chuyển đổi nhanh từ thanh trên cùng', 'Tạo không gian mới cho doanh nghiệp của bạn'],
+    points: ['Vai trò của bạn có thể khác nhau ở mỗi nơi', 'Chuyển đổi nhanh từ thanh trên cùng', 'Tham gia ngay khi doanh nghiệp gửi lời mời'],
   },
   onboarding: { eyebrow: '', title: '', body: '', points: [] },
 };

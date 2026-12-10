@@ -21,4 +21,7 @@ export const httpAccount: AccountPort = {
   resetPassword: (token, password) => request<void>(`/auth/password-resets/${enc(token)}:complete`, { method: 'POST', body: { password }, auth: false }),
   getInvitation: (token) => request<Invitation>(`/invitations/${enc(token)}`, { auth: false }),
   acceptInvitation: (token, input) => request<void>(`/invitations/${enc(token)}:accept`, { method: 'POST', body: input }),
+  signup: (input) => feature(request<void>('/auth/signups', { method: 'POST', body: input, auth: false })),
+  verifyEmail: (token) => request<{ email: string }>(`/auth/email-verifications/${enc(token)}:complete`, { method: 'POST', auth: false }),
+  resendVerification: (email) => feature(request<void>('/auth/email-verifications', { method: 'POST', body: { email }, auth: false })),
 };

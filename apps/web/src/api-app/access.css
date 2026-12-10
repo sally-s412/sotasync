@@ -296,3 +296,8 @@
 .ax-sim { display: grid; gap: 10px; }
 .ax-sim-mark { justify-self: start; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--kk-surface); border: 1px solid var(--kk-border); }
 .ax-sim-id { grid-template-columns: 1fr auto; text-align: left; }
+.ax-eyebrow-sm { margin: 4px 0 0; font: 600 11.5px/1.3 var(--font-app); letter-spacing: .08em; text-transform: uppercase; color: var(--kk-text-muted); }
+.ax-inv-card { cursor: default; border-color: color-mix(in srgb, var(--kk-primary) 35%, var(--kk-border)); }
+.ax-inv-card:hover { transform: none; box-shadow: none; }
+.ax-btn-sm { height: 38px; padding: 0 16px; font-size: 14px; }
+.ax-sso-btn[data-provider='apple'] svg { color: var(--kk-text); }
