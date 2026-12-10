@@ -40,5 +40,13 @@ jobs:
         run: |
           (cd apps/web && npx vite preview --outDir ../../dist-api-mock --port 4176 --strictPort &) && npx wait-on -t 30000 http://localhost:4176/login
           BASE=http://localhost:4176 OUT=qa/out/prod-ui-p0 node qa/prod-ui-p0.mjs
+          BASE=http://localhost:4176 OUT=qa/out/p0-visual BASELINE=qa/baseline/p0 node qa/prod-ui-p0-visual.mjs
+      - name: Upload P0 visual matrix
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p0-visual-matrix
+          path: qa/out/p0-visual
+          if-no-files-found: ignore
   # The api-mode E2E (qa/e2e-lead-slice.mjs) needs the backend in this repository; it is added to CI with the
   # apps/api import (PR-C, after Q1). Until then it is run locally against the KimKim-ERP-API baseline.

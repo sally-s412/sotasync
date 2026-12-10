@@ -7,3 +7,4 @@ qa/compare
 qa/shots/
 dist-api
 dist-api-mock
+qa/out/
