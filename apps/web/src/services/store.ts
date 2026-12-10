@@ -1,7 +1,7 @@
 /**
  * Workspace store (mock adapter). Holds the whole tenant dataset in memory and mirrors it to this browser's storage.
  * Screens never touch storage directly: they read with useDb() and change data via services/*.ts.
- * Replacing this file with an HTTP adapter (services/api/http.ts) must not require screen changes.
+ * Demo (mock) data. Screens move onto the ports in services/data module by module (ADR-005); api mode uses services/data/http.
  */
 import { useSyncExternalStore } from 'react';
 import { createSeed, DB_VERSION, type Db } from '../data/seed';

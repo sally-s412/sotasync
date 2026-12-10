@@ -1,0 +1,67 @@
+{
+  "summary": "First page of customers",
+  "value": {
+    "items": [
+      {
+        "id": "cus_01HZX3K9",
+        "name": "Trường Đại học Hòa Bình",
+        "taxCode": "0101234567",
+        "industry": "Giáo dục",
+        "city": "Hà Nội",
+        "primaryContact": null,
+        "owner": {
+          "id": "EMP-001",
+          "displayName": "KimKim"
+        },
+        "pipelineStage": "lead",
+        "healthScore": null,
+        "sourceLeadId": null,
+        "audit": {
+          "createdAt": "2026-12-03T02:00:00Z",
+          "createdBy": {
+            "id": "EMP-001",
+            "displayName": "KimKim"
+          },
+          "updatedAt": "2026-12-03T02:00:00Z",
+          "updatedBy": {
+            "id": "EMP-001",
+            "displayName": "KimKim"
+          }
+        },
+        "version": 1
+      },
+      {
+        "id": "cus_01HZX3KA",
+        "name": "Công ty CP Thép Đại Việt",
+        "taxCode": "0309876543",
+        "industry": "Sản xuất",
+        "city": "TP. Hồ Chí Minh",
+        "primaryContact": null,
+        "owner": {
+          "id": "EMP-001",
+          "displayName": "KimKim"
+        },
+        "pipelineStage": "proposal",
+        "healthScore": null,
+        "sourceLeadId": null,
+        "audit": {
+          "createdAt": "2026-12-03T02:00:00Z",
+          "createdBy": {
+            "id": "EMP-001",
+            "displayName": "KimKim"
+          },
+          "updatedAt": "2026-12-03T02:00:00Z",
+          "updatedBy": {
+            "id": "EMP-001",
+            "displayName": "KimKim"
+          }
+        },
+        "version": 1
+      }
+    ],
+    "page": {
+      "nextCursor": "eyJhZnRlciI6ImN1c18wMUhaWDNLQSJ9",
+      "hasMore": true
+    }
+  }
+}

@@ -6,6 +6,7 @@ import { Icon, type IconName } from '../../design-system/Icon';
 import { Btn, Drawer, Empty, Field, Modal } from '../ui/primitives';
 import { ServiceError, refLink, userName } from '../../services/core';
 import { useDb } from '../../services/store';
+import { ApiError } from '../../services/data/errors';
 import type { EntityType } from '../../domain/types';
 import { dtt } from './format';
 import './kit.css';
@@ -222,7 +223,14 @@ export function FormDrawer({ open, title, sub, fields, initial, validate, onSubm
     if (Object.keys(e).length) { setFormErr('Vui lòng kiểm tra các trường được đánh dấu.'); return; }
     setBusy(true); setFormErr('');
     await new Promise((r) => setTimeout(r, 250));
-    try { onSubmit(v); onClose(); } catch (err) { setFormErr(err instanceof ServiceError ? err.message : 'Không thể lưu. Vui lòng thử lại.'); } finally { setBusy(false); }
+    try {
+      const r = onSubmit(v);
+      if (r instanceof Promise) await r; // API mode: wait for the server, keep the drawer open on failure
+      onClose();
+    } catch (err) {
+      if (err instanceof ApiError) { if (Object.keys(err.fields).length) setErrs(err.fields); setFormErr(err.message); }
+      else setFormErr(err instanceof ServiceError ? err.message : 'Không thể lưu. Vui lòng thử lại.');
+    } finally { setBusy(false); }
   };
   const ch = (n: string, val: unknown) => { setV((x) => ({ ...x, [n]: val })); if (errs[n]) setErrs((x) => { const y = { ...x }; delete y[n]; return y; }); };
   return (

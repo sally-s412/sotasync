@@ -1,0 +1,31 @@
+{
+  "summary": "Customer as stored",
+  "value": {
+    "id": "cus_01HZX3K9",
+    "name": "Trường Đại học Hòa Bình",
+    "taxCode": "0101234567",
+    "industry": "Giáo dục",
+    "city": "Hà Nội",
+    "primaryContact": null,
+    "owner": {
+      "id": "EMP-001",
+      "displayName": "KimKim"
+    },
+    "pipelineStage": "lead",
+    "healthScore": null,
+    "sourceLeadId": null,
+    "audit": {
+      "createdAt": "2026-12-03T02:00:00Z",
+      "createdBy": {
+        "id": "EMP-001",
+        "displayName": "KimKim"
+      },
+      "updatedAt": "2026-12-03T02:00:00Z",
+      "updatedBy": {
+        "id": "EMP-001",
+        "displayName": "KimKim"
+      }
+    },
+    "version": 1
+  }
+}

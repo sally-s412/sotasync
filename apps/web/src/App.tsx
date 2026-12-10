@@ -1,5 +1,6 @@
-import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
-import { useEffect, type ReactElement } from 'react';
+import { BrowserRouter, HashRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
+import { Suspense, lazy, useEffect, type ReactElement } from 'react';
+import { USES_API_APP } from './services/data/mode';
 import type { Permission } from './domain/types';
 import { ThemeProvider } from './design-system/theme';
 import { I18nProvider } from './i18n';
@@ -39,13 +40,18 @@ function HashRedirect() {
   return null;
 }
 const g = (perm: Permission, el: ReactElement) => <Guard perm={perm}>{el}</Guard>;
+/** Staging/Production route tree (real API). Code-split so the Demo bundle never loads it. */
+const ApiApp = lazy(() => import('./api-app/ApiApp'));
+/** Hash routing only for the static review preview (`VITE_ROUTER=hash`, api-mock); every deployed build uses paths. */
+const Router = import.meta.env.VITE_ROUTER === 'hash' ? HashRouter : BrowserRouter;
 
 export function App() {
   return (
     <ThemeProvider>
       <I18nProvider>
-        <BrowserRouter>
+        <Router>
           <ScrollToTop />
+          {USES_API_APP ? <Suspense fallback={null}><ApiApp /></Suspense> : <>
           <HashRedirect />
           <Routes>
             <Route path="/" element={<LandingPage />} />
@@ -134,7 +140,8 @@ export function App() {
             </Route>
             <Route path="*" element={<NotFound standalone />} />
           </Routes>
-        </BrowserRouter>
+          </>}
+        </Router>
       </I18nProvider>
     </ThemeProvider>
   );

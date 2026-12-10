@@ -1,0 +1,110 @@
+{
+  "summary": "Submitted; the owner has no further actions until the approver decides",
+  "value": {
+    "id": "quo_01HZX7M2",
+    "number": "BG-2026-0001",
+    "title": "Triển khai ERP Hòa Bình",
+    "customer": {
+      "id": "cus_01HZX3K9",
+      "name": "Trường Đại học Hòa Bình"
+    },
+    "status": "pending_approval",
+    "currency": "VND",
+    "validUntil": "2026-12-31",
+    "paymentTerms": "Thanh toán 50% khi ký, 50% khi nghiệm thu.",
+    "owner": {
+      "id": "EMP-001",
+      "displayName": "KimKim"
+    },
+    "lines": [
+      {
+        "productId": null,
+        "description": "Triển khai KimKim ERP gói chuẩn",
+        "unit": "gói",
+        "quantity": 1,
+        "unitPrice": {
+          "amount": 150000000,
+          "currency": "VND"
+        },
+        "discountPercent": 0,
+        "lineNo": 1,
+        "lineTotal": {
+          "amount": 150000000,
+          "currency": "VND"
+        }
+      },
+      {
+        "productId": null,
+        "description": "Thuê bao người dùng 12 tháng",
+        "unit": "người dùng",
+        "quantity": 50,
+        "unitPrice": {
+          "amount": 600000,
+          "currency": "VND"
+        },
+        "discountPercent": 10,
+        "lineNo": 2,
+        "lineTotal": {
+          "amount": 27000000,
+          "currency": "VND"
+        }
+      }
+    ],
+    "totals": {
+      "subtotal": {
+        "amount": 177000000,
+        "currency": "VND"
+      },
+      "discountTotal": {
+        "amount": 3000000,
+        "currency": "VND"
+      },
+      "taxTotal": {
+        "amount": 0,
+        "currency": "VND"
+      },
+      "grandTotal": {
+        "amount": 177000000,
+        "currency": "VND"
+      }
+    },
+    "history": [
+      {
+        "at": "2026-12-03T02:15:00Z",
+        "by": {
+          "id": "EMP-001",
+          "displayName": "KimKim"
+        },
+        "action": "create",
+        "fromStatus": null,
+        "toStatus": "draft",
+        "note": null
+      },
+      {
+        "at": "2026-12-03T02:20:00Z",
+        "by": {
+          "id": "EMP-001",
+          "displayName": "KimKim"
+        },
+        "action": "submit",
+        "fromStatus": "draft",
+        "toStatus": "pending_approval",
+        "note": "Đã kiểm tra đơn giá theo bảng giá 2026."
+      }
+    ],
+    "allowedActions": [],
+    "audit": {
+      "createdAt": "2026-12-03T02:15:00Z",
+      "createdBy": {
+        "id": "EMP-001",
+        "displayName": "KimKim"
+      },
+      "updatedAt": "2026-12-03T02:20:00Z",
+      "updatedBy": {
+        "id": "EMP-001",
+        "displayName": "KimKim"
+      }
+    },
+    "version": 2
+  }
+}

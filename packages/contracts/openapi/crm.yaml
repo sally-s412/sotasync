@@ -1,0 +1,612 @@
+openapi: 3.1.0
+info:
+  title: KimKim ERP — CRM (W1 Customers & Leads)
+  version: 0.1.0-draft
+  description: |
+    DRAFT — not approved. Workflow W1 of the lead-to-cash slice.
+    Tracking issue: upstream ERP #2
+
+    Screens served today by fixtures: `#crm`, `#customer` (Customer 360),
+    `#feature:leads-01` (Lead), `#feature:leads-02` (Liên hệ).
+
+    Items marked **PO decision** or **Tech review** are proposals, not rules.
+    `x-kimkim-permission` names a proposed permission; the backend enforces it.
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: Customers
+  - name: Leads
+paths:
+  /me:
+    get:
+      operationId: getMe
+      summary: Get the authenticated employee and permissions
+      responses:
+        '200':
+          description: Identity and permissions for the current tenant.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: './common.yaml#/components/schemas/EmployeeRef'
+                  - type: object
+                    required: [tenantId, permissions, timeZone]
+                    properties:
+                      tenantId:
+                        type: string
+                      permissions:
+                        type: array
+                        items:
+                          type: string
+                      timeZone:
+                        type: string
+                        examples: [Asia/Ho_Chi_Minh]
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+  /customers:
+    get:
+      tags: [Customers]
+      operationId: listCustomers
+      summary: List customers
+      x-kimkim-permission: customer:read
+      parameters:
+        - $ref: './common.yaml#/components/parameters/Cursor'
+        - $ref: './common.yaml#/components/parameters/Limit'
+        - $ref: './common.yaml#/components/parameters/Search'
+        - name: ownerId
+          in: query
+          schema:
+            type: string
+        - name: pipelineStage
+          in: query
+          schema:
+            $ref: '#/components/schemas/PipelineStage'
+      responses:
+        '200':
+          description: One page of customers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerPage'
+              examples:
+                firstPage:
+                  $ref: '../examples/crm/list-customers.200.json'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+    post:
+      tags: [Customers]
+      operationId: createCustomer
+      summary: Create a customer
+      x-kimkim-permission: customer:write
+      parameters:
+        - $ref: './common.yaml#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerInput'
+            examples:
+              school:
+                $ref: '../examples/crm/create-customer.request.json'
+      responses:
+        '201':
+          description: Created.
+          headers:
+            ETag:
+              $ref: './common.yaml#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+              examples:
+                created:
+                  $ref: '../examples/crm/create-customer.201.json'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '422':
+          description: Validation failed (e.g. duplicate tax code).
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Problem'
+              examples:
+                duplicateTaxCode:
+                  $ref: '../examples/crm/create-customer.422.json'
+  /customers/{customerId}:
+    parameters:
+      - name: customerId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [Customers]
+      operationId: getCustomer
+      summary: Get a customer (Customer 360 header)
+      x-kimkim-permission: customer:read
+      responses:
+        '200':
+          description: The customer.
+          headers:
+            ETag:
+              $ref: './common.yaml#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+              examples:
+                found:
+                  $ref: '../examples/crm/create-customer.201.json'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+    patch:
+      tags: [Customers]
+      operationId: updateCustomer
+      summary: Update customer fields
+      description: Partial update. `pipelineStage` is not editable here (see Customer).
+      x-kimkim-permission: customer:write
+      parameters:
+        - $ref: './common.yaml#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerPatch'
+      responses:
+        '200':
+          description: Updated.
+          headers:
+            ETag:
+              $ref: './common.yaml#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+        '412':
+          $ref: './common.yaml#/components/responses/PreconditionFailed'
+        '422':
+          $ref: './common.yaml#/components/responses/ValidationFailed'
+  /leads:
+    get:
+      tags: [Leads]
+      operationId: listLeads
+      summary: List leads
+      x-kimkim-permission: lead:read
+      parameters:
+        - $ref: './common.yaml#/components/parameters/Cursor'
+        - $ref: './common.yaml#/components/parameters/Limit'
+        - $ref: './common.yaml#/components/parameters/Search'
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/LeadStatus'
+      responses:
+        '200':
+          description: One page of leads.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeadPage'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+    post:
+      tags: [Leads]
+      operationId: createLead
+      summary: Create a lead
+      x-kimkim-permission: lead:write
+      parameters:
+        - $ref: './common.yaml#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeadInput'
+            examples:
+              inbound:
+                $ref: '../examples/crm/create-lead.request.json'
+      responses:
+        '201':
+          description: Created with status `new`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lead'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '422':
+          $ref: './common.yaml#/components/responses/ValidationFailed'
+  /leads/{leadId}:
+    parameters:
+      - name: leadId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [Leads]
+      operationId: getLead
+      summary: Get a lead
+      x-kimkim-permission: lead:read
+      responses:
+        '200':
+          description: The lead.
+          headers:
+            ETag:
+              $ref: './common.yaml#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lead'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+    patch:
+      tags: [Leads]
+      operationId: updateLead
+      summary: Update lead fields (not allowed once converted or disqualified)
+      x-kimkim-permission: lead:write
+      parameters:
+        - $ref: './common.yaml#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeadPatch'
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lead'
+        '409':
+          $ref: './common.yaml#/components/responses/Conflict'
+        '412':
+          $ref: './common.yaml#/components/responses/PreconditionFailed'
+        '422':
+          $ref: './common.yaml#/components/responses/ValidationFailed'
+  /leads/{leadId}:qualify:
+    post:
+      tags: [Leads]
+      operationId: qualifyLead
+      summary: 'Transition new → qualified'
+      x-kimkim-permission: lead:write
+      parameters:
+        - name: leadId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: './common.yaml#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: Lead is now `qualified`.
+          headers:
+            ETag:
+              $ref: './common.yaml#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lead'
+        '409':
+          $ref: './common.yaml#/components/responses/Conflict'
+  /leads/{leadId}:disqualify:
+    post:
+      tags: [Leads]
+      operationId: disqualifyLead
+      summary: 'Transition new | qualified → disqualified (reason required)'
+      x-kimkim-permission: lead:write
+      parameters:
+        - name: leadId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: './common.yaml#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+                  minLength: 3
+                  maxLength: 500
+      responses:
+        '200':
+          description: Lead is now `disqualified`.
+          headers:
+            ETag:
+              $ref: './common.yaml#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lead'
+        '409':
+          $ref: './common.yaml#/components/responses/Conflict'
+        '422':
+          $ref: './common.yaml#/components/responses/ValidationFailed'
+  /leads/{leadId}:convert:
+    post:
+      tags: [Leads]
+      operationId: convertLead
+      summary: 'Transition qualified → converted, creating or linking a customer'
+      description: |
+        Atomic: the lead status change and the customer creation/link happen in one
+        transaction (Tech review). Repeating with the same Idempotency-Key returns the
+        same customer.
+      x-kimkim-permission: lead:convert
+      parameters:
+        - name: leadId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: './common.yaml#/components/parameters/IdempotencyKey'
+        - $ref: './common.yaml#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConvertLeadInput'
+            examples:
+              newCustomer:
+                $ref: '../examples/crm/convert-lead.request.json'
+      responses:
+        '200':
+          description: Converted. The ETag applies to the lead.
+          headers:
+            ETag:
+              $ref: './common.yaml#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [lead, customer]
+                properties:
+                  lead:
+                    $ref: '#/components/schemas/Lead'
+                  customer:
+                    $ref: '#/components/schemas/Customer'
+        '409':
+          description: Lead is not `qualified`.
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Problem'
+              examples:
+                notQualified:
+                  $ref: '../examples/crm/convert-lead.409.json'
+components:
+  securitySchemes:
+    bearerAuth:
+      $ref: './common.yaml#/components/securitySchemes/bearerAuth'
+  schemas:
+    PipelineStage:
+      type: string
+      description: |
+        Stages used by the current CRM prototype (`STAGES`): Tiềm năng, Đã xác định,
+        Báo giá, Đàm phán, Thành công.
+        **PO decision D-W1-1:** keep the pipeline on the customer (as the prototype does)
+        or move it to a separate Opportunity resource (feature `leads-03` Cơ hội).
+        Until decided the stage is read-only in this API.
+      enum: [lead, qualified, proposal, negotiation, won]
+    Customer:
+      type: object
+      required: [id, name, industry, owner, pipelineStage, audit, version]
+      properties:
+        id:
+          type: string
+          examples: [cus_01HZX3K9]
+        name:
+          type: string
+          examples: [Trường Đại học Hòa Bình]
+        taxCode:
+          type: [string, 'null']
+          description: Vietnamese tax code (10 or 13 digits). Uniqueness per tenant is **PO decision D-W1-2**.
+          pattern: '^[0-9]{10}([0-9]{3})?$'
+        industry:
+          type: string
+          description: Free text for now; the prototype uses Giáo dục, Sản xuất, Bán lẻ, Logistics, Tài chính, Y tế.
+        city:
+          type: [string, 'null']
+        primaryContact:
+          $ref: '#/components/schemas/Contact'
+        owner:
+          $ref: './common.yaml#/components/schemas/EmployeeRef'
+        pipelineStage:
+          $ref: '#/components/schemas/PipelineStage'
+        healthScore:
+          type: [integer, 'null']
+          minimum: 0
+          maximum: 100
+          readOnly: true
+          description: Shown in Customer 360. How it is calculated is **PO decision D-W1-3**; null until defined.
+        sourceLeadId:
+          type: [string, 'null']
+          readOnly: true
+        audit:
+          $ref: './common.yaml#/components/schemas/AuditStamp'
+        version:
+          type: integer
+          readOnly: true
+    Contact:
+      type: [object, 'null']
+      required: [fullName]
+      properties:
+        fullName:
+          type: string
+        email:
+          type: [string, 'null']
+          format: email
+        phone:
+          type: [string, 'null']
+        jobTitle:
+          type: [string, 'null']
+    CustomerInput:
+      type: object
+      required: [name, industry, ownerId]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 200
+        taxCode:
+          type: [string, 'null']
+          pattern: '^[0-9]{10}([0-9]{3})?$'
+        industry:
+          type: string
+          maxLength: 100
+        city:
+          type: [string, 'null']
+          maxLength: 100
+        primaryContact:
+          $ref: '#/components/schemas/Contact'
+        ownerId:
+          type: string
+    CustomerPatch:
+      type: object
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 200
+        taxCode:
+          type: [string, 'null']
+          pattern: '^[0-9]{10}([0-9]{3})?$'
+        industry:
+          type: string
+        city:
+          type: [string, 'null']
+        primaryContact:
+          $ref: '#/components/schemas/Contact'
+        ownerId:
+          type: string
+    CustomerPage:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Customer'
+        page:
+          $ref: './common.yaml#/components/schemas/PageInfo'
+    LeadStatus:
+      type: string
+      description: |
+        **PO decision D-W1-4** (proposal): new → qualified → converted; new | qualified → disqualified.
+        `converted` and `disqualified` are final. Reopening a disqualified lead is not proposed.
+      enum: [new, qualified, converted, disqualified]
+    Lead:
+      type: object
+      required: [id, companyName, contact, source, status, owner, audit, version]
+      properties:
+        id:
+          type: string
+          examples: [lead_01HZX5QF]
+        companyName:
+          type: string
+        contact:
+          $ref: '#/components/schemas/Contact'
+        source:
+          type: string
+          description: Free text until the PO defines a source list (**PO decision D-W1-5**).
+        status:
+          $ref: '#/components/schemas/LeadStatus'
+        disqualifyReason:
+          type: [string, 'null']
+          readOnly: true
+        convertedCustomerId:
+          type: [string, 'null']
+          readOnly: true
+        owner:
+          $ref: './common.yaml#/components/schemas/EmployeeRef'
+        notes:
+          type: [string, 'null']
+          maxLength: 2000
+        audit:
+          $ref: './common.yaml#/components/schemas/AuditStamp'
+        version:
+          type: integer
+          readOnly: true
+    LeadInput:
+      type: object
+      required: [companyName, contact, source, ownerId]
+      properties:
+        companyName:
+          type: string
+          minLength: 2
+          maxLength: 200
+        contact:
+          $ref: '#/components/schemas/Contact'
+        source:
+          type: string
+          maxLength: 100
+        ownerId:
+          type: string
+        notes:
+          type: [string, 'null']
+          maxLength: 2000
+    LeadPatch:
+      type: object
+      minProperties: 1
+      properties:
+        companyName:
+          type: string
+          minLength: 2
+          maxLength: 200
+        contact:
+          $ref: '#/components/schemas/Contact'
+        source:
+          type: string
+        ownerId:
+          type: string
+        notes:
+          type: [string, 'null']
+    LeadPage:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Lead'
+        page:
+          $ref: './common.yaml#/components/schemas/PageInfo'
+    ConvertLeadInput:
+      type: object
+      description: Either link to an existing customer or create a new one from the lead.
+      oneOf:
+        - type: object
+          required: [mode, customer]
+          properties:
+            mode:
+              const: create
+            customer:
+              $ref: '#/components/schemas/CustomerInput'
+        - type: object
+          required: [mode, customerId]
+          properties:
+            mode:
+              const: link
+            customerId:
+              type: string
