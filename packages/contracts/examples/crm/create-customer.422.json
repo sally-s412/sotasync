@@ -1,0 +1,16 @@
+{
+  "summary": "Tax code already used by another customer",
+  "value": {
+    "type": "https://kimkim.example/problems/validation-failed",
+    "title": "Dữ liệu không hợp lệ",
+    "status": 422,
+    "code": "VALIDATION_FAILED",
+    "errors": [
+      {
+        "field": "taxCode",
+        "code": "CUSTOMER_TAX_CODE_EXISTS",
+        "message": "Mã số thuế đã được dùng cho khách hàng khác."
+      }
+    ]
+  }
+}

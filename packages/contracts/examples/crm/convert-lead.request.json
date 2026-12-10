@@ -1,0 +1,11 @@
+{
+  "summary": "Convert a qualified lead into a new customer",
+  "value": {
+    "mode": "create",
+    "customer": {
+      "name": "Học viện Ngoại ngữ Việt Úc",
+      "industry": "Giáo dục",
+      "ownerId": "EMP-001"
+    }
+  }
+}

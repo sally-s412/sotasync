@@ -1,7 +1,8 @@
 {
   "framework": "vite",
+  "installCommand": "npm ci",
   "buildCommand": "npm run build",
-  "outputDirectory": "dist",
+  "outputDirectory": "apps/web/dist",
   "cleanUrls": true,
   "rewrites": [{ "source": "/((?!assets/|favicon\\.svg|brand/).*)", "destination": "/index.html" }]
 }

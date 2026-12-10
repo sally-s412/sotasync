@@ -1,0 +1,10 @@
+{
+  "summary": "Approving a quotation that is already approved",
+  "value": {
+    "type": "https://kimkim.example/problems/invalid-transition",
+    "title": "Không thể chuyển trạng thái",
+    "status": 409,
+    "code": "QUOTATION_INVALID_TRANSITION",
+    "detail": "Báo giá BG-2026-0001 đang ở trạng thái approved; chỉ báo giá pending_approval mới được duyệt."
+  }
+}

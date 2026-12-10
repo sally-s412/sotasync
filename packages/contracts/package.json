@@ -1,0 +1,22 @@
+{
+  "name": "@sotasync/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "OpenAPI 3.1 contracts (source of truth) and generated TypeScript types for apps/web and apps/api",
+  "exports": {
+    "./crm": "./src/generated/crm.ts",
+    "./platform": "./src/generated/platform.ts",
+    "./common": "./src/generated/common.ts",
+    "./crm-workspace": "./src/generated/crm-workspace.ts",
+    "./quotations": "./src/generated/quotations.ts",
+    "./sales-orders": "./src/generated/sales-orders.ts"
+  },
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "check": "node scripts/generate.mjs --check"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.10.1"
+  }
+}

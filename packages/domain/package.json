@@ -1,0 +1,11 @@
+{
+  "name": "@sotasync/domain",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Framework-free domain types and rules shared by apps/web and apps/api",
+  "exports": {
+    "./types": "./src/types.ts",
+    "./rules": "./src/rules.ts"
+  }
+}
