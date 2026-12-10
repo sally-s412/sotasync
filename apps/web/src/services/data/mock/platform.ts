@@ -8,18 +8,19 @@
  *   viewer@example.com viewer in ws-sao-mai
  *   new@example.com    no workspace yet (→ onboarding)
  * Tokens: reset `rst-valid` (an@), `rst-expired`; invitations `inv-new`, `inv-existing`, `inv-expired`, `inv-used`.
+ * Third-party sign-in is simulated by /auth/sso-sim (api-mock only) with the synthetic SSO_IDENTITIES below.
  */
 import { session } from '../../../lib/storage';
 import { ApiError, defaultMessage } from '../errors';
 import { readSession, writeSession } from '../session-store';
-import type { AccountPort, Actor, Invitation, MemberRole, ModuleKey, SessionPort, WorkspaceSummary } from '../ports';
+import { SSO_PROVIDERS, type AccountPort, type Actor, type Invitation, type MemberRole, type ModuleKey, type SessionPort, type SsoProvider, type WorkspaceSummary } from '../ports';
 
 const KEY = 'ss-mock-platform';
 const PASSWORD = 'Sotasync-2026';
 interface Acc { id: string; email: string; displayName: string; password: string }
 interface Ws { id: string; name: string; modules: ModuleKey[]; members: { accountId: string; role: string }[] }
 interface Inv { token: string; workspaceId: string; email: string; role: string; inviter: string; status: Invitation['status'] }
-interface State { accounts: Acc[]; workspaces: Ws[]; invitations: Inv[]; resets: Record<string, { accountId: string; expired: boolean; used?: boolean }>; created: Record<string, string>; failures: number }
+interface State { accounts: Acc[]; workspaces: Ws[]; invitations: Inv[]; resets: Record<string, { accountId: string; expired: boolean; used?: boolean }>; created: Record<string, string>; failures: number; sso?: Record<string, { email: string; name: string; verified: boolean; invite?: string }> }
 
 const seed = (): State => ({
   accounts: [
@@ -66,11 +67,32 @@ export const mockSession: SessionPort = {
     const st = load();
     if (st.failures >= 5) throw err('rate_limited', 429, 'RATE_LIMITED');
     const acc = st.accounts.find((a) => a.email.toLowerCase() === email.toLowerCase());
-    if (!acc || acc.password !== password) { st.failures++; save(st); throw err('unauthorized', 401, 'INVALID_CREDENTIALS', 'Email hoặc mật khẩu không đúng.'); }
+    if (!acc || !acc.password || acc.password !== password) { st.failures++; save(st); throw err('unauthorized', 401, 'INVALID_CREDENTIALS', 'Email hoặc mật khẩu không đúng.'); }
     st.failures = 0; save(st);
     writeSession({ token: `mock-${acc.id}`, expiresAt: hours(5), displayName: acc.displayName, email: acc.email });
     return { email: acc.email, displayName: acc.displayName };
   }),
+  ssoProviders: () => delay(() => [...SSO_PROVIDERS], 120),
+  ssoStartUrl: (provider, inviteToken) => ({ href: `/auth/sso-sim/${provider}${inviteToken ? `?invite=${encodeURIComponent(inviteToken)}` : ''}`, external: false }),
+  ssoComplete: (code) => delay(() => {
+    const st = load(); const g = st.sso?.[code];
+    if (!g) throw err('not_found', 400, 'SSO_CODE_INVALID');
+    delete st.sso![code]; save(st); // single use
+    if (!g.verified) throw err('forbidden', 403, 'SSO_EMAIL_UNVERIFIED');
+    let acc = st.accounts.find((a) => a.email.toLowerCase() === g.email.toLowerCase());
+    if (g.invite) {
+      const i = st.invitations.find((x) => x.token === g.invite);
+      if (!i || i.status !== 'pending') throw err('conflict', 409, 'INVITATION_NOT_PENDING', 'Lời mời này không còn hiệu lực.');
+      if (i.email.toLowerCase() !== g.email.toLowerCase()) throw err('forbidden', 403, 'SSO_INVITE_EMAIL_MISMATCH');
+      if (!acc) { acc = { id: `acc-${Date.now().toString(36)}`, email: i.email, displayName: g.name, password: '' }; st.accounts.push(acc); }
+      st.workspaces.find((w) => w.id === i.workspaceId)!.members.push({ accountId: acc.id, role: i.role });
+      i.status = 'accepted';
+    }
+    if (!acc) throw err('forbidden', 403, 'SSO_NO_ACCOUNT');
+    st.failures = 0; save(st);
+    writeSession({ token: `mock-${acc.id}`, expiresAt: hours(5), displayName: acc.displayName, email: acc.email });
+    return { email: acc.email, displayName: acc.displayName };
+  }, 400),
   logout: () => delay(() => { writeSession(null); }, 80),
   workspaces: () => delay(() => {
     const st = load(); const { s, acc } = current(st);
@@ -157,5 +179,19 @@ export const mockAccount: AccountPort = {
     i.status = 'accepted'; save(st);
   }, 350),
 };
+/** Synthetic provider identities offered by the api-mock sign-in simulator. */
+export const SSO_IDENTITIES = [
+  { email: 'an@example.com', name: 'Nguyễn An', verified: true, note: 'Có tài khoản' },
+  { email: 'moi@example.com', name: 'Võ Minh', verified: true, note: 'Được mời, chưa có tài khoản' },
+  { email: 'khach@example.com', name: 'Đỗ Khoa', verified: true, note: 'Chưa có tài khoản' },
+  { email: 'chua-xac-minh@example.com', name: 'Hồ Lan', verified: false, note: 'Email chưa xác minh' },
+];
+/** Simulated provider redirect (api-mock only): issues the one-time code the real server would put on /auth/callback. */
+export function mockSsoAuthorize(provider: SsoProvider, email: string, invite?: string): string {
+  const id = SSO_IDENTITIES.find((x) => x.email === email)!;
+  const st = load(); const code = `sso-${provider}-${Math.random().toString(36).slice(2, 10)}`;
+  st.sso = { ...(st.sso ?? {}), [code]: { email: id.email, name: id.name, verified: id.verified, invite } }; save(st);
+  return code;
+}
 /** QA helper (api-mock only): restore fixtures. */
 export const resetMockPlatform = () => session.remove(KEY);

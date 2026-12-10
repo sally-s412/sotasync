@@ -26,14 +26,16 @@ const stable = (p) => p.evaluate(() => document.fonts.ready).then(() => p.waitFo
 
 /** name → steps to reach the state. Each runs in a fresh context. */
 const SCREENS = {
-  'login': async (p) => { await go(p, '/login'); },
-  'login-expired': async (p) => { await go(p, '/login?expired=1&next=%2Fapp'); },
-  'login-error': async (p) => { await go(p, '/login'); await p.fill('#login-email', 'an@example.com'); await p.fill('#login-password', 'sai-mat-khau'); await p.locator('form button[type=submit]').click(); await p.waitForSelector('[data-state=auth-error]'); },
+  'login': async (p) => { await go(p, '/login'); await p.waitForSelector('[data-state=sso-options]'); },
+  'login-expired': async (p) => { await go(p, '/login?expired=1&next=%2Fapp'); await p.waitForSelector('[data-state=sso-options]'); },
+  'login-error': async (p) => { await go(p, '/login'); await p.waitForSelector('[data-state=sso-options]'); await p.fill('#login-email', 'an@example.com'); await p.fill('#login-password', 'sai-mat-khau'); await p.locator('form button[type=submit]').click(); await p.waitForSelector('[data-state=auth-error]'); },
   'forgot': async (p) => { await go(p, '/forgot-password'); },
   'forgot-sent': async (p) => { await go(p, '/forgot-password'); await p.fill('#forgot-email', 'an@example.com'); await p.locator('form button[type=submit]').click(); await p.waitForSelector('[data-state=reset-requested]'); },
   'reset': async (p) => { await go(p, '/reset-password?token=rst-valid'); await p.waitForSelector('#reset-password'); await p.fill('#reset-password', 'ngan'); await p.fill('#reset-confirm', 'khac'); await p.locator('form button[type=submit]').click(); },
   'reset-expired': async (p) => { await go(p, '/reset-password?token=rst-expired'); await p.waitForSelector('[data-state=token-expired]'); },
-  'invite-new': async (p) => { await go(p, '/invite/inv-new'); await p.waitForSelector('[data-state=invite-pending]'); },
+  'invite-new': async (p) => { await go(p, '/invite/inv-new'); await p.waitForSelector('[data-state=sso-options]'); },
+  'login-sso-no-account': async (p) => { await go(p, '/login?sso=no_account&provider=google'); await p.waitForSelector('[data-state=sso-no-account]'); await p.waitForSelector('[data-state=sso-options]'); },
+  'invite-sso-mismatch': async (p) => { await go(p, '/invite/inv-new?sso=mismatch&provider=microsoft'); await p.waitForSelector('[data-state=sso-invite-mismatch]'); await p.waitForSelector('[data-state=sso-options]'); },
   'invite-wrong-account': async (p) => { await login(p, 'viewer@example.com'); await go(p, '/invite/inv-existing'); await p.waitForSelector('[data-state=invite-wrong-account]'); },
   'invite-expired': async (p) => { await go(p, '/invite/inv-expired'); await p.waitForSelector('[data-state=invite-expired]'); },
   'workspaces': async (p) => { await login(p, 'an@example.com'); await p.waitForSelector('.ws-option'); },

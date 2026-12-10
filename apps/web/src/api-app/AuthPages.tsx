@@ -13,6 +13,7 @@ import { ApiError, errorMessage } from '../services/data/errors';
 import { useSession } from './ApiShell';
 import { AuthLayout, Monogram, Notice, PasswordField, SubmitBtn, TextField, type Story } from './AuthLayout';
 import { ErrorState, LoadingState } from './states';
+import { readFailure, SsoNotice, SsoOptions } from './Sso';
 
 export { PrefsToggles } from './AuthLayout';
 export const ROLE_LABEL: Record<string, string> = { owner: 'Chủ sở hữu', admin: 'Quản trị', sales: 'Kinh doanh', approver: 'Người duyệt', viewer: 'Chỉ xem', finance: 'Tài chính', support: 'Chăm sóc khách hàng' };
@@ -43,6 +44,7 @@ export function LoginPage() {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const next = sp.get('next');
+  const ssoFail = readFailure(sp.get('sso'));
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (busy) return;
@@ -62,6 +64,8 @@ export function LoginPage() {
     <AuthLayout story={next?.startsWith('/invite/') ? 'invite' : 'signin'} title="Chào mừng trở lại" sub="Đăng nhập để tiếp tục làm việc cùng đội ngũ của bạn.">
       {sp.get('expired') && <Notice tone="info" state="session-expired" title="Phiên làm việc đã kết thúc"><p>{t('Vì lý do bảo mật, bạn cần đăng nhập lại. Bạn sẽ quay về trang đang mở.')}</p></Notice>}
       {sp.get('reset') && <Notice tone="success" title="Đã đặt mật khẩu mới"><p>{t('Đăng nhập bằng mật khẩu mới của bạn.')}</p></Notice>}
+      {ssoFail && <SsoNotice reason={ssoFail} provider={sp.get('provider')} />}
+      <SsoOptions next={next ?? undefined} divider="hoặc đăng nhập bằng email" />
       <form className="ax-form" onSubmit={submit} noValidate>
         {err && <Notice tone="danger" role="alert" state="auth-error"><p>{t(err)}</p></Notice>}
         <TextField id="login-email" label="Email công việc" type="email" inputMode="email" autoComplete="username" value={email} onChange={setEmail} autoFocus placeholder="ten@congty.vn" />
@@ -162,6 +166,8 @@ export function InvitePage() {
   const nav = useNavigate();
   const { t } = useI18n();
   const s = useSession();
+  const [sp] = useSearchParams();
+  const ssoFail = readFailure(sp.get('sso'));
   const inv = useQuery(`account:invite:${token}`, () => accountPort.getInvitation(token));
   const [name, setName] = useState('');
   const [pw, setPw] = useState('');
@@ -218,6 +224,7 @@ export function InvitePage() {
       {orgCard}
       <p className="ax-role-help"><b>{t(ROLE_LABEL[i.role] ?? i.role)}:</b> {t(ROLE_HELP[i.role] ?? '')}</p>
       {err && <Notice tone="danger" role="alert"><p>{t(err)}</p></Notice>}
+      {ssoFail && !wrongAccount && <SsoNotice reason={ssoFail} provider={sp.get('provider')} invitedEmail={i.email} />}
       {wrongAccount ? (
         <Notice tone="warning" role="alert" state="invite-wrong-account" title="Lời mời dành cho tài khoản khác">
           <p>{t('Bạn đang đăng nhập bằng')} <b>{s!.email}</b>. {t('Lời mời này dành cho')} <b>{i.email}</b>.</p>
@@ -231,6 +238,7 @@ export function InvitePage() {
         </div>
       ) : (
         <form className="ax-form" onSubmit={accept} noValidate>
+          {!i.accountExists && <SsoOptions inviteToken={token} divider="hoặc tạo mật khẩu" />}
           {!i.accountExists && <>
             <TextField id="invite-name" label="Họ và tên" value={name} onChange={setName} error={fe.displayName} autoComplete="name" autoFocus />
             <PasswordField id="invite-password" label="Tạo mật khẩu" value={pw} onChange={setPw} error={fe.password} autoComplete="new-password" hint="Ít nhất 10 ký tự." />

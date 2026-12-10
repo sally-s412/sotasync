@@ -45,8 +45,21 @@ export type ModuleKey = 'crm' | 'sales' | 'care';
 export const MODULE_KEYS: ModuleKey[] = ['crm', 'sales', 'care'];
 export type MemberRole = 'admin' | 'sales' | 'approver' | 'viewer' | 'finance' | 'support';
 
+/** Third-party sign-in. OAuth (state, PKCE, token exchange with the provider) runs on the server; contract gap P0-G8. */
+export type SsoProvider = 'google' | 'microsoft';
+export const SSO_PROVIDERS: SsoProvider[] = ['google', 'microsoft'];
+export const SSO_NAME: Record<SsoProvider, string> = { google: 'Google', microsoft: 'Microsoft' };
+/** Stable error codes from the SSO exchange, mapped to user-facing reasons by the callback screen. */
+export type SsoFailure = 'cancelled' | 'no_account' | 'unverified' | 'mismatch' | 'rate_limited' | 'failed';
+
 export interface SessionPort {
   login(email: string, password: string): Promise<Account>;
+  /** Providers the server has configured. An empty list hides third-party sign-in; it never falls back to a fake one. */
+  ssoProviders(): Promise<SsoProvider[]>;
+  /** Where sign-in with a provider begins: the server's OAuth start endpoint (api) or the in-app simulator (api-mock only). */
+  ssoStartUrl(provider: SsoProvider, inviteToken?: string): { href: string; external: boolean };
+  /** Exchanges the one-time code the server put on /auth/callback for a session. With an invitation, also accepts it. */
+  ssoComplete(code: string): Promise<Account>;
   logout(): Promise<void>;
   workspaces(): Promise<{ account: Account; selectedId: string | null; items: WorkspaceSummary[] }>;
   select(workspaceId: string): Promise<void>;

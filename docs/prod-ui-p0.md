@@ -44,6 +44,7 @@ Password for all accounts: `Sotasync-2026`. Accounts: `an@example.com` (owner of
 | P0-G2 | `GET /invitations/{token}` → `{workspaceName, inviterName, email, role, status, expiresAt}` | statuses: pending / accepted / expired / revoked |
 | P0-G2 | `POST /invitations/{token}:accept` `{name?, password?}` | existing account must match invited email |
 | P0-G3 | `POST /workspaces` (Idempotency-Key), `PATCH /workspaces/{id}/modules`, `POST /workspaces/{id}/members` | modules: `crm`, `sales`, `care` (KimKim keys) |
+| P0-G8 | Third-party sign-in (Google, Microsoft) | see [prod-ui-p0-sso.md](prod-ui-p0-sso.md) |
 
 Email delivery for resets/invitations depends on the mail provider decision (PO register) and is not claimed as working.
 

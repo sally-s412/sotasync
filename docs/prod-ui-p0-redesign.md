@@ -23,7 +23,7 @@ Copy fixes found while matching Figma ↔ FE: preview amounts are now localized 
 
 File `iYc0gxmwtVWzvcwIHZOc1M`, page *SOTASYNC - TechFest PoC*.
 
-- **After:** section [`433:28863` "14 — PRODUCTION UI · P0 v2 · REDESIGN"](https://www.figma.com/design/iYc0gxmwtVWzvcwIHZOc1M/?node-id=433-28863) — 120 matrix frames + 18 shared-state frames + component board + read-me note.
+- **After:** section [`433:28863` "14 — PRODUCTION UI · P0 v2 · REDESIGN"](https://www.figma.com/design/iYc0gxmwtVWzvcwIHZOc1M/?node-id=433-28863) — 120 matrix frames + 24 shared-state frames + component board + read-me note.
 - **Before:** section [`420:28237` "13 — PRODUCTION UI · P0 v1 · BEFORE (superseded)"](https://www.figma.com/design/iYc0gxmwtVWzvcwIHZOc1M/?node-id=420-28237), kept unchanged for comparison.
 
 Components (board [`433:28864`](https://www.figma.com/design/iYc0gxmwtVWzvcwIHZOc1M/?node-id=433-28864)), all Auto Layout, colours bound to the *KK / Direction* variables (Light `21:0` / Dark `34:0`), font Be Vietnam Pro:
@@ -39,6 +39,8 @@ Components (board [`433:28864`](https://www.figma.com/design/iYc0gxmwtVWzvcwIHZO
 | P0 / Rail Step | `433:29030` | State Done/Current/Todo | `ol.ax-vsteps` |
 | P0 / Prefs | `433:29047` | Theme Light/Dark × On Canvas/Brand; Language | `PrefsToggles` |
 | P0 / Brand Panel | `436:29297` | Layout Desktop/Tablet × Theme × Content Story/Rail; story text props; Preview (swap) | `BrandPanel` |
+| P0 / SSO Button | `448:33956` | Provider Google/Microsoft | `.ax-sso-btn` |
+| P0 / SSO Options | `448:33957` | Hint, Show hint, Divider; nests 2 × SSO Button | `SsoOptions` |
 | P0 / Preview · Pipeline / Recover / Workspaces | `436:28874` / `436:28912` / `436:28928` | text props | `ProductPreview` |
 
 How the 12 combinations are produced: each Light·VI frame is the source; Dark sets the *Dark* variable mode on the frame and the `Theme=Dark` variant of Brand Panel / Prefs / Logo; EN replaces strings from the same `app-en.json` / `dict.ts` the FE uses. Structure, spacing and components are identical across combinations.
@@ -79,8 +81,10 @@ The same rule holds in every theme, language and viewport: only colour variables
 | S-04 Invite wrong account (`invite-wrong-account`) | [F](https://www.figma.com/design/iYc0gxmwtVWzvcwIHZOc1M/?node-id=443-35578) ✅ | [F](https://www.figma.com/design/iYc0gxmwtVWzvcwIHZOc1M/?node-id=443-35701) ✅ | · ✅ | · ✅ | · ✅ | · ✅ | · ✅ | · ✅ | · ✅ | · ✅ | [F](https://www.figma.com/design/iYc0gxmwtVWzvcwIHZOc1M/?node-id=443-35824) ✅ | · ✅ |
 | S-05 Invite expired (`invite-expired`) | [F](https://www.figma.com/design/iYc0gxmwtVWzvcwIHZOc1M/?node-id=443-35886) ✅ | [F](https://www.figma.com/design/iYc0gxmwtVWzvcwIHZOc1M/?node-id=443-36007) ✅ | · ✅ | · ✅ | · ✅ | · ✅ | · ✅ | · ✅ | · ✅ | · ✅ | [F](https://www.figma.com/design/iYc0gxmwtVWzvcwIHZOc1M/?node-id=443-36128) ✅ | · ✅ |
 | S-06 No workspace (`no-workspace`) | [F](https://www.figma.com/design/iYc0gxmwtVWzvcwIHZOc1M/?node-id=443-36188) ✅ | [F](https://www.figma.com/design/iYc0gxmwtVWzvcwIHZOc1M/?node-id=443-36286) ✅ | · ✅ | · ✅ | · ✅ | · ✅ | · ✅ | · ✅ | · ✅ | · ✅ | [F](https://www.figma.com/design/iYc0gxmwtVWzvcwIHZOc1M/?node-id=443-36384) ✅ | · ✅ |
+| S-07 SSO no account (`login-sso-no-account`) | [F](https://www.figma.com/design/iYc0gxmwtVWzvcwIHZOc1M/?node-id=448-34608) ✅ | [F](https://www.figma.com/design/iYc0gxmwtVWzvcwIHZOc1M/?node-id=448-34746) ✅ | · ✅ | · ✅ | · ✅ | · ✅ | · ✅ | · ✅ | · ✅ | · ✅ | [F](https://www.figma.com/design/iYc0gxmwtVWzvcwIHZOc1M/?node-id=448-34884) ✅ | · ✅ |
+| S-08 SSO invite mismatch (`invite-sso-mismatch`) | [F](https://www.figma.com/design/iYc0gxmwtVWzvcwIHZOc1M/?node-id=448-34961) ✅ | [F](https://www.figma.com/design/iYc0gxmwtVWzvcwIHZOc1M/?node-id=448-35103) ✅ | · ✅ | · ✅ | · ✅ | · ✅ | · ✅ | · ✅ | · ✅ | · ✅ | [F](https://www.figma.com/design/iYc0gxmwtVWzvcwIHZOc1M/?node-id=448-35245) ✅ | · ✅ |
 
-Totals: 138 Figma frames referenced above (120 matrix + 18 state frames); FE visual check 192/192 combinations (16 screens/states × 12).
+Totals: 144 Figma frames referenced above (120 matrix + 24 state frames); FE visual check 216/216 combinations (18 screens/states × 12). Login (P0-01, S-01, S-02) and Invitation (P0-05) frames include the third-party sign-in block; see [prod-ui-p0-sso.md](prod-ui-p0-sso.md).
 
 ## 4. Before / after
 
@@ -101,9 +105,9 @@ Private Claude artifact **"SotaSync P0 v2 — bản xem trước tương tác"**
 | Check | Result |
 |---|---|
 | `tsc -b` (typecheck) | pass |
-| `api-mock` build: `qa/prod-ui-p0.mjs` (flows incl. password toggle, onboarding → welcome → `/app`, single workspace created) | 23/23 |
-| `api-mock` build: `qa/prod-ui-p0-visual.mjs` (16 screens/states × Light/Dark × VI/EN × 1440/834/390; no page errors, no horizontal overflow, no untranslated VI in EN; reduced motion) | 192/192 |
-| Visual regression: committed baseline `qa/baseline/p0/` (24 images) compared with in-browser pixel diff, tolerance 1 % | baseline created this run; CI compares every run |
+| `api-mock` build: `qa/prod-ui-p0.mjs` (flows incl. password toggle, onboarding → welcome → `/app`, single workspace created; 8 SSO checks) | 33/33 |
+| `api-mock` build: `qa/prod-ui-p0-visual.mjs` (18 screens/states × Light/Dark × VI/EN × 1440/834/390; no page errors, no horizontal overflow, no untranslated VI in EN; reduced motion) | 216/216 |
+| Visual regression: committed baseline `qa/baseline/p0/` (28 images) compared with in-browser pixel diff, tolerance 1 % | 208/216 matched; the 8 diffs were the intended Login and Invitation SSO change, re-baselined; CI compares every run |
 | Demo build: `qa/run-qa.mjs` | 63/63 (Demo unchanged) |
 | Demo build: `qa/verify-demo-runtime.mjs` | 10/10 |
 | Preview launcher smoke test (scenario switching, login, onboarding, mobile viewport) | pass, no page errors (local static server) |
@@ -121,3 +125,4 @@ Not verified: the preview inside the claude.ai viewer itself (tested on a local 
 | P0-G5 | Role descriptions shown in invite/accept (`ROLE_HELP`) need confirmation against the final permission matrix | BE-00C / PO |
 | P0-G6 | Copy review of brand story texts (VI/EN) | PO / marketing — all claims are product facts, no metrics or testimonials |
 | P0-G7 | Vercel Preview of this branch for PO review on a real URL | Infra decision Q2; until then the artifact preview above |
+| P0-G8 | Third-party sign-in: Google and Microsoft (Outlook, Microsoft 365). FE done; server OAuth, identity linking and provider app registrations missing | BE-00 + PO decisions D-SSO-1..5, see [prod-ui-p0-sso.md](prod-ui-p0-sso.md) |

@@ -282,3 +282,17 @@
 :root[data-theme='dark'] .ax-brand { box-shadow: inset -1px 0 0 rgba(255, 255, 255, .08); }
 .ax-ws-card .ax-mono { color: #fff; font: 700 17px/1 var(--font-app); }
 .ax-ws-card .ax-ws-meta b { color: var(--kk-text); }
+
+/* Third-party sign-in (Google, Microsoft). Marks keep their own colours on both themes, per provider brand rules. */
+.ax-sso { display: grid; gap: 14px; }
+.ax-sso-list { display: grid; gap: 10px; }
+.ax-sso-btn { width: 100%; gap: 12px; background: var(--kk-surface); color: var(--kk-text); border-color: var(--kk-border-strong); font-weight: 600; }
+.ax-sso-btn:hover:not(:disabled) { border-color: color-mix(in srgb, var(--kk-primary) 55%, var(--kk-border-strong)); background: var(--kk-surface-alt); }
+.ax-sso-btn:focus-visible { outline: none; border-color: var(--kk-focus-ring); box-shadow: 0 0 0 4px color-mix(in srgb, var(--kk-focus-ring) 22%, transparent); }
+.ax-sso-btn svg { flex: none; }
+.ax-sso-hint { margin: -4px 0 0; text-align: center; font: 400 12.5px/1.45 var(--font-app); color: var(--kk-text-muted); }
+.ax-divider { display: flex; align-items: center; gap: 12px; font: 500 12.5px/1 var(--font-app); color: var(--kk-text-muted); }
+.ax-divider::before, .ax-divider::after { content: ''; flex: 1; height: 1px; background: var(--kk-border); }
+.ax-sim { display: grid; gap: 10px; }
+.ax-sim-mark { justify-self: start; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--kk-surface); border: 1px solid var(--kk-border); }
+.ax-sim-id { grid-template-columns: 1fr auto; text-align: left; }

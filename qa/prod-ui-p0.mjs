@@ -219,6 +219,85 @@ await check('Onboarding: no workspace → create; validation; reload keeps step;
 });
 
 // Theme / language / responsive evidence
+// Third-party sign-in (Google / Microsoft). In api-mock the provider page is a simulator; the real OAuth runs server-side.
+const ssoPick = async (provider, email) => {
+  await p.getByRole('button', { name: provider === 'google' ? 'Tiếp tục với Google' : 'Tiếp tục với Microsoft' }).click();
+  await p.waitForURL(new RegExp(`/auth/sso-sim/${provider}`));
+  if (email) await p.getByRole('button', { name: new RegExp(email.replace('.', '\\.')) }).click();
+  else await p.getByRole('button', { name: 'Huỷ', exact: true }).click();
+};
+await fresh();
+await check('SSO: login shows Google + Microsoft above the email form; Google → existing account → workspaces', async () => {
+  await go('/login');
+  const sso = p.locator('[data-state=sso-options]');
+  ok(await sso.isVisible(), 'no SSO block');
+  ok((await p.locator('.ax-sso-btn').count()) === 2, 'expected 2 provider buttons');
+  const box = await sso.boundingBox(); const form = await p.locator('form.ax-form').boundingBox();
+  ok(box.y < form.y, 'SSO block should sit above the email form');
+  ok(/Gmail, Google Workspace, Outlook và Microsoft 365/.test(await body()), 'provider hint missing');
+  await shot('sso-login');
+  await ssoPick('google', 'an@example.com');
+  await p.waitForURL(/\/workspaces/); await wsReady();
+  ok(/an@example\.com/.test(await body()), 'not signed in as an@');
+});
+await fresh();
+await check('SSO: cancel at provider → login with neutral notice; form still usable', async () => {
+  await go('/login'); await ssoPick('microsoft', null);
+  await p.waitForURL(/\/login\?sso=cancelled&provider=microsoft/);
+  ok(await p.locator('[data-state=sso-cancelled]').isVisible(), 'no cancel notice');
+  ok(/huỷ đăng nhập với Microsoft/.test(await body()), 'provider name missing');
+  ok(await p.locator('#login-email').isEnabled(), 'form disabled');
+});
+await check('SSO: email without account → invite-only message (no account created)', async () => {
+  await go('/login'); await ssoPick('google', 'khach@example.com');
+  await p.waitForURL(/sso=no_account/);
+  ok(await p.locator('[data-state=sso-no-account]').isVisible(), 'no notice');
+  await shot('sso-no-account');
+});
+await check('SSO: unverified provider email is refused', async () => {
+  await go('/login'); await ssoPick('microsoft', 'chua-xac-minh@example.com');
+  await p.waitForURL(/sso=unverified/);
+  ok(await p.locator('[data-state=sso-unverified]').isVisible(), 'no notice');
+});
+await check('SSO: forged code, provider error and unknown reason fail safely', async () => {
+  await go('/auth/callback?code=forged-code'); await p.waitForURL(/\/login\?sso=failed/);
+  ok(await p.locator('[data-state=sso-failed]').isVisible(), 'no failure notice');
+  await go('/auth/callback?error=server_error'); await p.waitForURL(/\/login\?sso=failed/);
+  await go('/login?sso=<script>&provider=evil'); ok(await p.locator('[data-state=sso-failed]').isVisible(), 'unknown reason should map to failed');
+  ok(!/evil/.test(await body()), 'raw provider param rendered');
+});
+await check('SSO: return path survives the round trip; external next is dropped', async () => {
+  await go('/login?next=%2Fapp%2Fcrm%2Fleads'); await ssoPick('google', 'an@example.com');
+  await p.waitForURL(/\/workspaces\?next=%2Fapp%2Fcrm%2Fleads/); await wsReady();
+  await fresh();
+  await go('/login?next=%2F%2Fevil.example'); await ssoPick('google', 'an@example.com');
+  await p.waitForURL(/\/workspaces/); ok(!/evil/.test(p.url()), 'open redirect: ' + p.url());
+});
+await fresh();
+await check('SSO invitation: wrong provider email → mismatch notice; invited email → joins workspace', async () => {
+  await go('/invite/inv-new');
+  ok(await p.locator('[data-state=sso-options]').isVisible(), 'no SSO on invitation');
+  ok(/hoặc tạo mật khẩu/.test(await body()), 'divider copy');
+  await shot('sso-invite');
+  await ssoPick('google', 'an@example.com');
+  await p.waitForURL(/\/invite\/inv-new\?sso=mismatch/);
+  ok(await p.locator('[data-state=sso-invite-mismatch]').isVisible(), 'no mismatch notice');
+  ok(/moi@example\.com/.test(await body()), 'invited email not shown');
+  await shot('sso-invite-mismatch');
+  await ssoPick('microsoft', 'moi@example.com');
+  await p.waitForURL(/\/workspaces/); await wsReady();
+  ok(/Sao Mai Trading/.test(await body()), 'workspace not joined');
+});
+await fresh({ width: 1440, height: 900 }, { 'ss-lang': 'en', 'ss-theme': 'dark' });
+await check('SSO: EN + dark copy, provider marks keep their colours', async () => {
+  await go('/login');
+  const t = await body();
+  ok(/Continue with Google/.test(t) && /Continue with Microsoft/.test(t) && /or sign in with email/.test(t), 'EN copy');
+  ok(!/Tiếp tục với|hoặc đăng nhập/.test(t), 'untranslated VI');
+  ok(await p.locator('.ax-sso-btn[data-provider=google] path[fill="#4285F4"]').count() === 1, 'Google mark');
+  await shot('sso-login-en-dark');
+});
+
 for (const [name, vp, prefs, path, who] of [
   ['login-dark', { width: 1440, height: 900 }, { 'ss-theme': 'dark' }, '/login', null],
   ['login-en', { width: 1440, height: 900 }, { 'ss-lang': 'en' }, '/login', null],
@@ -227,6 +306,8 @@ for (const [name, vp, prefs, path, who] of [
   ['modules-mobile', { width: 390, height: 844 }, {}, '/app/admin/modules', 'an@example.com'],
   ['modules-tablet-dark', { width: 834, height: 1112 }, { 'ss-theme': 'dark' }, '/app/admin/modules', 'an@example.com'],
   ['forgot-en-dark', { width: 390, height: 844 }, { 'ss-theme': 'dark', 'ss-lang': 'en' }, '/forgot-password', null],
+  ['sso-login-mobile-en', { width: 390, height: 844 }, { 'ss-lang': 'en' }, '/login', null],
+  ['sso-invite-tablet-dark', { width: 834, height: 1112 }, { 'ss-theme': 'dark' }, '/invite/inv-new', null],
 ]) {
   await fresh(vp, prefs);
   await check(`Render ${name} (${vp.width}px${prefs['ss-theme'] ? ', dark' : ''}${prefs['ss-lang'] ? ', EN' : ''}) without horizontal overflow`, async () => {
