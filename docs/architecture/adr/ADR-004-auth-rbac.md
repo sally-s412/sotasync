@@ -10,13 +10,13 @@ Status: **APPROVED** (PO 10/12/2026), revision 2 — reconciled with KimKim-ERP-
 - **Roles in DB:** move `rolePermissions` from code to `roles` / `role_permissions` per tenant (system templates copied on tenant creation) so Sales Manager approval is configurable (D5).
 - Tests: privilege escalation (role edit by non-admin, self-promotion, approver = requester), cross-tenant, revoked session, disabled module.
 
-## Authentication
+## Authentication (rev 1 — superseded where revision 2 differs)
 - Email + password (argon2id via a maintained library) with email verification and reset; invite flow for org members.
 - **Server-side sessions**: opaque random token in an `httpOnly; Secure; SameSite=Lax` cookie; session row stores user, active tenant, expiry, IP/UA hash; rotation on login and privilege change; idle + absolute timeout; revoke all sessions on password change.
 - CSRF: SameSite=Lax + double-submit token header on state-changing requests; strict CORS allow-list per environment.
 - Rate limits on login/reset/invite (per IP and per account) and account lockout with back-off.
 - OIDC SSO (Google Workspace / Microsoft Entra) as a later enterprise option; MFA (TOTP) for owners/admins in BE-03.
-- Library: evaluate **Better Auth** (sessions, organizations, Drizzle adapter) in the BE-00 spike; fall back to a small first-party module on proven primitives (`@node-rs/argon2`, `crypto.randomBytes`) if it does not fit RLS/tenant needs. Decision recorded after the spike.
+- ~~Library: evaluate Better Auth~~ — superseded by revision 2: reuse the KimKim identity module (scrypt, opaque hashed tokens).
 
 ## Authorization
 - Permission keys reuse the FE vocabulary (`crm.view`, `erp.approve`, …) so FE gating and API enforcement use the same names.
