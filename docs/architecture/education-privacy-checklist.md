@@ -25,3 +25,20 @@ Legal basis to review (verify with counsel):
 | 14 | Breach response | Incident runbook; notify authority and data subjects within the deadline set by law; contact points | Ops + legal |
 | 15 | AI | No student data to AI service without purpose consent; minimised, pseudonymised tool payloads; no model training on tenant data | Tùng + legal |
 | 16 | Demo | Demo uses synthetic data only (already true) | ✔ |
+
+## Hosting region, data categories and review items (Phase 02 update)
+
+Status stays **IN REVIEW — requires legal review**. Technical controls below do **not** by themselves make the product compliant.
+
+| Topic | Current technical position | Flag for legal review |
+|---|---|---|
+| Data categories | Student identity, guardian contact, academic records, fees/payments, consultation notes; optional health/disability notes | Which categories count as *sensitive* under Law 91/2025 + Decree 356/2025 |
+| Minors | `is_minor` from DOB; guardian mandatory; minors not contacted directly | Age thresholds; when the child's own consent is also needed |
+| Consent | Per-purpose `consents` records with notice version and evidence | Notice wording; consent for AI processing; withdrawal effects |
+| Retention / deletion | Configurable retention; anonymise where finance/audit retention applies | Default periods per data category |
+| Access control | Separate Education permissions; teachers see own classes; audit of every read of sensitive fields (planned) | Whether read-audit is mandatory |
+| Cross-border transfer | **Proposed hosting: Vercel `sin1` + Neon `aws-ap-southeast-1` (Singapore)** — i.e. data leaves Vietnam | Transfer impact assessment dossier; whether a Vietnam-hosted DB is required for Education tenants |
+| Hosting region alternatives | (a) Singapore for all modules; (b) Singapore for business modules, Vietnam-hosted Postgres for Education (adds a second DB + ops cost); (c) defer Education until (b) is decided | PO + legal choose; engineering keeps tenant-level DB routing possible |
+| Sub-processors | Vercel, Neon, email provider (Q6), AI provider (Tùng) | DPA with each; list published to schools |
+
+No real student or guardian data may enter any environment until this checklist is approved (Q8).

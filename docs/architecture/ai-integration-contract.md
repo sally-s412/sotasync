@@ -55,3 +55,17 @@ Platform outbox events the AI service may subscribe to (webhook, signed): `lead.
 3. Which capabilities are needed for Techfest+1 (summary, email draft, follow-up suggestions per SRS AI-01).
 4. Data retention of prompts/outputs inside the AI service and PII handling.
 5. Evaluation hooks: where feedback (accepted/edited/dismissed) is sent — proposal: platform emits `ai.suggestion_feedback` events.
+
+## 8. Ownership boundary (Phase 02 confirmation)
+
+| Concern | Tùng (AI service) | Claude (platform) |
+|---|---|---|
+| LLM provider, prompts, models, RAG, embeddings, agents, tool-selection logic, evaluation, orchestration | ✅ owns | ✗ does not implement |
+| Business API the tools call (`/v1/ai/tools/*`), serializers, permission checks | consulted | ✅ owns |
+| Tenant + user context, delegation token minting/verification | consulted | ✅ owns |
+| Human approval workflow (`human_approvals`, UI to approve/reject, audit) | consumes | ✅ owns |
+| Job/event contracts (run start, callback, outbox events) | co-owns (versioned contract) | co-owns |
+| Usage metadata storage (tokens, latency, outcome per run) and quotas | reports values | ✅ stores, enforces quotas |
+| AI execution UX in the product (run status, review, approval) | consulted | ✅ owns (P2 UI, mock adapter until the AI service exists) |
+
+Platform-side work is limited to contracts, records and UI. **No AI engine code is written on the platform side.** The P2 "AI Execution UX" screens use a mock `AiRunsPort` that returns queued/running/succeeded/failed states; the real adapter is wired when Tùng's `/v1/runs` exists.

@@ -57,3 +57,15 @@ flowchart LR
   PA <-->|service token + delegation<br/>tool API, signed callbacks| AI
 ```
 The Demo never calls the API; Staging and Production never use the mock adapter.
+
+## Phase 02 documents
+| Document | Status |
+|---|---|
+| [PR #4/#5 review](pr-review-4-5.md) | #5 MERGE READY (PO approval + dashboard check); #4 MERGE READY after review |
+| [Backend reuse assessment §5–6](backend-reuse-assessment.md) — compatibility matrix, import strategy | REPORTED; import BLOCKED on Q1 |
+| [Spike S1 results](spike-s1-results.md) | Local REPORTED; Vercel half BLOCKED on Q2 |
+| [PO decision register](po-decision-register.md) — Q1–Q9, Q4/Q5 analysis | OPEN items |
+| [Infrastructure, cost & domain sheet](infra-domain-decision-sheet.md) | REQUIRES PO APPROVAL |
+| [BE-00A/B/C plan](sprint-be-00.md#revision-3-phase-02--be-00a--be-00b--be-00c-with-dependencies) | REPORTED |
+| [First CRM integration contract](../architecture/first-crm-integration-contract.md) | on PR #6 branch |
+| [Design ↔ FE gap matrix](../product/design-frontend-gap-matrix.md) · [Figma/FE backlog](../product/figma-fe-p0-backlog.md) | REPORTED |

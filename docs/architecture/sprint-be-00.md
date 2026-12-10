@@ -30,3 +30,20 @@ Out of scope: new business modules, email provider, AI calls, Production deploym
 4. **PR-D RLS + roles in DB + audit v2** (00-6, 00-7, 00-9) with tests.
 5. **PR-E Vercel entry + CI migrations + Staging deploy** (00-4, 00-5) — after Q2.
 6. **PR-F Jobs/outbox, rate limits, cookie/CSRF** (00-10, 00-11, 00-8).
+
+## Revision 3 (Phase 02) — BE-00A / BE-00B / BE-00C with dependencies
+
+Status: plan **REPORTED**; execution of B/C on real API code is **BLOCKED on Q1** (import). Items already done are marked with their PR.
+
+| Stage | Items | Done so far | Blocked by |
+|---|---|---|---|
+| **BE-00 prep** (no approval needed) | 00-1 monorepo (PR #5), 00-3 contracts package + 00-12 FE adapters + first lead slice (PR #6), 00-13 CI (PR #6), spike S1 local (`spike-s1-results.md`) | ✅ PR #5, PR #6 (drafts) | PO review/merge |
+| **BE-00A — Tenancy hardening** | 00-2 import; 00-6 RLS on all tenant tables + `app_rw` role + Prisma `forTenant`; pooled-connection leak test in CI; 00-5 migrations in CI via `DIRECT_URL`, remove migrate-on-boot | Pattern proven locally (S1 checks 3–8) | Q1 (import) |
+| **BE-00B — Permissions** | 00-7 roles/permissions in DB + seeded templates (Owner, Sales Manager, Sales, Finance, Support, Viewer); entitlement per tenant; privilege-escalation tests; 00-9 audit v2 | — | BE-00A |
+| **BE-00C — Auth & abuse** | Password reset + invitation tokens (needed by P0 UI); 00-8 cookie + CSRF (feature flag; Bearer kept); 00-11 write rate limits; idle session timeout; 00-10 outbox/jobs | P0 UI screens built against mock ports (PR P0 UI) | BE-00A; cookie mode needs Q3; jobs need Staging (Q2) |
+| **S1-Vercel** | 00-4 cold/warm latency on Vercel `sin1` + Neon pooled | Local half done | Q2 |
+| **Staging deploy** | 00-5 deploy from `main` to Staging, `/health`, E2E #6–#10 against Staging | — | Q1, Q2 |
+
+Dependency order: `prep → A → B → C`; `S1-Vercel` and `Staging deploy` run as soon as Q2 is approved and can overlap with B/C.
+
+First CRM slice after BE-00A: `first-crm-integration-contract.md` (FE side already implemented and tested against the local KimKim API, PR #6).
