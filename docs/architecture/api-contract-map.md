@@ -1,15 +1,16 @@
 # SotaSync — API contract map (v1, proposed)
 
-Status: **Proposed**. Endpoint names extend `src/services/api/contracts.ts`. Not implemented. KimKim-ERP endpoints (reported: leads, customers, quotations) will be mapped here once the repository is accessible.
+Status: **APPROVED conventions (rev 2)**; endpoints beyond the KimKim-ERP-API baseline are PROPOSED. Rev 2 aligns with the implemented KimKim contracts (`KimKim-ERP/contracts/openapi/*.yaml`) — see `backend-reuse-assessment.md` §3 for the mapping. Where this file and the OpenAPI files differ, **the OpenAPI files win**.
 
 ## Conventions
-- Base: `/v1`. JSON. Resources are tenant-scoped by the session; tenant id is never a path/query parameter for business APIs.
-- Lists: `?q=&sort=field:asc&page=&pageSize=&filter[status]=` → `{ items, total, page, pageSize }`.
+- Base: `/api/v1`. Actions use `POST /resource/{id}:verb` (e.g. `/leads/{id}:convert`, `/quotations/{id}:approve`). JSON. Resources are tenant-scoped by the session; tenant id is never a path/query parameter for business APIs.
+- Lists: cursor paging `?limit=&cursor=&q=&<filters>` → `{ items, page: { nextCursor, hasMore } }` (KimKim convention).
 - Concurrency: resources expose `version`; `ETag: "<version>"`; updates require `If-Match` → `412 precondition_failed` on mismatch.
 - Idempotency: `Idempotency-Key` header **required** on create/convert/submit/decide/accept/order/payment/send; replay returns the original response; same key + different body → `409 idempotency_conflict`. Keys kept 24 h.
 - Stateful resources return `allowedActions: string[]` computed server-side from role + state.
 - Errors: RFC 9457 `application/problem+json` `{ type, title, status, code, detail, errors?: {field: msg} }`. Cross-tenant/not-visible → 404.
-- Auth: session cookie + CSRF header. Service clients: bearer service token (AI, integrations).
+- Auth: opaque session token — HttpOnly cookie + CSRF header for browsers on a same-site domain; Bearer for API clients and Staging until a domain exists (ADR-004 rev 2). Service clients: bearer service token (AI, integrations).
+- Money: integer minor units + ISO 4217 currency. Paths below written as `/v1/...` are illustrative; final names follow the OpenAPI files (e.g. `/quotations`, not `/erp/quotes`).
 - Permission column = required permission key (ADR-004). All mutations write audit.
 
 ## Platform (BE-00 / BE-03)
@@ -43,17 +44,7 @@ Status: **Proposed**. Endpoint names extend `src/services/api/contracts.ts`. Not
 | `GET/POST /v1/crm/activities`, `PATCH /v1/crm/activities/:id` | | |
 
 ## ERP Lite & Care (BE-02)
-Quote state machine (**needs PO approval, D4/OPEN-02**):
-
-| From | Action (`allowedActions`) | To | Who |
-|---|---|---|---|
-| draft | `edit`, `submit` | pending (if policy needs approval) / approved (if not) | owner (`erp.edit`) |
-| pending | `approve` / `reject` / `request_changes` | approved / rejected / changes | `erp.approve`, approver ≠ requester |
-| changes | `edit` (revision+1), `submit` | pending | owner |
-| approved | `mark_sent` | sent | owner |
-| approved, sent | `record_acceptance` / `record_decline` | accepted / declined | owner or manager |
-| accepted | `create_order` | (order created, quote locked) | `erp.edit` |
-| approved, sent | (job) | expired after `valid_until` | system |
+Quote state machine: **see [quote-workflow.md](quote-workflow.md)** (rev 2 — approval track and delivery/acceptance track, evidence + independent verification, single `allowedActions`).
 
 | Method & path | Permission |
 |---|---|
@@ -64,7 +55,7 @@ Quote state machine (**needs PO approval, D4/OPEN-02**):
 | `POST /v1/erp/orders` `{quoteId}` · `GET /v1/erp/orders`, `GET /v1/erp/orders/:id`, `POST /v1/erp/orders/:id/status` | `erp.edit` / `erp.view` |
 | `GET /v1/finance/receivables` (aging filters), `GET /v1/finance/receivables/:id` | `erp.view` |
 | `POST /v1/finance/payments` `{accountId, amount, paidOn, method, reference, allocations:[{receivableId, amount}]}` | `erp.payment` |
-| `POST /v1/finance/payments/:id/void` `{reason}` | `erp.payment` (+ policy D6) |
+| `POST /v1/finance/payments/:id:reverse` `{reason}` (creates a reversal entry; nothing deleted) | `erp.payment` (+ policy D6) |
 | `GET/POST /v1/care/tickets`, `GET/PATCH /v1/care/tickets/:id`, `POST …/assign`, `…/status`, `…/comments`, `…/reopen` | `erp.view` / `erp.edit` (care permissions to split: `care.view`, `care.edit`) |
 
 ## Dashboards (BE-03)

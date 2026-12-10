@@ -1,6 +1,12 @@
 # ADR-001 — Repository strategy
 
-Status: **Proposed** (approval gate, brief §6) · 2026-12-10
+Status: **CONDITIONALLY APPROVED** (PO 10/12/2026), revision 2.
+
+## Revision 2 (PO decision 10/12)
+- Monorepo layout approved: `apps/web`, `apps/api`, `packages/domain`, `packages/contracts`, `packages/config`, `docs`, `qa`.
+- Migration ships as a **separate PR** and is merged only after: routes/UI unchanged, Demo Vercel config preserved, build + typecheck + QA regression pass, Vercel Preview verified, rollback documented, PO approval.
+- `apps/api` baseline = import of `continuity243/KimKim-ERP-API` with history (see backend-reuse-assessment.md), **only after PO + Tùng agree**; Tùng's repository is never modified. `packages/contracts` = OpenAPI files from `sally-s412/KimKim-ERP/contracts/openapi`.
+- The frontend stays in `sotasync`; it is not moved to Tùng's repository.
 
 ## Context
 - `sally-s412/sotasync` is the canonical FE (single Vite app at repo root, deployed by Vercel as the Demo).

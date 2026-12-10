@@ -1,35 +1,32 @@
-# Sprint BE-00 — Foundation (plan)
+# Sprint BE-00 — Foundation (backlog, revision 2)
 
-Status: **Planned — starts after PO approves ADR-001..005 and hosting (D10).** Estimated 2 weeks.
+Status: **APPROVED to start** (PO 10/12/2026) for code preparation on isolated branches. Items marked ⛔ need a PO decision before they can finish. Estimate: 2 weeks.
 
-## Goal
-A deployable, tested platform skeleton on **Staging**: monorepo, API with auth, tenants, RBAC, entitlements, audit, migrations, CI/CD, health checks; the Demo untouched.
+Goal: a tested platform on **Vercel Staging + Neon**, built on the KimKim-ERP-API baseline, with the Demo untouched.
 
-## Deliverables & acceptance criteria
-| # | Deliverable | Acceptance criteria |
-|---|---|---|
-| 1 | Monorepo move (`apps/web`, `apps/api`, `packages/*`) | Separate PR; Vercel preview of Demo serves the same UI; QA 63/63 on the preview; production Demo unchanged until merge approved |
-| 2 | `packages/domain` + `packages/contracts` | `src/domain` moved without behaviour change; zod schemas for Platform + CRM lead; OpenAPI 3.1 generated in CI |
-| 3 | `apps/api` skeleton (NestJS/Fastify) | `/healthz`, `/readyz` (DB check); request id, structured logs, problem+json errors, security headers, CORS allow-list, body limits |
-| 4 | Database foundation | Postgres via Docker for dev; Drizzle schema for platform core; migrations as SQL in repo; owner vs app DB roles; **RLS enabled + forced** on tenant tables |
-| 5 | Auth & sessions | login/logout/session/forgot/reset/invite; argon2id; cookie session; CSRF; rate limits; lockout. Spike decision on Better Auth recorded |
-| 6 | Tenants, memberships, roles, permissions, entitlements | Seeded role templates (from FE roles, D5 fixed); `GET /v1/session` returns permissions + modules; guard decorators; disabled module → 403 |
-| 7 | Audit + idempotency + optimistic concurrency middleware | Reusable for every module; unit + integration tests |
-| 8 | Tests | Vitest unit; Testcontainers Postgres integration: **cross-tenant read/update denied (404)**, **RLS returns 0 rows without tenant setting**, permission denied (403), idempotent replay, `If-Match` 412 |
-| 9 | CI (GitHub Actions) | typecheck, lint, unit, integration (Postgres service), build web (mock + api modes), build API image, OpenAPI diff; required on PRs |
-| 10 | Staging deployment | API + Postgres on the chosen host; web Staging build (`VITE_DATA_MODE=api`) on a separate Vercel project; secrets in the host's secret store; automated migrations on deploy; health check green |
-| 11 | FE data port groundwork | `DataPort` interface + mock adapter wrapping current services for the **session** and **leads** use-cases; Demo behaviour unchanged |
-| 12 | Docs | ADRs accepted, environments, runbook (deploy/rollback/migrate/backup), threat model v1 |
+| # | Item | Acceptance criteria | Depends on |
+|---|---|---|---|
+| 00-1 | **Monorepo migration PR** (`apps/web`, `packages/domain|contracts|config`, `docs`, `qa`) | Separate PR; routes/UI identical; root Vercel config builds `apps/web`; build + typecheck + QA 63/63; Preview status green; rollback documented; **merge only with PO approval** | — |
+| 00-2 | Import `apps/api` from KimKim-ERP-API (history kept via `git subtree`, attribution) | Tests pass unchanged in sotasync CI; Tùng's repo untouched | ⛔ Q1 |
+| 00-3 | `packages/contracts` from KimKim-ERP OpenAPI files; generated TS types for web + api; contract lint and breaking-change diff in CI | Same Swagger as today | 00-1 |
+| 00-4 | Spike S1: NestJS on Vercel Functions + Neon pooled | Cold start p95 ≤ 1.5 s, warm p95 ≤ 200 ms for `GET /me`; 50 concurrent requests without pool exhaustion; bundle < 150 MB; decision recorded in ADR-002 | Vercel/Neon staging accounts ⛔ Q2 (free tiers are enough for the spike) |
+| 00-5 | Vercel entrypoint + `attachDatabasePool`; migrations in CI via `DIRECT_URL`; remove migrate-on-boot | Deploy from `main` to Staging; `/health` green | 00-2, 00-4 |
+| 00-6 | **RLS** migration on all tenant tables; `app_rw` role; Prisma `forTenant` extension | Raw query without context → 0 rows; pooled-connection leak test passes | 00-2 |
+| 00-7 | Roles/permissions in DB + seeded templates incl. Sales Manager; entitlement per tenant | Role edit audited; privilege-escalation tests | 00-2 |
+| 00-8 | Cookie session + CSRF + strict CORS (feature-flagged; Bearer kept) | Cookie-mode tests on a same-site domain; CSRF reject tests | ⛔ Q3 for the real domain |
+| 00-9 | Audit v2 (before/after diff, request id, IP/UA hash) | Every write in W1–W4 produces a diffed audit row | 00-2 |
+| 00-10 | Outbox + Postgres jobs + cron dispatcher (ADR-007) | Retry/backoff/dead-letter tests; idempotent handlers | 00-5 |
+| 00-11 | Rate limiting on writes (per tenant/actor) | 429 problem+json; test | 00-2 |
+| 00-12 | FE API client (`apps/web/src/services/api`) from KimKim `src/api` patterns; `VITE_DATA_MODE`; session port | No mock fallback in api mode (test); Demo unchanged | 00-1 |
+| 00-13 | CI: typecheck, lint, unit, integration (Postgres service), web build (mock + api), contract diff, Demo QA regression | Required checks on PRs | 00-1 |
+| 00-14 | Docs: runbook (deploy, rollback, migrate, restore), threat model v1 | Reviewed | — |
 
-## Out of scope for BE-00
-Business modules beyond the lead schema; email provider; AI service calls; Production deployment.
+Out of scope: new business modules, email provider, AI calls, Production deployment.
 
-## Inputs needed from the PO before start
-1. Approve or change ADR-001..005.
-2. Hosting provider + region + budget (ADR-002), and who creates the accounts/billing.
-3. Access to `continuity243/KimKim-ERP` (read-only) for the reuse audit.
-4. Decisions D1–D9 in `00-technical-assessment.md` (D1, D2, D3 block planning; D4–D9 block their sprints).
-5. GitHub: permission for CI workflows and a `staging` environment with protected secrets.
-
-## Sprint sequence (after BE-00)
-BE-01 CRM → BE-02 ERP Lite + Care (+ BE-02b Mail if D3 approved) → BE-03 Dashboard & Platform → BE-04 HRM → BE-05 Education → BE-06 AI readiness (with Tùng). Each sprint ends with: APIs + migrations + FE screens switched to the API adapter for that module + E2E on Staging + report (Implemented / Tested / Deployed to Staging / Production Approved).
+## First implementation PR plan (order)
+1. **PR-A Monorepo migration** (00-1) — branch `claude/monorepo`, draft; no merge without PO approval. *Prepared now.*
+2. **PR-B Contracts package + FE API client skeleton** (00-3, 00-12) — no runtime change for the Demo.
+3. **PR-C apps/api import** (00-2) — after Q1.
+4. **PR-D RLS + roles in DB + audit v2** (00-6, 00-7, 00-9) with tests.
+5. **PR-E Vercel entry + CI migrations + Staging deploy** (00-4, 00-5) — after Q2.
+6. **PR-F Jobs/outbox, rate limits, cookie/CSRF** (00-10, 00-11, 00-8).

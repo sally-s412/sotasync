@@ -1,33 +1,34 @@
-# ADR-002 — Backend stack and hosting
+# ADR-002 — Backend stack
 
-Status: **Proposed** · 2026-12-10
+Status: **CONDITIONALLY APPROVED** (PO 10/12/2026), revision 2 — validated against Vercel-first (ADR-006) and the KimKim-ERP-API reuse audit.
+Condition still open: cold-start / connection spike S1 (BE-00) must pass its thresholds.
 
-## Decision (proposed)
-| Concern | Choice | Why | Alternatives considered |
+## Revision 2 changes
+| Item | Rev 1 (proposed) | Rev 2 | Reason |
 |---|---|---|---|
-| Runtime | Node.js 22 LTS + TypeScript | Same language as FE; shared domain/contracts | Go/Java: no reuse of FE types |
-| Framework | **NestJS 11 on the Fastify adapter** | Modules map 1:1 to bounded contexts (modular monolith); guards/interceptors give one place for auth, tenant context, RBAC, idempotency, audit; DI eases testing; well known for hiring | Plain Fastify + zod: lighter, but cross-cutting concerns would be hand-built |
-| Validation & contracts | **zod** schemas in `packages/contracts` → OpenAPI 3.1 generated | One schema for FE forms and API; OpenAPI for Tùng and external clients | class-validator DTOs: duplicates FE validation |
-| Database | **PostgreSQL 16** (managed) | Relational integrity, transactions, RLS, JSONB for audit diffs | MySQL: no RLS |
-| Data access | **Drizzle ORM** + reviewed SQL migrations (drizzle-kit) | Typed SQL close to the metal; RLS session settings (`SET LOCAL`) per transaction are straightforward; migrations are plain SQL files in review | Prisma: great DX, but RLS needs interactive transactions/extensions and migrations are less transparent |
-| Jobs/outbox | Postgres outbox table + **pg-boss** (Postgres-backed queue) | No extra infra in phase 1; retries, scheduling, dedupe for mail/AI/webhooks | Redis + BullMQ when volume requires |
-| Auth | see ADR-004 | | |
-| Observability | pino JSON logs + OpenTelemetry traces; Sentry for errors | Standard, vendor-neutral | |
-| Packaging | Docker image (distroless/node) | Same artifact for Staging and Production | |
-| Testing | Vitest (unit), Testcontainers Postgres (integration), supertest (API), Playwright (E2E against Staging) | Real Postgres in tests — required for RLS and transaction tests | SQLite: not faithful |
+| HTTP adapter | NestJS on Fastify | **NestJS 11 on Express** | Existing backend uses Express; Vercel documents zero-config NestJS; no measurable gain from Fastify inside a Function |
+| Data access | Drizzle | **Prisma 7 + `@prisma/adapter-pg`** | Reuse ~2,000 lines of tested code; Prisma 7 runs without the Rust engine (smaller bundle, fits Functions); RLS solved with a transaction extension (ADR-003) |
+| Contracts | zod → OpenAPI | **OpenAPI 3.1 YAML as source** (`packages/contracts`) → generated TS types (`openapi-typescript`) + ajv request validation (as in KimKim); zod form schemas derived for FE | Contract-first already works in both KimKim repos |
+| Jobs | pg-boss | **Outbox + cron dispatcher + Vercel Queues, Postgres job table fallback** (ADR-007) | pg-boss needs a persistent worker process; Vercel Functions are not one |
+| Packaging | Docker image | **Vercel Function** (entry `src/main.ts` exporting the Nest app handler); Docker kept for local/CI parity only | D10 Vercel-first |
+| Runtime | Node 22 | **Node 24** (Vercel supported; matches KimKim) | |
 
-## Hosting options (PO decision, D10)
-Region close to users: Singapore (ap-southeast-1) unless data-residency rules require Vietnam hosting.
+## Decision
+| Concern | Choice |
+|---|---|
+| Language/runtime | TypeScript, Node.js 24 |
+| Framework | NestJS 11 modular monolith (Express adapter) — modules = bounded contexts |
+| Database | PostgreSQL 17 on **Neon** (ADR-006), region `aws-ap-southeast-1` |
+| Data access | Prisma 7, driver adapter `pg`, pooled URL at runtime, `DIRECT_URL` for migrations |
+| Migrations | Prisma Migrate producing **reviewed SQL files**; RLS policies, grants and functions in hand-written SQL migrations; destructive migrations need PO approval and an expand/contract plan |
+| Contracts | OpenAPI 3.1 in `packages/contracts`; Swagger served on Staging only |
+| Errors | RFC 9457 problem+json with stable `code` |
+| Observability | pino JSON logs → Vercel log drains; OpenTelemetry trace ids in responses; Sentry (errors) — plan tier REQUIRES PO APPROVAL if paid |
+| Tests | `node:test`/Vitest unit; integration against real Postgres (CI service container, Neon branch per PR optional); Playwright E2E against Staging |
 
-| Option | API | DB | Notes |
-|---|---|---|---|
-| 1. Render | Web Service (Docker) | Render Postgres (PITR on paid plans) | Simplest; preview envs; cost-effective |
-| 2. Fly.io / Railway | Machines/containers | Managed Postgres (or Neon) | Similar; check backup/PITR tiers |
-| 3. GCP | Cloud Run | Cloud SQL Postgres | Strongest enterprise posture; more setup |
-| 4. AWS | ECS Fargate / App Runner | RDS Postgres | Same; higher ops cost |
-
-Web for Staging/Production: a **new** Vercel project (or the same project with separate env) building `apps/web` with `VITE_DATA_MODE=api`. The existing Demo project is not touched.
+## Lighter alternative (kept ready, not chosen)
+Hono on Vercel Functions with the same domain services and Prisma. Switch only if spike S1 shows NestJS cold start p95 > 1.5 s after mitigation (lazy module loading, slim bundle) or the bundle exceeds 150 MB of the 250 MB limit. Domain services are framework-agnostic to keep this option cheap.
 
 ## Consequences
-- One deployable for the core platform; modules can be extracted later if a real need appears.
-- Postgres is the only stateful dependency in phase 1.
+- One deployable (one Vercel Function) per environment; long work is moved out of the request path (ADR-007).
+- AI orchestration runs in Tùng's AI service, not inside the platform function.

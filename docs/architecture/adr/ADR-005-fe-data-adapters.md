@@ -1,6 +1,11 @@
 # ADR-005 — Frontend data adapters (Demo vs Production)
 
-Status: **Proposed** · 2026-12-10
+Status: **APPROVED** (PO 10/12/2026), revision 2.
+
+## Revision 2
+- Refactor the 76 `useDb()` call sites **module by module** behind repository ports; each module ships loading, error, empty, pagination, cache invalidation, pending/disabled buttons, duplicate-submit prevention (Idempotency-Key reuse only on unknown outcome), 403/409/412 handling and server `allowedActions`.
+- `VITE_DATA_MODE=mock|api` chosen at build time. **No runtime fallback to mock data** in `api` mode: a failed request shows an error state with retry, never demo data.
+- HTTP client patterns reused from `KimKim-ERP/src/api` (ETag/If-Match, Idempotency-Key, problem+json → typed errors).
 
 ## Problem
 Screens read the whole dataset synchronously (`useDb()`, 76 call sites) and mutate synchronously. A real API returns pages, is asynchronous, can fail, and is authoritative.

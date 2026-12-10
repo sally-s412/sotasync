@@ -1,6 +1,13 @@
 # ADR-003 — Multi-tenancy and isolation
 
-Status: **Proposed** · 2026-12-10
+Status: **APPROVED** (PO 10/12/2026), revision 2 — validated for Neon transaction pooling and Prisma.
+
+## Revision 2 — implementation under Neon pooling
+- Tenant ids stay **text** (`org_<uuid>`, as in KimKim-ERP-API) — not converted to uuid, to avoid a destructive migration.
+- Tenant context is set **only** with `SELECT set_config('app.tenant_id', $1, true)` as the first statement of an explicit transaction (transaction-scoped). Session `SET`/`SET LOCAL` outside a transaction is forbidden: Neon's PgBouncer transaction pooling would leak it to other clients.
+- Prisma: a client extension (`forTenant(tenantId)`) wraps every operation in `$transaction([set_config, op])`; existing interactive transactions call `set_config` first. A lint/test forbids the unscoped client in module code.
+- RLS policy: `USING (tenant_id = current_setting('app.tenant_id', true))` + `WITH CHECK` same; `FORCE ROW LEVEL SECURITY`; runtime role `app_rw` without `BYPASSRLS`; migrations as owner role via `DIRECT_URL`. Identity tables (`User`, `LoginSession`, `AuthAttempt`) are global and excluded; `Membership` reads by user go through a `SECURITY DEFINER` function.
+- Tests: cross-tenant read/update/reference → 404; raw query without context → 0 rows; pooled-connection leak test (two tenants interleaved on one pooled connection).
 
 ## Decision (proposed)
 1. **Shared database, shared schema.** Every tenant-owned table has `tenant_id uuid not null`.

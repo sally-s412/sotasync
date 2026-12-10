@@ -1,6 +1,14 @@
 # ADR-004 — Authentication, sessions, RBAC, entitlements
 
-Status: **Proposed** · 2026-12-10
+Status: **APPROVED** (PO 10/12/2026), revision 2 — reconciled with KimKim-ERP-API identity.
+
+## Revision 2 — reuse existing identity, change transport
+- **Reuse** KimKim identity: accounts independent of employees, scrypt hashing, opaque token with only its SHA-256 stored, 5 h absolute expiry, logout revocation, workspace membership checked per request, DB-backed rate limit, owner protection. Better Auth spike dropped (would duplicate working code).
+- **Browser transport:** the same opaque token is issued as `__Host-ss_session` cookie (`HttpOnly; Secure; SameSite=Lax; Path=/`) on a same-site custom domain (ADR-006). Bearer header remains for API clients and for Staging until the domain exists.
+- **CSRF** (cookie mode): reject state-changing requests unless `Origin` is in the allow-list **and** header `X-SotaSync-CSRF` matches the per-session token returned by `GET /me`. Strict CORS allow-list per environment with `credentials: true`.
+- Add before Production: idle timeout (30 min sliding inside the 5 h absolute), rotation on tenant switch/privilege change, revoke-all on password change, password reset + email verification, MFA for Owner/Admin (BE-03).
+- **Roles in DB:** move `rolePermissions` from code to `roles` / `role_permissions` per tenant (system templates copied on tenant creation) so Sales Manager approval is configurable (D5).
+- Tests: privilege escalation (role edit by non-admin, self-promotion, approver = requester), cross-tenant, revoked session, disabled module.
 
 ## Authentication
 - Email + password (argon2id via a maintained library) with email verification and reset; invite flow for org members.

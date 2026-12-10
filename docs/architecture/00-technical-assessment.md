@@ -12,7 +12,7 @@ Evidence levels used here: **Inspected** = read in source/docs this session. **N
 | Product & PoC SRS v1.4 (09/12/2026) | Inspected (Drive export) |
 | Techfest PoC SRS v2.3 (09/12/2026) | Inspected (docx export) |
 | Product SRS v1.3 (linked from v1.4) | Not read; v1.4 states it consolidates v1.3 without changing approved rules |
-| `continuity243/KimKim-ERP` | **Not accessible** from this session (GitHub app/credential has no access). The PoC SRS tracker refers to a Swagger with `leads`, `customers` and `quotations` endpoints and "4 API Integrated / 258 Backend Not Started"; this is a reported snapshot and has **not** been verified |
+| `sally-s412/KimKim-ERP` (FE prototype + OpenAPI contracts) and `continuity243/KimKim-ERP-API` (backend) | **Audited read-only on 10/12/2026** — see [backend-reuse-assessment.md](backend-reuse-assessment.md). The backend implements identity, CRM, quotations W2/W3, sales orders W4, receivables, tickets, with integration tests |
 | Figma `iYc0gxmwtVWzvcwIHZOc1M` | Known from previous work; not re-audited for backend purposes |
 
 ## 2. Current frontend — what exists
@@ -44,7 +44,7 @@ Evidence levels used here: **Inspected** = read in source/docs this session. **N
 ## 4. Backend assets
 
 - No backend code exists in `sally-s412/sotasync`.
-- `KimKim-ERP` may contain auth, leads/customers/quotations endpoints and a Swagger contract. **Decision on reusing it is blocked until access is granted.** Until then the proposal in this folder is written so that either outcome fits: if KimKim-ERP contains a sound Node/TS module set, its schema and endpoints are imported into `apps/api`; if not, it stays as a reference only. Nothing in KimKim-ERP is changed either way.
+- **Update 10/12:** KimKim-ERP-API is a sound NestJS + Prisma + PostgreSQL backend. Decision: **ADAPT** — import into `apps/api` as the baseline (after PO + Tùng agreement), keep Prisma and Express, add RLS, DB-driven roles, cookie/CSRF, jobs. Details: [backend-reuse-assessment.md](backend-reuse-assessment.md). Nothing in either KimKim repository was changed.
 
 ## 5. Gaps
 
@@ -70,7 +70,9 @@ Evidence levels used here: **Inspected** = read in source/docs this session. **N
 - `http.ts` uses `credentials: 'include'` with a configurable base URL → needs strict CORS allow-list + CSRF protection when cookies are used.
 - PII in Education (minors' data, guardians) needs lawful basis/consent policy (OPEN-08) before Production.
 
-## 6. Requirement conflicts / missing decisions (need PO)
+## 6. Requirement conflicts / decisions
+
+**PO decided D1–D10 on 10/12/2026** (official PO decision). Resolution: D1 Claude full-stack, Tùng AI (SRS amendment: `srs-v1.4-amendment.md`); D2 Techfest on Demo; D3 roadmap in `roadmap.md`; D4/D5 `quote-workflow.md` (evidence policy pending approval); D6 reversal, no deletion; D7 `sla-policy-proposal.md`; D8 `education-privacy-checklist.md`; D9 Demo stays browser-only; D10 Vercel-first + Neon (`adr/ADR-006`). Original analysis kept below for traceability.
 
 | # | Issue | Source | Proposal |
 |---|---|---|---|
@@ -88,9 +90,9 @@ Evidence levels used here: **Inspected** = read in source/docs this session. **N
 ## 7. Recommendation (summary)
 
 - **Repository:** TypeScript monorepo in `sally-s412/sotasync` (`apps/web`, `apps/api`, `packages/domain`, `packages/contracts`, `packages/config`). Tùng's AI service stays a **separate deployable** (own repo, any language) talking to `apps/api` over a versioned contract. → `ADR-001`
-- **Backend:** Modular monolith, **NestJS (Fastify adapter)** + **PostgreSQL 16** + **Drizzle ORM / SQL migrations** + **zod contracts → OpenAPI 3.1**. → `ADR-002`
+- **Backend (rev 2):** Modular monolith on the **KimKim-ERP-API baseline**: NestJS 11 (Express) + **Prisma 7** + PostgreSQL on **Neon**, OpenAPI 3.1 contracts, deployed as a **Vercel Function**. → `ADR-002`, `ADR-006`, `ADR-007`
 - **Tenancy:** shared schema, `tenant_id` on every business row, composite tenant FKs, **PostgreSQL RLS** as defence-in-depth under app-level scoping. → `ADR-003`
-- **Auth:** first-party cookie sessions (httpOnly, server-side session table), argon2id, OIDC SSO later; RBAC permissions + entitlements enforced in API guards. → `ADR-004`
+- **Auth (rev 2):** reuse KimKim opaque revocable sessions (scrypt, hashed tokens); browser transport moves to HttpOnly cookie + CSRF on a same-site domain; OIDC SSO later; RBAC permissions + entitlements enforced in API guards. → `ADR-004`
 - **FE integration:** ports-and-adapters — `DataPort` interface with `mock` (Demo) and `api` (Staging/Production) adapters, chosen at build time; no runtime fallback. → `ADR-005`
 - **Environments:** Demo (unchanged Vercel project), Staging (new web + API + DB), Production (separate everything). → `environments.md`
 
