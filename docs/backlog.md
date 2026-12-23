@@ -19,3 +19,5 @@ Items outside approved scope or blocked on decisions/integrations. Not shown in 
 | B-13 | Code-splitting (main bundle ~630 kB) | Performance; not blocking | FE |
 | B-14 | Brand mark is the provisional "Orbit" concept | Awaiting PO choice (Orbit vs Node Path) | **PO decision** |
 | B-15 | Migration to `continuity243/KimKim-ERP` | Only after PO acceptance; the repo was not accessible from this environment | PO + repo access |
+| B-16 | Contract rule and acceptance-evidence policy (PO register Q4, Q5) | Demo implements the **proposal** defaults (contract from 50,000,000 ₫, evidence required, verifier ≠ recorder/owner) as editable settings in Admin → Settings; not an approved policy | **PO decision** |
+| B-17 | Figma frames for P1/P2 Demo screens (evidence/verification, SO checklist, approval history, payment reversal, SLA, developer settings, AI runs) | Built in FE first | Design |

@@ -2,7 +2,7 @@
  * Seed dataset for a new workspace. Canonical records (Thép Đại Việt, BG-2026-0142, INV-2026-0388…, Trần Khánh Linh)
  * come from the Figma frames; the rest is generated deterministically so every module shares one consistent dataset.
  */
-import type {
+import type { ErpPolicy,
   Account, Activity, AiSettings, AiSuggestion, Application, Approval, AuditEvent, AutomationRule, Contact, Department, Employee,
   Inquiry, Integration, Invoice, Lead, LeaveRequest, Message, Notification, Opportunity, Payment, Position, Preferences, Product,
   Program, Quote, Role, SalesOrder, Tenant, Ticket, User, Counselor,
@@ -19,9 +19,10 @@ export interface Db {
   departments: Department[]; positions: Position[]; employees: Employee[]; leaves: LeaveRequest[];
   programs: Program[]; inquiries: Inquiry[]; applications: Application[]; counselors: Counselor[];
   messages: Message[]; suggestions: AiSuggestion[]; automations: AutomationRule[]; aiSettings: AiSettings;
+  policy: ErpPolicy;
   counters: Record<string, number>;
 }
-export const DB_VERSION = 3;
+export const DB_VERSION = 4;
 
 export function createSeed(now = new Date()): Db {
   const T = todayISO(now);
@@ -29,13 +30,13 @@ export function createSeed(now = new Date()): Db {
   const r = rng(20261209);
 
   /* ---------- Platform: roles & users ---------- */
-  const ALL: Role['permissions'] = ['crm.view', 'crm.edit', 'crm.assign', 'erp.view', 'erp.edit', 'erp.approve', 'erp.payment', 'hrm.view', 'hrm.edit', 'hrm.approve', 'dash.exec', 'dash.finance', 'ai.use', 'ai.send', 'ai.settings', 'edu.view', 'edu.edit', 'edu.assign', 'admin.users', 'admin.roles', 'admin.settings', 'admin.audit'];
+  const ALL: Role['permissions'] = ['crm.view', 'crm.edit', 'crm.assign', 'erp.view', 'erp.edit', 'erp.approve', 'erp.payment', 'erp.verify', 'hrm.view', 'hrm.edit', 'hrm.approve', 'dash.exec', 'dash.finance', 'ai.use', 'ai.send', 'ai.settings', 'edu.view', 'edu.edit', 'edu.assign', 'admin.users', 'admin.roles', 'admin.settings', 'admin.audit'];
   const roles: Role[] = [
     { id: 'r-owner', name: 'Chủ sở hữu', description: 'Toàn quyền trên không gian làm việc, bao gồm quản trị và phê duyệt.', permissions: ALL, system: true },
     { id: 'r-admin', name: 'Quản trị hệ thống', description: 'Quản lý người dùng, vai trò, cấu hình và nhật ký.', permissions: ['admin.users', 'admin.roles', 'admin.settings', 'admin.audit', 'ai.settings', 'crm.view', 'erp.view', 'hrm.view', 'edu.view'], system: true },
-    { id: 'r-sales-mgr', name: 'Trưởng nhóm kinh doanh', description: 'Quản lý pipeline, phân công và tạo báo giá cho cả nhóm.', permissions: ['crm.view', 'crm.edit', 'crm.assign', 'erp.view', 'erp.edit', 'ai.use', 'ai.send', 'dash.exec'] },
+    { id: 'r-sales-mgr', name: 'Trưởng nhóm kinh doanh', description: 'Quản lý pipeline, phân công và tạo báo giá cho cả nhóm.', permissions: ['crm.view', 'crm.edit', 'crm.assign', 'erp.view', 'erp.edit', 'erp.verify', 'ai.use', 'ai.send', 'dash.exec'] },
     { id: 'r-sales', name: 'Nhân viên kinh doanh', description: 'Làm việc với lead, cơ hội, khách hàng và báo giá của mình.', permissions: ['crm.view', 'crm.edit', 'erp.view', 'erp.edit', 'ai.use', 'ai.send'] },
-    { id: 'r-finance', name: 'Kế toán', description: 'Theo dõi công nợ, ghi nhận thanh toán và báo cáo tài chính.', permissions: ['erp.view', 'erp.payment', 'dash.finance', 'crm.view', 'ai.use'] },
+    { id: 'r-finance', name: 'Kế toán', description: 'Theo dõi công nợ, ghi nhận thanh toán và báo cáo tài chính.', permissions: ['erp.view', 'erp.payment', 'erp.verify', 'dash.finance', 'crm.view', 'ai.use'] },
     { id: 'r-support', name: 'Chăm sóc khách hàng', description: 'Xử lý yêu cầu hỗ trợ và trao đổi với khách hàng.', permissions: ['crm.view', 'erp.view', 'ai.use', 'ai.send'] },
     { id: 'r-hr', name: 'Nhân sự', description: 'Quản lý hồ sơ nhân viên, cơ cấu tổ chức và nghỉ phép.', permissions: ['hrm.view', 'hrm.edit', 'hrm.approve', 'ai.use'] },
     { id: 'r-adm-lead', name: 'Trưởng nhóm tuyển sinh', description: 'Phân công tư vấn viên, theo dõi pipeline và báo cáo tuyển sinh.', permissions: ['edu.view', 'edu.edit', 'edu.assign', 'ai.use', 'ai.send', 'dash.exec'] },
@@ -269,10 +270,12 @@ export function createSeed(now = new Date()): Db {
       decision: { by: 'u-kim', at: at(D(-3), '09:40') } },
     { id: 'BG-2026-0131', title: 'Triển khai giai đoạn 2', opportunityId: 'o-saomai', accountId: 'a-saomai', contactId: primaryContact('a-saomai').id, ownerId: 'u-linh', status: 'accepted', version: 1,
       lines: [L('p-impl-erp', 1, 5), L('p-sub-user', 300, 10), L('p-train-site', 20, 0), L('p-data-mig', 1, 0), L('p-int-scale', 3, 5), { id: 'ln-sm-custom', description: 'Tuỳ biến quy trình điều phối vận tải', unit: 'gói', qty: 1, price: 1_732_000_000, discountPct: 0 }], validUntil: D(-5), paymentTerms: '30% khi ký, 40% khi go-live, 30% sau nghiệm thu', createdAt: at(D(-30), '10:00'), approverId: 'u-kim',
-      decision: { by: 'u-kim', at: at(D(-28), '16:00') }, sentAt: at(D(-27), '09:00'), acceptance: { at: at(D(-11), '10:30'), by: 'Giám đốc Vận tải Sao Mai', channel: 'Hợp đồng đã ký', recordedBy: 'u-linh' }, orderId: 'SO-2026-0049' },
+      decision: { by: 'u-kim', at: at(D(-28), '16:00') }, sentAt: at(D(-27), '09:00'), acceptance: { at: at(D(-11), '10:30'), by: 'Giám đốc Vận tải Sao Mai', channel: 'Hợp đồng đã ký', recordedBy: 'u-linh', recordedAt: at(D(-11), '10:40'), evidence: { type: 'signed_document', ref: 'HĐ-SM-2026-014.pdf' }, verification: 'verified', verifiedBy: 'u-chau', verifiedAt: at(D(-11), '10:55') },
+      contract: { number: 'HĐ-SM-2026-014', signedAt: D(-11), recordedBy: 'u-linh', recordedAt: at(D(-11), '10:45') }, orderId: 'SO-2026-0049' },
     { id: 'BG-2026-0118', title: 'Đào tạo quản lý cấp trung', opportunityId: 'o-hoabinh', accountId: 'a-hoabinh', contactId: primaryContact('a-hoabinh').id, ownerId: 'u-linh', status: 'accepted', version: 1,
       lines: [L('p-train-admin', 10, 0), L('p-consult', 25, 10)], validUntil: D(-20), paymentTerms: '100% sau nghiệm thu', createdAt: at(D(-45), '10:00'), approverId: 'u-son',
-      decision: { by: 'u-son', at: at(D(-44), '15:00') }, sentAt: at(D(-43), '09:00'), acceptance: { at: at(D(-35), '11:00'), by: 'Phòng Đào tạo ĐH Hòa Bình', channel: 'Email xác nhận', recordedBy: 'u-linh' }, orderId: 'SO-2026-0041' },
+      decision: { by: 'u-son', at: at(D(-44), '15:00') }, sentAt: at(D(-43), '09:00'), acceptance: { at: at(D(-35), '11:00'), by: 'Phòng Đào tạo ĐH Hòa Bình', channel: 'Email xác nhận', recordedBy: 'u-linh', recordedAt: at(D(-35), '11:10'), evidence: { type: 'customer_email', ref: 'Email 18/11 từ daotao@hoabinh.edu.vn' }, verification: 'verified', verifiedBy: 'u-son', verifiedAt: at(D(-35), '14:00') },
+      contract: { number: 'HĐ-HB-2026-031', signedAt: D(-35), recordedBy: 'u-linh', recordedAt: at(D(-35), '14:20') }, orderId: 'SO-2026-0041' },
     { id: 'BG-2026-0104', title: 'Quy trình duyệt chi phí', opportunityId: 'o-vietnet', accountId: 'a-vietnet', contactId: primaryContact('a-vietnet').id, ownerId: 'u-thuy', status: 'declined', version: 1,
       lines: [L('p-impl-erp', 1, 20)], validUntil: D(-25), paymentTerms: '100% khi ký', createdAt: at(D(-50), '10:00'), approverId: 'u-kim', decision: { by: 'u-kim', at: at(D(-49), '10:00') }, sentAt: at(D(-48), '10:00') },
   ];
@@ -468,6 +471,11 @@ export function createSeed(now = new Date()): Db {
     preferences: { density: 'comfortable', emailDigest: true, notifyApprovals: true, notifyMentions: true, landingModule: 'home' },
     roles, users, notifications, audit, integrations, leads, accounts, contacts, opportunities, activities, products, quotes, approvals, orders, invoices, payments, tickets,
     departments, positions, employees, leaves, programs, inquiries, applications, counselors, messages, suggestions, automations,
+    policy: {
+      contractRule: 'above_threshold', contractThreshold: 50_000_000,
+      sla: { urgent: { response: 1, resolve: 4 }, high: { response: 2, resolve: 8 }, medium: { response: 8, resolve: 48 }, low: { response: 24, resolve: 72 } },
+      businessHours: { start: '08:00', end: '17:30', workdays: [1, 2, 3, 4, 5] }, pauseWhenWaiting: true,
+    },
     aiSettings: { tone: 'formal', language: 'vi', signature: 'Trân trọng,\n{tên người gửi}\n{chức danh} · {công ty}', requireReview: true, allowedDomainsOnly: true, dataScopes: { crm: true, erp: true, hrm: false, edu: true } },
     counters: { quote: 151, order: 56, invoice: 430, payment: 304, ticket: 218, lead: 0, account: 0, contact: 0, opp: 0, activity: 16, msg: 2218, leave: 91, emp: employees.length, inquiry: 330, app: 142, approval: 0, product: 0, user: 0, role: 0, audit: 8, notif: 5, sg: 5 },
   };

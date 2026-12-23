@@ -484,3 +484,17 @@ a.home-mod:hover { border-color: var(--kk-primary); }
 .module-toggle { display: flex; align-items: center; gap: 10px; flex: none; }
 .module-toggle em { font: 500 13px/1 var(--font-app); font-style: normal; color: var(--kk-text-muted); min-width: 56px; text-align: right; }
 @media (max-width: 720px) { .module-toggle em { display: none; } }
+
+/* Approval rounds + prerequisite checklist */
+.rounds { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.rounds li { display: flex; flex-direction: column; gap: 3px; padding-left: 12px; border-left: 2px solid var(--kk-border); }
+.rounds b { font: 600 13.5px/1.35 var(--font-app); }
+.rounds span, .rounds small { font: 400 12.5px/1.45 var(--font-app); color: var(--kk-text-muted); }
+.rounds small { font-style: italic; }
+.checklist { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.checklist li { display: flex; gap: 10px; align-items: baseline; font: 400 13.5px/1.4 var(--font-app); }
+.checklist li span { width: 18px; flex: none; text-align: center; font-weight: 700; }
+.checklist li.ok span { color: var(--kk-success); }
+.checklist li.no { color: var(--kk-text-muted); }
+.checklist li.no span { color: var(--kk-warning); }
+.tag-rev { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; font: 600 11px/18px var(--font-app); background: var(--kk-surface-alt); color: var(--kk-text-muted); }

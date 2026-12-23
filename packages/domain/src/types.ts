@@ -9,7 +9,7 @@ export type Money = number; // VND, integer
 /* ---------------- Platform ---------------- */
 export type Permission =
   | 'crm.view' | 'crm.edit' | 'crm.assign'
-  | 'erp.view' | 'erp.edit' | 'erp.approve' | 'erp.payment'
+  | 'erp.view' | 'erp.edit' | 'erp.approve' | 'erp.payment' | 'erp.verify'
   | 'hrm.view' | 'hrm.edit' | 'hrm.approve'
   | 'dash.exec' | 'dash.finance'
   | 'ai.use' | 'ai.send' | 'ai.settings'
@@ -71,7 +71,21 @@ export interface Quote {
   id: ID; title: string; opportunityId?: ID; accountId: ID; contactId?: ID; ownerId: ID; status: QuoteStatus;
   lines: QuoteLine[]; validUntil: ISODate; paymentTerms: string; notes?: string; createdAt: ISODate;
   approverId?: ID; decision?: { by: ID; at: ISODate; note?: string }; sentAt?: ISODate;
-  acceptance?: { at: ISODate; by: string; channel: string; recordedBy: ID }; orderId?: ID; version: number;
+  acceptance?: Acceptance; contract?: ContractRecord; orderId?: ID; version: number;
+}
+/** Customer acceptance evidence (PO register Q5 proposal). Evidence is never edited: a correction is a new record. */
+export type EvidenceType = 'signed_document' | 'customer_email' | 'purchase_order' | 'authorized_confirmation';
+export interface Acceptance {
+  at: ISODate; by: string; channel: string; recordedBy: ID; recordedAt?: ISODate;
+  evidence?: { type: EvidenceType; ref: string; note?: string };
+  verification?: 'unverified' | 'verified' | 'rejected'; verifiedBy?: ID; verifiedAt?: ISODate; verifyNote?: string;
+}
+export interface ContractRecord { number: string; signedAt: ISODate; recordedBy: ID; recordedAt: ISODate }
+/** Tenant ERP policies (Demo settings; Q4 proposal defaults). */
+export interface ErpPolicy {
+  contractRule: 'always' | 'above_threshold' | 'never'; contractThreshold: Money;
+  sla: Record<'urgent' | 'high' | 'medium' | 'low', { response: number; resolve: number }>;
+  businessHours: { start: string; end: string; workdays: number[] }; pauseWhenWaiting: boolean;
 }
 export interface Approval {
   id: ID; kind: 'quote' | 'leave' | 'payment_request'; refId: ID; title: string; requesterId: ID; approverId: ID;
@@ -82,7 +96,8 @@ export interface SalesOrder {
   total: Money; createdAt: ISODate; milestones: { name: string; pct: number; invoiceId?: ID; due: ISODate }[];
 }
 export interface Invoice { id: ID; orderId?: ID; accountId: ID; description: string; amount: Money; issueDate: ISODate; dueDate: ISODate; cancelled?: boolean }
-export interface Payment { id: ID; invoiceId: ID; amount: Money; date: ISODate; method: 'bank_transfer' | 'cash'; reference?: string; note?: string; recordedBy: ID; recordedAt: ISODate }
+/** A reversal is a new negative entry pointing at the original (`reversalOf`); the original is kept and marked `reversedBy`. */
+export interface Payment { id: ID; invoiceId: ID; amount: Money; date: ISODate; method: 'bank_transfer' | 'cash'; reference?: string; note?: string; recordedBy: ID; recordedAt: ISODate; reversalOf?: ID; reversedBy?: ID }
 export type TicketStatus = 'open' | 'in_progress' | 'waiting' | 'resolved' | 'closed';
 export interface Ticket {
   id: ID; accountId: ID; contactId?: ID; subject: string; description: string; priority: 'low' | 'medium' | 'high' | 'urgent';

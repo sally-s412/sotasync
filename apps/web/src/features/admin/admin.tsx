@@ -4,6 +4,7 @@ import type { Permission, Role, Tenant, User, Workspace } from '../../domain/typ
 import { useDb } from '../../services/store';
 import { can, markNotification, me, myNotifications, refLink, userName } from '../../services/core';
 import { deleteRole, inviteUser, requestIntegration, saveProfile, savePreferences, saveRole, saveTenant, togglePermission, updateUser } from '../../services/platform';
+import { savePolicy } from '../../services/erp';
 import { Btn, Card, Pill } from '../../components/ui/primitives';
 import { DL, DataTable, FormDrawer, NotFoundCard, Seg, confirmDialog, run, toast, useLoading } from '../../components/kit/kit';
 import { dt, dtt } from '../../components/kit/format';
@@ -12,7 +13,7 @@ import { useI18n } from '../../i18n';
 
 const PERM_GROUPS: { label: string; perms: [Permission, string][] }[] = [
   { label: 'CRM', perms: [['crm.view', 'Xem'], ['crm.edit', 'Tạo/sửa'], ['crm.assign', 'Phân công']] },
-  { label: 'ERP Lite', perms: [['erp.view', 'Xem'], ['erp.edit', 'Tạo/sửa'], ['erp.approve', 'Duyệt báo giá'], ['erp.payment', 'Ghi nhận thanh toán']] },
+  { label: 'ERP Lite', perms: [['erp.view', 'Xem'], ['erp.edit', 'Tạo/sửa'], ['erp.approve', 'Duyệt báo giá'], ['erp.verify', 'Xác minh chấp nhận của khách'], ['erp.payment', 'Ghi nhận thanh toán']] },
   { label: 'HRM Lite', perms: [['hrm.view', 'Xem'], ['hrm.edit', 'Tạo/sửa'], ['hrm.approve', 'Duyệt nghỉ phép']] },
   { label: 'Dashboard', perms: [['dash.exec', 'Điều hành'], ['dash.finance', 'Tài chính']] },
   { label: 'AI & Tự động hóa', perms: [['ai.use', 'Dùng trợ lý'], ['ai.send', 'Xác nhận gửi'], ['ai.settings', 'Cấu hình AI']] },
@@ -168,15 +169,23 @@ export function IntegrationsPage() {
 
 export function AdminSettings() {
   const d = useDb();
+  const [pol, setPol] = useState(false);
+  const p = d.policy;
+  const editable = can(d, 'admin.settings');
   return (
     <>
       <Header crumbs={['Quản trị']} title="Cài đặt chung" sub="Chính sách áp dụng cho toàn bộ không gian làm việc." />
       <div className="cols-2">
         <Card title="Phê duyệt báo giá"><DL items={[['Chiết khấu tối đa không cần duyệt', '10%'], ['Giá trị cần duyệt', 'Từ 1 tỷ ₫'], ['Người duyệt', 'Vai trò có quyền “Duyệt báo giá”']]} /></Card>
+        <Card title="Điều kiện tạo đơn bán" extra={editable ? <Btn onClick={() => setPol(true)}>Chỉnh sửa</Btn> : undefined}><DL items={[['Hợp đồng', p.contractRule === 'always' ? 'Luôn bắt buộc' : p.contractRule === 'never' ? 'Không bắt buộc' : `Bắt buộc từ ${p.contractThreshold.toLocaleString('vi-VN')} ₫`], ['Bằng chứng khách chấp nhận', 'Luôn bắt buộc'], ['Xác minh bằng chứng', 'Người khác người ghi nhận và người phụ trách']]} /></Card>
         <Card title="Email do AI soạn"><DL items={[['Quy trình', 'Soạn → Duyệt nội dung → Xác minh người nhận → Xác nhận gửi'], ['Người được xác nhận gửi', 'Vai trò có quyền “Xác nhận gửi”'], ['Chi tiết', <Link key="l" className="rl" to="/app/ai/settings">Cài đặt AI</Link>]]} /></Card>
         <Card title="Bảo mật"><DL items={[['Phân quyền', 'Theo vai trò'], ['Nhật ký hoạt động', 'Bật'], ['Đăng nhập một lần (SSO)', 'Chưa cấu hình']]} /><p className="note">Phân quyền trên giao diện chỉ điều khiển hiển thị; quyền truy cập dữ liệu được kiểm soát ở máy chủ.</p></Card>
         <Card title="Dữ liệu"><DL items={[['Tiền tệ', d.tenant.currency], ['Múi giờ', d.tenant.timezone], ['Định dạng ngày', 'DD/MM/YYYY']]} /></Card>
       </div>
+      <FormDrawer open={pol} onClose={() => setPol(false)} title="Điều kiện tạo đơn bán" sub="Áp dụng cho các báo giá chưa tạo đơn. Đơn đã tạo không bị ảnh hưởng."
+        fields={[{ name: 'rule', label: 'Yêu cầu hợp đồng', type: 'select', required: true, full: true, options: [{ value: 'above_threshold', label: 'Bắt buộc khi giá trị từ ngưỡng' }, { value: 'always', label: 'Luôn bắt buộc' }, { value: 'never', label: 'Không bắt buộc' }] }, { name: 'threshold', label: 'Ngưỡng giá trị (₫)', type: 'money', full: true, hint: 'Chỉ dùng khi chọn “Bắt buộc khi giá trị từ ngưỡng”' }]}
+        initial={{ rule: p.contractRule, threshold: p.contractThreshold }}
+        onSubmit={(v) => { savePolicy({ contractRule: v.rule as typeof p.contractRule, contractThreshold: Number(v.threshold) }); toast('Đã lưu điều kiện tạo đơn bán'); }} />
     </>
   );
 }

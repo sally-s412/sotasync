@@ -1,5 +1,5 @@
 /** Pure business rules shared by screens and services. No UI, no storage. */
-import type { Invoice, Payment, Quote, QuoteLine, OppStage, LeaveRequest, Application } from './types';
+import type { Invoice, Payment, Quote, QuoteLine, OppStage, LeaveRequest, Application, ErpPolicy } from './types';
 
 export const lineTotal = (l: QuoteLine) => Math.round(l.qty * l.price * (1 - l.discountPct / 100));
 export const lineGross = (l: QuoteLine) => Math.round(l.qty * l.price);
@@ -16,8 +16,21 @@ export function quoteNeedsApproval(q: Pick<Quote, 'lines'>) {
   const t = quoteTotals(q);
   return t.maxDiscount > APPROVAL_POLICY.maxDiscountPct || t.total >= APPROVAL_POLICY.amount;
 }
-/** A sales order may only be created after internal approval AND customer acceptance. */
-export const canCreateOrder = (q: Quote) => (q.status === 'accepted') && !!q.decision && !q.orderId;
+/** Sales Order prerequisites (PO register Q4 + Q5 proposals): internal approval, customer acceptance with evidence,
+ * independent verification of that evidence, and a contract when the tenant rule requires one. */
+export const contractRequired = (q: Pick<Quote, 'lines'>, p: Pick<ErpPolicy, 'contractRule' | 'contractThreshold'>) =>
+  p.contractRule === 'always' || (p.contractRule === 'above_threshold' && quoteTotals(q).total >= p.contractThreshold);
+export function orderPrerequisites(q: Quote, p: Pick<ErpPolicy, 'contractRule' | 'contractThreshold'>) {
+  const needContract = contractRequired(q, p);
+  return [
+    { key: 'approved', label: 'Duyệt nội bộ', ok: !!q.decision && !['pending', 'changes', 'rejected', 'draft'].includes(q.status) },
+    { key: 'accepted', label: 'Khách chấp nhận, có bằng chứng', ok: q.status === 'accepted' && !!q.acceptance?.evidence },
+    { key: 'verified', label: 'Bằng chứng đã được người khác xác minh', ok: q.acceptance?.verification === 'verified' },
+    { key: 'contract', label: needContract ? 'Hợp đồng đã ghi nhận' : 'Hợp đồng (không bắt buộc với giá trị này)', ok: !needContract || !!q.contract, optional: !needContract },
+    { key: 'no_order', label: 'Chưa có đơn bán', ok: !q.orderId },
+  ];
+}
+export const canCreateOrder = (q: Quote, p: Pick<ErpPolicy, 'contractRule' | 'contractThreshold'>) => orderPrerequisites(q, p).every((x) => x.ok);
 
 export function invoiceBalance(inv: Invoice, payments: Payment[]) {
   const paid = payments.filter((p) => p.invoiceId === inv.id).reduce((a, p) => a + p.amount, 0);
