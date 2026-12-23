@@ -3,6 +3,15 @@
 NestJS + Prisma + PostgreSQL backend for the SotaSync Production UI (`VITE_DATA_MODE=api`). Contracts:
 `packages/contracts/openapi`. Decisions: `docs/architecture/adr/ADR-008-new-backend-in-sotasync.md`.
 
+## Endpoints (under `/api/v1`)
+| Area | Endpoints | Contract |
+|---|---|---|
+| Identity | `POST /auth/register`, `/auth/login`, `/auth/logout`, `GET /auth/sso/providers` | `platform.yaml` |
+| Workspaces | `GET/POST /workspaces`, `POST /workspaces/{id}/select`, `GET/POST /workspaces/{id}/members`, `PATCH /workspaces/{id}/modules`, `GET/PATCH /workspace-settings` | `platform.yaml`, `erp-controls.yaml` |
+| CRM | `GET /me`, `/customers`, `/leads` (+ `:qualify`, `:disqualify`, `:convert`) | `crm.yaml` |
+| Sales | `/quotations` (+ `:submit`, `:approve`, `:request-changes`, `:mark-sent`, `:record-response`, `:verify-response`, `:expire`, `:record-contract`, `:create-order`), `GET /sales-orders` | `quotations.yaml`, `sales-orders.yaml`, `erp-controls.yaml` |
+| Health | `GET /healthz`, `GET /readyz` | — |
+
 ## Run locally
 ```bash
 # 1. a PostgreSQL 16 database, then migrations as the owner (creates the least-privileged app login role)

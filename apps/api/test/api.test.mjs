@@ -205,6 +205,15 @@ describe('leads', () => {
     } while (cursor);
     assert.equal(seen.length, 7); assert.equal(new Set(seen).size, 7);
     assert.equal((await call('/leads?cursor=garbage', { token: o.token })).status, 400);
+    // Search must still apply on page 2+ (regression: the cursor filter used to replace the search filter).
+    const s2 = await workspace('page-search');
+    for (const name of ['Khác biệt', 'Tìm A', 'Tìm B', 'Tìm C']) await call('/leads', { method: 'POST', token: s2.token, body: leadBody(s2.memberId, { companyName: name }), headers: { 'Idempotency-Key': key() } });
+    const hits = []; cursor = undefined;
+    do {
+      const r = await call(`/leads?q=${encodeURIComponent('Tìm')}&limit=2${cursor ? `&cursor=${cursor}` : ''}`, { token: s2.token });
+      hits.push(...r.body.items.map((x) => x.companyName)); cursor = r.body.page.nextCursor;
+    } while (cursor);
+    assert.deepEqual(hits, ['Tìm C', 'Tìm B', 'Tìm A']);
   });
 });
 

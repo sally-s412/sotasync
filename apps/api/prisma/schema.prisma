@@ -40,6 +40,8 @@ model Tenant {
   name      String
   modules   String[]
   timeZone  String   @default("Asia/Ho_Chi_Minh")
+  allowSelfApproval      Boolean @default(false)
+  acceptanceVerification Boolean @default(true)
   createdAt DateTime @default(now())
   createdBy String
 }
@@ -115,4 +117,89 @@ model AuditEvent {
   after       Json?
   requestId   String?
   at          DateTime @default(now())
+}
+
+model NumberSequence {
+  tenantId String
+  kind     String
+  year     Int
+  next     Int
+
+  @@id([tenantId, kind, year])
+}
+
+model Quotation {
+  id               String   @id
+  tenantId         String
+  number           String
+  title            String
+  customerId       String
+  opportunityId    String?
+  status           String
+  currency         String
+  validUntil       DateTime @db.Date
+  paymentTerms     String?
+  ownerId          String
+  lines            Json
+  totals           Json
+  grandTotal       BigInt
+  deliveryStatus   String?
+  delivery         Json?
+  customerResponse Json?
+  approvedById     String?
+  version          Int      @default(1)
+  createdAt        DateTime @default(now())
+  createdById      String
+  updatedAt        DateTime @default(now())
+  updatedById      String
+
+  @@unique([tenantId, number])
+}
+
+model QuotationEvent {
+  id          String   @id
+  tenantId    String
+  quotationId String
+  at          DateTime @default(now())
+  byId        String
+  action      String
+  fromStatus  String?
+  toStatus    String
+  note        String?
+  data        Json?
+}
+
+model Contract {
+  id           String   @id
+  tenantId     String
+  quotationId  String
+  number       String
+  documentUrl  String
+  recordedAt   DateTime @default(now())
+  recordedById String
+
+  @@unique([tenantId, quotationId])
+}
+
+model SalesOrder {
+  id           String   @id
+  tenantId     String
+  number       String
+  quotationId  String
+  contractId   String
+  customerId   String
+  customerName String
+  status       String
+  currency     String
+  paymentTerms String?
+  lines        Json
+  totals       Json
+  grandTotal   BigInt
+  version      Int      @default(1)
+  createdAt    DateTime @default(now())
+  createdById  String
+  updatedAt    DateTime @default(now())
+  updatedById  String
+
+  @@unique([tenantId, quotationId])
 }

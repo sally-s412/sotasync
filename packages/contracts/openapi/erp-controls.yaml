@@ -1,0 +1,165 @@
+openapi: 3.1.0
+info:
+  title: SotaSync ERP — controls extension (acceptance verification, workspace controls)
+  version: 0.1.0-draft
+  description: |
+    DRAFT — additive extension to `quotations.yaml` and `sales-orders.yaml`, implemented by `apps/api`.
+    Nothing in those files changes meaning; this file adds one action, one resource and some read-only fields.
+
+    **Acceptance verification (PO register Q5 proposal).** When the workspace control `acceptanceVerification`
+    is on (default), an `accepted` customer response starts with `verification.status = awaiting`. A member with
+    `quotation:verify-response` who is neither the person who recorded the response nor the quotation owner
+    verifies or rejects it. `create_order` additionally requires `verified` (409 `ACCEPTANCE_NOT_VERIFIED`).
+    A rejected verification returns `deliveryStatus` to `sent` and clears `customerResponse`; the rejected evidence
+    stays in the history and the audit trail, and the owner records new evidence.
+
+    **Self-approval (D-W2-2 proposal).** With `allowSelfApproval` off (default), the quotation owner or creator
+    gets 403 `QUOTATION_SELF_APPROVAL` on `:approve` and `:request-changes`.
+
+    Both controls are proposals, not approved policy; owners and admins change them with
+    `PATCH /workspace-settings`.
+
+    **Read-only additions to Quotation:** `customerResponse.verification`, `postApprovalActions` value
+    `verify_response`, `history[].action` values for W3 steps (`mark_sent`, `record_response`, `verify_response`,
+    `expire`, `record_contract`, `create_order`) and `history[].deliveryStatus`. `QuotationSummary` carries
+    `deliveryStatus` when present. Quotation numbers are `BG-YYYY-NNNN`, order numbers `DH-YYYY-NNNN`,
+    per workspace and calendar year in the workspace time zone (D-W2-6 proposal). Tax is 0 until D-W2-5.
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: Quotations
+  - name: Workspace
+paths:
+  /quotations/{quotationId}:verify-response:
+    post:
+      tags: [Quotations]
+      operationId: verifyQuotationResponse
+      summary: Verify or reject the customer's acceptance evidence (second person)
+      x-kimkim-permission: quotation:verify-response
+      parameters:
+        - name: quotationId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: './common.yaml#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyResponseInput'
+      responses:
+        '200':
+          description: Updated quotation with its new strong ETag.
+          headers:
+            ETag:
+              $ref: './common.yaml#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: './quotations.yaml#/components/schemas/Quotation'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          description: No permission, or the caller recorded the response or owns the quotation (`VERIFIER_NOT_INDEPENDENT`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Problem'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+        '409':
+          description: No acceptance is awaiting verification (`QUOTATION_INVALID_TRANSITION`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Problem'
+        '412':
+          $ref: './common.yaml#/components/responses/PreconditionFailed'
+        '422':
+          $ref: './common.yaml#/components/responses/ValidationFailed'
+  /workspace-settings:
+    get:
+      tags: [Workspace]
+      operationId: getWorkspaceSettings
+      summary: Workspace controls for the selected workspace
+      responses:
+        '200':
+          description: Current controls.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceSettings'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+    patch:
+      tags: [Workspace]
+      operationId: updateWorkspaceSettings
+      summary: Change workspace controls (audited)
+      x-kimkim-permission: workspace:settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/WorkspaceSettings'
+              minProperties: 1
+      responses:
+        '200':
+          description: Updated controls.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceSettings'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '422':
+          $ref: './common.yaml#/components/responses/ValidationFailed'
+components:
+  securitySchemes:
+    bearerAuth:
+      $ref: './common.yaml#/components/securitySchemes/bearerAuth'
+  schemas:
+    VerifyResponseInput:
+      type: object
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: [verified, rejected]
+        note:
+          type: [string, 'null']
+          maxLength: 1000
+          description: Required (3+ characters) when rejecting.
+    AcceptanceVerification:
+      type: object
+      readOnly: true
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [awaiting, verified, rejected]
+        at:
+          type: string
+          format: date-time
+        by:
+          $ref: './common.yaml#/components/schemas/EmployeeRef'
+        note:
+          type: [string, 'null']
+    WorkspaceSettings:
+      type: object
+      properties:
+        allowSelfApproval:
+          type: boolean
+          default: false
+        acceptanceVerification:
+          type: boolean
+          default: true

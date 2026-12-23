@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-24 — Backend: quotation to sales order
+- Customers API (list, search, create, update; tax code unique per workspace until D-W1-2).
+- Quotations: draft with server-calculated totals, edit by the owner, submit, approve / request changes (no self-approval by default), mark sent, customer response with an https evidence link, second-person verification of acceptance, expiry, contract record, history of every step.
+- Draft sales order from an accepted, verified quotation with its contract; one order per quotation, idempotent creation.
+- New draft contract `erp-controls.yaml` for the additions; existing contracts unchanged. Workspace controls (self-approval, verification) are PO proposals and can be changed by owners/admins.
+- Fixed: lead search combined with paging dropped the search filter on page 2+.
+
 ## 2026-12-23 — Backend foundation (`apps/api`)
 - New NestJS + Prisma + PostgreSQL backend in this repository (ADR-008; PO register Q1 superseded, Q2 free tiers approved).
 - Identity, workspaces, members, modules, `/me`, and the CRM lead slice (list, create, update, qualify, disqualify, convert) on the existing contracts.

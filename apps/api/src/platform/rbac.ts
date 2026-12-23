@@ -1,23 +1,23 @@
 /**
  * Role templates (ADR-004). The server derives permissions from the member's role on every request;
- * the frontend only uses the list to hide actions.
+ * the frontend only uses the list to hide actions. Permission names follow the contracts' x-kimkim-permission.
  */
 export const ROLES = ['owner', 'admin', 'sales', 'approver', 'viewer', 'finance', 'support'] as const;
 export type Role = (typeof ROLES)[number];
 export const MODULES = ['crm', 'sales', 'care'] as const;
 export type ModuleKey = (typeof MODULES)[number];
 
-const READ = ['lead:read', 'customer:read'];
-const ALL = [
-  ...READ, 'lead:write', 'lead:convert', 'customer:write',
-  'workspace:members', 'workspace:modules', 'audit:read',
-];
+const READ = ['lead:read', 'customer:read', 'quotation:read', 'sales-order:read'];
+const SELL = ['lead:write', 'lead:convert', 'customer:write', 'quotation:create', 'quotation:record-customer-response', 'sales-order:create'];
+const CONTROL = ['quotation:approve', 'quotation:verify-response'];
+const ADMIN = ['workspace:members', 'workspace:modules', 'workspace:settings', 'audit:read'];
+
 export const ROLE_PERMISSIONS: Record<Role, string[]> = {
-  owner: ALL,
-  admin: ALL,
-  sales: [...READ, 'lead:write', 'lead:convert', 'customer:write'],
-  approver: READ,
-  finance: READ,
+  owner: [...READ, ...SELL, ...CONTROL, ...ADMIN],
+  admin: [...READ, ...SELL, ...CONTROL, ...ADMIN],
+  sales: [...READ, ...SELL],
+  approver: [...READ, ...CONTROL],
+  finance: [...READ, 'quotation:verify-response'],
   support: READ,
   viewer: READ,
 };
