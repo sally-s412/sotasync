@@ -48,5 +48,33 @@ jobs:
           name: p0-visual-matrix
           path: qa/out/p0-visual
           if-no-files-found: ignore
-  # The api-mode E2E (qa/e2e-lead-slice.mjs) needs the backend in this repository; it is added to CI with the
-  # apps/api import (PR-C, after Q1). Until then it is run locally against the KimKim-ERP-API baseline.
+  api:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: ci-only-password }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_ADMIN_URL: postgresql://postgres:ci-only-password@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: API integration tests (RLS, RBAC, audit, idempotency, If-Match)
+        run: npm test -w @sotasync/api
+      - name: E2E lead slice (web in api mode against apps/api and PostgreSQL)
+        env:
+          DIRECT_URL: postgresql://postgres:ci-only-password@localhost:5432/e2e
+          DATABASE_URL: postgresql://sotasync_app:ci-only-app-password@localhost:5432/e2e
+        run: |
+          psql "$TEST_ADMIN_URL" -c 'CREATE DATABASE e2e'
+          APP_DB_USER=sotasync_app APP_DB_PASSWORD=ci-only-app-password npm run db:migrate -w @sotasync/api
+          (cd apps/api && ALLOW_WORKSPACE_CREATION=true PORT=3000 node dist/main.js &)
+          (cd apps/web && VITE_DATA_MODE=api npx vite build --outDir ../../dist-e2e && API_PROXY_TARGET=http://127.0.0.1:3000 npx vite preview --outDir ../../dist-e2e --port 4175 --strictPort &)
+          npx wait-on -t 60000 http://localhost:4175/api/v1/healthz
+          npm i --no-save playwright@1 && npx playwright install --with-deps chromium
+          BASE=http://localhost:4175 DATABASE_URL="$DIRECT_URL" node qa/e2e-lead-slice.mjs

@@ -1,0 +1,35 @@
+{
+  "name": "@sotasync/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "SotaSync API: NestJS + Prisma 7 + PostgreSQL with row-level tenant isolation",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "generate": "prisma generate",
+    "build": "prisma generate && tsc -p tsconfig.json",
+    "typecheck": "prisma generate && tsc -p tsconfig.json --noEmit",
+    "start": "node --env-file-if-exists=.env dist/main.js",
+    "db:migrate": "node --env-file-if-exists=.env scripts/migrate.mjs",
+    "test": "npm run build && node --env-file-if-exists=.env --test --test-concurrency=1 test/*.test.mjs"
+  },
+  "dependencies": {
+    "@nestjs/common": "11.1.6",
+    "@nestjs/core": "11.1.6",
+    "@nestjs/platform-express": "11.1.6",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "pg": "8.16.3",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.3",
+    "@types/node": "22.18.6",
+    "@types/pg": "8.15.5",
+    "prisma": "7.10.1",
+    "typescript": "5.9.3"
+  }
+}

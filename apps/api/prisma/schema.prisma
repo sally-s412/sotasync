@@ -1,0 +1,118 @@
+// Prisma is the typed query layer. The database is created by the SQL files in prisma/migrations
+// (applied by scripts/migrate.mjs), which also hold what Prisma cannot express: roles, grants,
+// row-level security and the append-only audit trigger. Keep both in step; the integration tests fail otherwise.
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String   @id
+  email        String   @unique
+  displayName  String
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
+
+model Session {
+  id        String    @id
+  tokenHash String    @unique
+  userId    String
+  tenantId  String?
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+}
+
+model LoginAttempt {
+  id    String   @id
+  email String
+  ok    Boolean
+  at    DateTime @default(now())
+}
+
+model Tenant {
+  id        String   @id
+  name      String
+  modules   String[]
+  timeZone  String   @default("Asia/Ho_Chi_Minh")
+  createdAt DateTime @default(now())
+  createdBy String
+}
+
+model Membership {
+  id        String   @id
+  tenantId  String
+  userId    String
+  role      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@unique([tenantId, userId])
+}
+
+model Lead {
+  id                  String   @id
+  tenantId            String
+  companyName         String
+  contact             Json
+  source              String
+  status              String
+  ownerId             String
+  notes               String?
+  disqualifyReason    String?
+  convertedCustomerId String?
+  version             Int      @default(1)
+  createdAt           DateTime @default(now())
+  createdById         String
+  updatedAt           DateTime @default(now())
+  updatedById         String
+}
+
+model Customer {
+  id             String   @id
+  tenantId       String
+  name           String
+  taxCode        String?
+  industry       String
+  city           String?
+  primaryContact Json?
+  ownerId        String
+  pipelineStage  String
+  sourceLeadId   String?
+  version        Int      @default(1)
+  createdAt      DateTime @default(now())
+  createdById    String
+  updatedAt      DateTime @default(now())
+  updatedById    String
+}
+
+model IdempotencyRecord {
+  id          String   @id
+  scope       String
+  actorId     String
+  key         String
+  requestHash String
+  status      Int
+  body        Json
+  createdAt   DateTime @default(now())
+
+  @@unique([scope, actorId, key])
+}
+
+model AuditEvent {
+  id          String   @id
+  tenantId    String?
+  actorUserId String?
+  action      String
+  entity      String
+  entityId    String
+  before      Json?
+  after       Json?
+  requestId   String?
+  at          DateTime @default(now())
+}

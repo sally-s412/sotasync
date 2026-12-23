@@ -1,0 +1,31 @@
+import 'reflect-metadata';
+import { randomUUID } from 'node:crypto';
+import { Module, type INestApplication } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import type { NextFunction, Request, Response } from 'express';
+import { HealthController } from './modules/health.controller.js';
+import { AuthController, MeController, WorkspacesController } from './modules/identity.controller.js';
+import { LeadsController } from './modules/leads.controller.js';
+import { ProblemFilter } from './platform/problem.js';
+
+@Module({ controllers: [HealthController, AuthController, WorkspacesController, MeController, LeadsController] })
+class AppModule {}
+
+export async function createApp(): Promise<INestApplication> {
+  const app = await NestFactory.create(AppModule, { logger: ['error', 'warn'], bodyParser: true });
+  const http = app.getHttpAdapter().getInstance();
+  http.disable('x-powered-by');
+  http.set('trust proxy', 1);
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const id = /^[\w-]{8,64}$/.test(String(req.headers['x-request-id'] ?? '')) ? String(req.headers['x-request-id']) : randomUUID();
+    req.headers['x-request-id'] = id;
+    res.setHeader('X-Request-Id', id);
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    next();
+  });
+  app.setGlobalPrefix('api/v1');
+  app.useGlobalFilters(new ProblemFilter());
+  return app;
+}

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-23 — Backend foundation (`apps/api`)
+- New NestJS + Prisma + PostgreSQL backend in this repository (ADR-008; PO register Q1 superseded, Q2 free tiers approved).
+- Identity, workspaces, members, modules, `/me`, and the CRM lead slice (list, create, update, qualify, disqualify, convert) on the existing contracts.
+- Row-level security per transaction, least-privileged app role, append-only audit, idempotent creates, If-Match/412, problem+json errors.
+- 34 integration tests and the 13-step lead-slice E2E (web in api mode) pass on PostgreSQL 16; both run in CI. The Demo is unchanged.
+
 ## 2026-12-23 — Figma P1/P2
 - Seven Desktop · Light · VI frames for the P1/P2 screens in Figma section `481:37198`, built on the existing app shell, Button and Status Badge components and the KK / Direction colour variables.
 
