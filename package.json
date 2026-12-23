@@ -11,7 +11,8 @@
     "dev": "npm run dev -w @sotasync/web",
     "build": "npm run build -w @sotasync/web",
     "preview": "npm run preview -w @sotasync/web",
-    "typecheck": "npm run typecheck -w @sotasync/web && tsc -p packages/domain",
-    "qa": "node qa/run-qa.mjs"
+    "typecheck": "npm run typecheck -w @sotasync/web && tsc -p packages/domain && npm run typecheck -w @sotasync/api",
+    "qa": "node qa/run-qa.mjs",
+    "api:test": "npm test -w @sotasync/api"
   }
 }
