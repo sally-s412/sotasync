@@ -10,6 +10,7 @@ NestJS + Prisma + PostgreSQL backend for the SotaSync Production UI (`VITE_DATA_
 | Workspaces | `GET/POST /workspaces`, `POST /workspaces/{id}/select`, `GET/POST /workspaces/{id}/members`, `PATCH /workspaces/{id}/modules`, `GET/PATCH /workspace-settings` | `platform.yaml`, `erp-controls.yaml` |
 | CRM | `GET /me`, `/customers`, `/leads` (+ `:qualify`, `:disqualify`, `:convert`) | `crm.yaml` |
 | Sales | `/quotations` (+ `:submit`, `:approve`, `:request-changes`, `:mark-sent`, `:record-response`, `:verify-response`, `:expire`, `:record-contract`, `:create-order`), `GET /sales-orders` | `quotations.yaml`, `sales-orders.yaml`, `erp-controls.yaml` |
+| Receivables | `GET/POST /invoices`, `GET /invoices/{id}`, `POST /invoices/{id}:cancel`, `POST /invoices/{id}/payments`, `POST /payments/{id}:reverse` | `invoices.yaml` |
 | Health | `GET /healthz`, `GET /readyz` | — |
 
 ## Run locally
