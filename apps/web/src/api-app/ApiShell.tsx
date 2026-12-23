@@ -16,7 +16,7 @@ import { errorMessage } from '../services/data/errors';
 import type { ModuleKey } from '../services/data/ports';
 import { PrefsToggles, ROLE_LABEL } from './AuthPages';
 import { NotEnabledState } from './states';
-import { MODULE_INFO } from './modules';
+import { MODULE_INFO, SALES_SCREENS } from './modules';
 import { Header } from '../features/shared';
 
 export function useSession() {
@@ -114,7 +114,8 @@ export function ApiShell() {
       <aside className="side" aria-label={t('Điều hướng phân hệ')}>
         <span className="side-logo"><Logo variant="compact" tone={theme === 'dark' ? 'dark' : 'light'} /></span>
         {item('/app', 'nav-home', 'Tổng quan', true)}
-        {mods.includes('crm') && <><p className="side-label">CRM</p>{item('/app/crm/leads', 'users', 'Lead')}</>}
+        {mods.includes('crm') && <><p className="side-label">CRM</p>{item('/app/crm/leads', 'users', 'Lead')}{SALES_SCREENS && item('/app/crm/customers', 'building', 'Khách hàng')}</>}
+        {SALES_SCREENS && mods.includes('sales') && <><p className="side-label">{t('Bán hàng')}</p>{item('/app/sales/quotations', 'file', 'Báo giá')}{item('/app/sales/orders', 'nav-erp', 'Đơn bán')}{item('/app/sales/invoices', 'chart', 'Công nợ phải thu')}</>}
         {admin && <><p className="side-label">{t('Quản trị')}</p>{item('/app/admin/modules', 'nav-admin', 'Phân hệ')}</>}
         <div className="side-spacer" />
       </aside>
@@ -148,7 +149,7 @@ export function WorkspaceHome() {
         {(Object.keys(MODULE_INFO) as ModuleKey[]).map((k) => {
           const on = mods.includes(k);
           const body = <><b>{t(MODULE_INFO[k].label)}</b><p className="note">{t(MODULE_INFO[k].desc)}</p><span className={`pill ${on ? 'success' : 'neutral'}`}><i />{t(on ? 'Đang bật' : 'Đang tắt')}</span></>;
-          return on && k === 'crm' ? <Link key={k} className="card home-mod" to={MODULE_INFO[k].home}>{body}</Link> : <div key={k} className="card home-mod">{body}</div>;
+          return on && (k === 'crm' || (k === 'sales' && SALES_SCREENS)) ? <Link key={k} className="card home-mod" to={MODULE_INFO[k].home}>{body}</Link> : <div key={k} className="card home-mod">{body}</div>;
         })}
       </div>
     </>

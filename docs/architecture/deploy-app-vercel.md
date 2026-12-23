@@ -39,9 +39,10 @@ One new Vercel project, Root Directory `deploy/app`:
 - A customer-facing Production release needs explicit PO approval (environments.md).
 
 ## What works in api mode today
-Login / register, workspace selection, members, modules, CRM leads (create, edit, qualify, disqualify, convert).
-The backend also serves customers, quotations, sales orders, invoices and payments, but the web app's api-mode screens
-for those are not built yet (backlog B-18), so the new link does not show them.
+Login / register, workspace selection, members, modules, CRM leads (create, edit, qualify, disqualify, convert),
+customers, quotations (approval by another person, sent, customer response with https evidence, second-person
+verification, contract), draft sales orders, invoices, payments, payment reversal and invoice cancellation.
+Not yet: products catalogue, opportunities, activities, dashboards, customer care, email sending, AI.
 
 ## Not verified yet
 - The function has been run locally behind a plain Node server (health, readiness, 401, 404 checks), not on Vercel.

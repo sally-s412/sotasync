@@ -9,6 +9,10 @@ import { mockSsoAuthorize, SSO_IDENTITIES } from '../services/data/mock/platform
 import { AdminModulesPage } from './AdminModules';
 import { LeadApiDetail, LeadsApiPage } from './LeadsApi';
 import { NotFoundState } from './states';
+import { SALES_SCREENS } from './modules';
+import { CustomersApiPage } from './CustomersApi';
+import { QuotationApiDetail, QuotationEditor, QuotationsApiPage } from './QuotationsApi';
+import { InvoiceApiDetail, InvoicesApiPage, OrderApiDetail, OrdersApiPage } from './ReceivablesApi';
 import { NotFound } from '../pages/entry/NotFound';
 
 export default function ApiApp() {
@@ -30,6 +34,17 @@ export default function ApiApp() {
         <Route index element={<WorkspaceHome />} />
         <Route path="crm/leads" element={<RequireModule m="crm"><LeadsApiPage /></RequireModule>} />
         <Route path="crm/leads/:id" element={<RequireModule m="crm"><LeadApiDetail /></RequireModule>} />
+        {SALES_SCREENS && <>
+          <Route path="crm/customers" element={<RequireModule m="crm"><CustomersApiPage /></RequireModule>} />
+          <Route path="sales/quotations" element={<RequireModule m="sales"><QuotationsApiPage /></RequireModule>} />
+          <Route path="sales/quotations/new" element={<RequireModule m="sales"><QuotationEditor /></RequireModule>} />
+          <Route path="sales/quotations/:id" element={<RequireModule m="sales"><QuotationApiDetail /></RequireModule>} />
+          <Route path="sales/quotations/:id/edit" element={<RequireModule m="sales"><QuotationEditor /></RequireModule>} />
+          <Route path="sales/orders" element={<RequireModule m="sales"><OrdersApiPage /></RequireModule>} />
+          <Route path="sales/orders/:id" element={<RequireModule m="sales"><OrderApiDetail /></RequireModule>} />
+          <Route path="sales/invoices" element={<RequireModule m="sales"><InvoicesApiPage /></RequireModule>} />
+          <Route path="sales/invoices/:id" element={<RequireModule m="sales"><InvoiceApiDetail /></RequireModule>} />
+        </>}
         <Route path="crm/*" element={<RequireModule m="crm"><NotFoundState /></RequireModule>} />
         <Route path="sales/*" element={<RequireModule m="sales"><NotFoundState /></RequireModule>} />
         <Route path="care/*" element={<RequireModule m="care"><NotFoundState /></RequireModule>} />
