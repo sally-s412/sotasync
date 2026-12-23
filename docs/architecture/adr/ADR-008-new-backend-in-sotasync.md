@@ -33,7 +33,11 @@ orders (`sales-orders.yaml`) and the additive extension `erp-controls.yaml` (sec
 evidence, workspace controls for self-approval and verification). Quotation history and contracts are insert-only for
 the app role; numbers come from a per-workspace sequence (`BG-YYYY-NNNN`, `DH-YYYY-NNNN`).
 
-Not yet: invoices, payments and payment reversal, care, P2 (suppressions, API keys, webhooks, runs), outbox/jobs (ADR-007),
+**Added 24/12/2026 (receivables):** invoices from sales orders and manually recorded payments (`invoices.yaml`, draft).
+Payments are insert-only for the app role; a correction is a reversal entry, at most one per payment (unique index),
+and the invoice row is locked while a payment is recorded so concurrent payments cannot exceed the balance.
+
+Not yet: care, P2 (suppressions, API keys, webhooks, runs), outbox/jobs (ADR-007),
 SSO providers (the endpoint returns an empty list), cookie mode (needs Q3 domain), Staging deploy.
 
 ## Consequences

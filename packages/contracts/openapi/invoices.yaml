@@ -1,0 +1,411 @@
+openapi: 3.1.0
+info:
+  title: SotaSync ERP — Invoices and manually recorded payments
+  version: 0.1.0-draft
+  description: |
+    DRAFT — implemented by `apps/api`. Receivables raised from draft sales orders (`sales-orders.yaml`).
+
+    SotaSync records payments that an accountant has already confirmed (bank statement, cash receipt). It does not
+    move money and is not connected to a bank or payment gateway.
+
+    **Financial records are never edited or deleted.** A wrong payment is corrected with
+    `POST /payments/{paymentId}:reverse`, which adds a new entry with the negative amount pointing at the original
+    (`reversalOf`); the original stays and shows `reversedBy`. A payment can be reversed once; a reversal cannot be
+    reversed. An invoice can be cancelled (with a reason) only while its net paid amount is 0, and keeps its payments.
+
+    Rules: the sum of non-cancelled invoices of an order is at most the order's grand total
+    (409 `INVOICE_EXCEEDS_ORDER`); a payment is at most the remaining balance (422 `exceeds_remaining`) and its date
+    is not in the future (workspace time zone). Numbers: `INV-YYYY-NNNN`, `PT-YYYY-NNNN`.
+
+    Status (computed): `cancelled`; `paid` (nothing remaining); `overdue` (due date passed); `partial` (something paid);
+    `due_soon` (due within 7 days); `open`.
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: Invoices
+paths:
+  /invoices:
+    get:
+      tags: [Invoices]
+      operationId: listInvoices
+      summary: List invoices (receivables)
+      x-kimkim-permission: invoice:read
+      parameters:
+        - $ref: './common.yaml#/components/parameters/Cursor'
+        - $ref: './common.yaml#/components/parameters/Limit'
+        - $ref: './common.yaml#/components/parameters/Search'
+        - name: status
+          in: query
+          description: '`outstanding` = not cancelled and something remaining (includes overdue).'
+          schema:
+            type: string
+            enum: [outstanding, overdue, paid, cancelled]
+        - name: customerId
+          in: query
+          schema:
+            type: string
+        - name: salesOrderId
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: One page of invoices, without their payments.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, page]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Invoice'
+                  page:
+                    $ref: './common.yaml#/components/schemas/PageInfo'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '422':
+          $ref: './common.yaml#/components/responses/ValidationFailed'
+    post:
+      tags: [Invoices]
+      operationId: createInvoice
+      summary: Raise an invoice against a sales order
+      x-kimkim-permission: invoice:create
+      parameters:
+        - $ref: './common.yaml#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvoiceInput'
+      responses:
+        '201':
+          description: Created.
+          headers:
+            ETag:
+              $ref: './common.yaml#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '409':
+          description: Would exceed the order's grand total (`INVOICE_EXCEEDS_ORDER`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Problem'
+        '422':
+          $ref: './common.yaml#/components/responses/ValidationFailed'
+  /invoices/{invoiceId}:
+    get:
+      tags: [Invoices]
+      operationId: getInvoice
+      summary: Get an invoice with its payments
+      x-kimkim-permission: invoice:read
+      parameters:
+        - $ref: '#/components/parameters/InvoiceId'
+      responses:
+        '200':
+          description: The invoice.
+          headers:
+            ETag:
+              $ref: './common.yaml#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+  /invoices/{invoiceId}:cancel:
+    post:
+      tags: [Invoices]
+      operationId: cancelInvoice
+      summary: Cancel an invoice with no net payments
+      x-kimkim-permission: invoice:create
+      parameters:
+        - $ref: '#/components/parameters/InvoiceId'
+        - $ref: './common.yaml#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonInput'
+      responses:
+        '200':
+          description: Cancelled.
+          headers:
+            ETag:
+              $ref: './common.yaml#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+        '409':
+          description: Already cancelled (`INVOICE_ALREADY_CANCELLED`) or has net payments (`INVOICE_HAS_PAYMENTS`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Problem'
+        '412':
+          $ref: './common.yaml#/components/responses/PreconditionFailed'
+        '422':
+          $ref: './common.yaml#/components/responses/ValidationFailed'
+  /invoices/{invoiceId}/payments:
+    post:
+      tags: [Invoices]
+      operationId: recordPayment
+      summary: Record a confirmed payment against an invoice
+      x-kimkim-permission: payment:record
+      parameters:
+        - $ref: '#/components/parameters/InvoiceId'
+        - $ref: './common.yaml#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentInput'
+      responses:
+        '201':
+          description: Recorded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentResult'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+        '409':
+          description: The invoice is cancelled (`INVOICE_CANCELLED`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Problem'
+        '422':
+          $ref: './common.yaml#/components/responses/ValidationFailed'
+  /payments/{paymentId}:reverse:
+    post:
+      tags: [Invoices]
+      operationId: reversePayment
+      summary: Reverse a payment with a negative entry (the original is kept)
+      x-kimkim-permission: payment:record
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: './common.yaml#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonInput'
+      responses:
+        '201':
+          description: Reversal recorded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentResult'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+        '409':
+          description: Already reversed (`PAYMENT_ALREADY_REVERSED`) or is itself a reversal (`PAYMENT_IS_REVERSAL`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: './common.yaml#/components/schemas/Problem'
+        '422':
+          $ref: './common.yaml#/components/responses/ValidationFailed'
+components:
+  securitySchemes:
+    bearerAuth:
+      $ref: './common.yaml#/components/securitySchemes/bearerAuth'
+  parameters:
+    InvoiceId:
+      name: invoiceId
+      in: path
+      required: true
+      schema:
+        type: string
+  schemas:
+    InvoiceInput:
+      type: object
+      required: [salesOrderId, description, amount, dueDate]
+      properties:
+        salesOrderId:
+          type: string
+        description:
+          type: string
+          minLength: 3
+          maxLength: 500
+        amount:
+          $ref: './common.yaml#/components/schemas/Money'
+        issueDate:
+          type: string
+          format: date
+          description: Defaults to today (workspace time zone); not in the future.
+        dueDate:
+          type: string
+          format: date
+          description: On or after issueDate.
+    ReasonInput:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 1000
+    PaymentInput:
+      type: object
+      required: [amount, receivedOn, method]
+      properties:
+        amount:
+          $ref: './common.yaml#/components/schemas/Money'
+        receivedOn:
+          type: string
+          format: date
+        method:
+          type: string
+          enum: [bank_transfer, cash]
+        reference:
+          type: [string, 'null']
+          maxLength: 100
+        note:
+          type: [string, 'null']
+          maxLength: 1000
+    Payment:
+      type: object
+      required: [id, number, invoiceId, amount, receivedOn, method, reversalOf, reversedBy, recordedAt, recordedBy]
+      properties:
+        id:
+          type: string
+        number:
+          type: string
+        invoiceId:
+          type: string
+        amount:
+          $ref: './common.yaml#/components/schemas/Money'
+        receivedOn:
+          type: string
+          format: date
+        method:
+          type: string
+          enum: [bank_transfer, cash]
+        reference:
+          type: [string, 'null']
+        note:
+          type: [string, 'null']
+        reversalOf:
+          type: [string, 'null']
+        reversedBy:
+          type: [string, 'null']
+        recordedAt:
+          type: string
+          format: date-time
+        recordedBy:
+          $ref: './common.yaml#/components/schemas/EmployeeRef'
+    Invoice:
+      type: object
+      required: [id, number, salesOrder, customer, description, amount, issueDate, dueDate, status, paid, remaining, cancellation, allowedActions, audit, version]
+      properties:
+        id:
+          type: string
+        number:
+          type: string
+        salesOrder:
+          type: object
+          required: [id, number]
+          properties:
+            id:
+              type: string
+            number:
+              type: string
+        customer:
+          type: object
+          required: [id, name]
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+        description:
+          type: string
+        amount:
+          $ref: './common.yaml#/components/schemas/Money'
+        issueDate:
+          type: string
+          format: date
+        dueDate:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [open, due_soon, partial, overdue, paid, cancelled]
+        paid:
+          $ref: './common.yaml#/components/schemas/Money'
+        remaining:
+          $ref: './common.yaml#/components/schemas/Money'
+        cancellation:
+          type: [object, 'null']
+          properties:
+            at:
+              type: string
+              format: date-time
+            by:
+              $ref: './common.yaml#/components/schemas/EmployeeRef'
+            reason:
+              type: string
+        payments:
+          type: array
+          description: Present on single-invoice responses, oldest first.
+          items:
+            $ref: '#/components/schemas/Payment'
+        allowedActions:
+          type: array
+          items:
+            type: string
+            enum: [record_payment, cancel]
+        audit:
+          $ref: './common.yaml#/components/schemas/AuditStamp'
+        version:
+          type: integer
+    PaymentResult:
+      type: object
+      required: [payment, invoice]
+      properties:
+        payment:
+          $ref: '#/components/schemas/Payment'
+        invoice:
+          $ref: '#/components/schemas/Invoice'

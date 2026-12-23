@@ -5,6 +5,12 @@
 - Operator script `workspace:create` to create a customer's first workspace (self-service creation stays off).
 - Steps: `docs/architecture/deploy-app-vercel.md`.
 
+## 2026-12-24 — Backend: invoices and payments
+- Invoices raised against a sales order (total at most the order value), computed status (open, due soon, partial, overdue, paid, cancelled), list filters for outstanding / overdue / paid / cancelled.
+- Payments recorded by finance after confirmation (bank transfer or cash), never more than the remaining balance, never dated in the future. SotaSync does not move money.
+- Corrections by reversal only: a negative entry pointing at the original, once per payment; the original stays. Invoices can be cancelled only with no net payments.
+- New draft contract `invoices.yaml`. 60 API tests pass.
+
 ## 2026-12-24 — Backend: quotation to sales order
 - Customers API (list, search, create, update; tax code unique per workspace until D-W1-2).
 - Quotations: draft with server-calculated totals, edit by the owner, submit, approve / request changes (no self-approval by default), mark sent, customer response with an https evidence link, second-person verification of acceptance, expiry, contract record, history of every step.
