@@ -32,6 +32,13 @@ VITE_DATA_MODE=api API_PROXY_TARGET=http://127.0.0.1:3000 npm run dev
 | `ALLOW_WORKSPACE_CREATION` | `true` allows self-service workspaces (local, CI, Staging tests). Off by default. |
 | `PORT`, `HOST`, `DB_POOL_MAX` | Server and pool settings. |
 
+## Operator: first workspace
+Self-service workspace creation is off outside local/CI. After the owner registers:
+```bash
+DIRECT_URL=<owner connection> npm run workspace:create -w @sotasync/api -- --name "Công ty ABC" --owner owner@abc.vn
+```
+Deployment to its own Vercel link: `docs/architecture/deploy-app-vercel.md`.
+
 ## Test
 ```bash
 TEST_ADMIN_URL=postgresql://postgres@localhost:5432/postgres npm test -w @sotasync/api

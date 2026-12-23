@@ -13,7 +13,8 @@
     "typecheck": "prisma generate && tsc -p tsconfig.json --noEmit",
     "start": "node --env-file-if-exists=.env dist/main.js",
     "db:migrate": "node --env-file-if-exists=.env scripts/migrate.mjs",
-    "test": "npm run build && node --env-file-if-exists=.env --test --test-concurrency=1 test/*.test.mjs"
+    "test": "npm run build && node --env-file-if-exists=.env --test --test-concurrency=1 test/*.test.mjs",
+    "workspace:create": "node --env-file-if-exists=.env scripts/create-workspace.mjs"
   },
   "dependencies": {
     "@nestjs/common": "11.1.6",

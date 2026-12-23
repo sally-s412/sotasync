@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-24 — Deploy configuration for the real app
+- `deploy/app`: a separate Vercel project config that serves the web app in api mode and the API as one Node function on the same domain. The Demo project is unchanged. Not deployed yet.
+- Operator script `workspace:create` to create a customer's first workspace (self-service creation stays off).
+- Steps: `docs/architecture/deploy-app-vercel.md`.
+
 ## 2026-12-24 — Backend: invoices and payments
 - Invoices raised against a sales order (total at most the order value), computed status (open, due soon, partial, overdue, paid, cancelled), list filters for outstanding / overdue / paid / cancelled.
 - Payments recorded by finance after confirmation (bank transfer or cash), never more than the remaining balance, never dated in the future. SotaSync does not move money.

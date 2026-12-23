@@ -1,0 +1,50 @@
+# Deploying the real app (web + API) to its own Vercel link
+
+Status: configuration ready and checked locally; **not deployed**. The Demo project (`sotasync.vercel.app`) is not
+touched: it keeps the root `vercel.json` and mock mode.
+
+## Shape
+One new Vercel project, Root Directory `deploy/app`:
+- The web app built with `VITE_DATA_MODE=api` is served as static files.
+- `deploy/app/api/[...path].mjs` is a Node function that runs the NestJS app from `apps/api` for every `/api/*`
+  request. Web and API share one domain, so the browser calls `/api/v1` with no CORS and no third-party cookies.
+- PostgreSQL on Neon (free tier approved, PO register Q2).
+
+## One-time setup (PO / operator)
+1. **Neon:** create a project (region close to Vietnam, e.g. Singapore). Keep the owner connection string for
+   migrations (`DIRECT_URL`, the *direct* host) and never put it in Vercel.
+2. **Migrations and app role** (from any machine with Node 22 and the repo):
+   ```bash
+   DIRECT_URL='<neon owner, direct>' APP_DB_USER=sotasync_app APP_DB_PASSWORD='<new strong password>' npm run db:migrate -w @sotasync/api
+   ```
+   This creates the least-privileged `sotasync_app` role (no BYPASSRLS, no DELETE on business data).
+3. **Vercel project:** Add New → Project → this repository → Root Directory `deploy/app` (leave "Include files outside
+   the Root Directory" on). Framework preset: Other. The build/install commands come from `deploy/app/vercel.json`.
+4. **Environment variables** (Vercel → Settings → Environment Variables), entered by the PO:
+   | Name | Value |
+   |---|---|
+   | `DATABASE_URL` | Neon **pooled** connection string for `sotasync_app` (host contains `-pooler`), `?sslmode=require` |
+   | `DB_POOL_MAX` | `1` |
+   | `ALLOW_WORKSPACE_CREATION` | leave unset (invitation-only); set `true` only on a test deployment |
+5. **Deploy**, then check `https://<new-link>/api/v1/readyz` returns `{"status":"ok"}`.
+6. **First organisation:** the customer's owner registers on the new link, then the operator runs
+   ```bash
+   DIRECT_URL='<neon owner, direct>' npm run workspace:create -w @sotasync/api -- --name "Công ty ABC" --owner owner@abc.vn
+   ```
+   The owner then invites members from the app (Workspace → Members).
+
+## Every release
+- Run `npm run db:migrate -w @sotasync/api` with `DIRECT_URL` **before** promoting a build that contains a new
+  migration. Migrations are additive and checksum-guarded; the function never migrates on boot.
+- A customer-facing Production release needs explicit PO approval (environments.md).
+
+## What works in api mode today
+Login / register, workspace selection, members, modules, CRM leads (create, edit, qualify, disqualify, convert).
+The backend also serves customers, quotations, sales orders, invoices and payments, but the web app's api-mode screens
+for those are not built yet (backlog B-18), so the new link does not show them.
+
+## Not verified yet
+- The function has been run locally behind a plain Node server (health, readiness, 401, 404 checks), not on Vercel.
+  The first deploy should be a Preview: check `/api/v1/readyz`, register, and run `qa/e2e-lead-slice.mjs` with
+  `BASE=<preview url>` and a read-only `DATABASE_URL`.
+- Cold start time and connection behaviour on Neon's pooler (ADR-002 condition, spike S1).
