@@ -45,10 +45,10 @@ export function CustomersApiPage() {
       <Header crumbs={['CRM']} title="Khách hàng" sub="Khách hàng của doanh nghiệp, tạo trực tiếp hoặc chuyển đổi từ lead."
         actions={canWrite && <Btn kind="primary" icon="users" onClick={() => setAdd(true)}>Thêm khách hàng</Btn>} />
       {list.error ? <ErrorState error={list.error} retry={list.refetch} /> : (
-        <DataTable rows={list.data?.items ?? []} loading={list.loading} initialSort={{ key: 'created', dir: 'desc' }}
+        <DataTable rows={list.data?.items ?? []} loading={list.loading} rowTo={(c) => `/app/crm/customers/${c.id}`} initialSort={{ key: 'created', dir: 'desc' }}
           search={(c) => `${c.name} ${c.taxCode ?? ''} ${c.primaryContact?.fullName ?? ''} ${c.city ?? ''}`}
           cols={[
-            { key: 'name', label: 'Khách hàng', sort: (c) => c.name, render: (c) => <><b>{c.name}</b><small>{c.industry}{c.city ? ` · ${c.city}` : ''}</small></> },
+            { key: 'name', label: 'Khách hàng', sort: (c) => c.name, render: (c) => <><Link className="id" to={`/app/crm/customers/${c.id}`}>{c.name}</Link><small>{c.industry}{c.city ? ` · ${c.city}` : ''}</small></> },
             { key: 'tax', label: 'Mã số thuế', render: (c) => c.taxCode ?? '—', hideSm: true },
             { key: 'contact', label: 'Liên hệ', render: (c) => c.primaryContact ? <>{c.primaryContact.fullName}<small>{c.primaryContact.email ?? c.primaryContact.phone ?? ''}</small></> : '—' },
             { key: 'owner', label: 'Phụ trách', sort: (c) => c.owner.displayName, render: (c) => c.owner.displayName },

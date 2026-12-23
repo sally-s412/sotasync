@@ -66,6 +66,13 @@ function readLines(v: V, currency: string): LineIn[] | undefined {
     return { productId, description: description ?? '', unit, quantity: q as number, unitPrice: { amount: (up?.amount as number) ?? 0, currency }, discountPercent: d as number };
   });
 }
+/** Lines that reference the catalogue must point at an active product of this workspace (RLS scopes the lookup). */
+async function assertProducts(tx: Tx, v: V, lines: { productId?: string | null }[]) {
+  const ids = [...new Set(lines.map((l) => l.productId).filter((x): x is string => !!x))];
+  if (!ids.length) return;
+  const ok = new Set((await tx.product.findMany({ where: { id: { in: ids }, active: true }, select: { id: true } })).map((p) => p.id));
+  lines.forEach((l, i) => { if (l.productId && !ok.has(l.productId)) v.fail(`lines[${i}].productId`, 'unknown_product', 'Sản phẩm không tồn tại hoặc đã ngừng bán.'); });
+}
 function readValidUntil(v: V, required: boolean, today: string) {
   const s = v.str('validUntil', { required, max: 10 });
   if (typeof s !== 'string') return undefined;
@@ -213,6 +220,7 @@ export class QuotationsController {
       (run) => withTenant(c.tenantId, run), async (tx) => {
         if (!(await tx.customer.findUnique({ where: { id: input.customerId } }))) v.fail('customerId', 'unknown_customer', 'Khách hàng không tồn tại.');
         if (!(await tx.membership.findFirst({ where: { tenantId: c.tenantId, id: input.ownerId, active: true } }))) v.fail('ownerId', 'unknown_owner', 'Người phụ trách không thuộc không gian làm việc này.');
+        await assertProducts(tx, v, input.lines);
         v.done();
         const { lines, totals } = computeTotals(input.lines, currency);
         const id = newId('quo');
@@ -248,6 +256,7 @@ export class QuotationsController {
       if (patch.validUntil) data.validUntil = new Date(`${patch.validUntil}T00:00:00Z`);
       if (v.has('lines')) {
         const lines = readLines(v, q.currency); v.done();
+        await assertProducts(tx, v, lines!); v.done();
         const t = computeTotals(lines!, q.currency); data.lines = t.lines; data.totals = t.totals; data.grandTotal = BigInt(t.totals.grandTotal.amount);
       }
       if (patch.ownerId && !(await tx.membership.findFirst({ where: { tenantId: c.tenantId, id: patch.ownerId as string, active: true } }))) v.fail('ownerId', 'unknown_owner', 'Người phụ trách không thuộc không gian làm việc này.');

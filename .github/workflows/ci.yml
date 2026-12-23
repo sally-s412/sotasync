@@ -68,7 +68,7 @@ jobs:
       - run: npm ci
       - name: API integration tests (RLS, RBAC, audit, idempotency, If-Match)
         run: npm test -w @sotasync/api
-      - name: E2E lead and sales slices (web in api mode against apps/api and PostgreSQL)
+      - name: E2E lead, sales and CRM slices (web in api mode against apps/api and PostgreSQL)
         env:
           DIRECT_URL: postgresql://postgres:ci-only-password@localhost:5432/e2e
           DATABASE_URL: postgresql://sotasync_app:ci-only-app-password@localhost:5432/e2e
@@ -81,3 +81,4 @@ jobs:
           npm i --no-save playwright@1 && npx playwright install --with-deps chromium
           BASE=http://localhost:4175 DATABASE_URL="$DIRECT_URL" node qa/e2e-lead-slice.mjs
           BASE=http://localhost:4175 DATABASE_URL="$DIRECT_URL" node qa/e2e-sales-slice.mjs
+          BASE=http://localhost:4175 DATABASE_URL="$DIRECT_URL" node qa/e2e-crm-slice.mjs

@@ -54,6 +54,15 @@ export interface Invoice {
 }
 export interface PaymentInput { amount: Money; receivedOn: string; method: 'bank_transfer' | 'cash'; reference?: string | null; note?: string | null }
 
+/* ------------------------------------------------ Catalogue, pipeline, activities */
+export type ProductType = 'service' | 'license' | 'hardware' | 'other';
+export interface Product { id: string; sku: string; name: string; type: ProductType; unit: string; unitPrice: Money; description: string | null; active: boolean; audit: Audit; version: number }
+export interface ProductInput { sku: string; name: string; type: ProductType; unit: string; unitPrice: Money; description: string | null }
+export type OpportunityStage = 'new' | 'discovery' | 'proposal' | 'negotiation' | 'won' | 'lost';
+export interface Opportunity { id: string; customerId: string; updatedAt: string; version: number; title: string; amount: number; expectedClose: string | null; stage: OpportunityStage; owner: Ref }
+export type ActivityKind = 'call' | 'meeting' | 'email' | 'task';
+export interface Activity { id: string; customerId: string; updatedAt: string; version: number; subject: string; kind: ActivityKind; dueAt: string; opportunityId: string | null; status: 'planned' | 'done' | 'cancelled'; result: string | null; owner: Ref }
+
 const enc = encodeURIComponent;
 type Q = Record<string, string | number | undefined>;
 
@@ -61,6 +70,19 @@ export const salesApi = {
   customers: (q: Q = {}) => request<Page<Customer>>('/customers', { query: { limit: 100, ...q } }),
   customer: (id: string) => request<Customer>(`/customers/${enc(id)}`),
   createCustomer: (body: CustomerInput, key: string) => request<Customer>('/customers', { method: 'POST', body, idempotencyKey: key }),
+
+  products: (q: Q = {}) => request<Page<Product>>('/products', { query: { limit: 100, ...q } }),
+  createProduct: (body: ProductInput, key: string) => request<Product>('/products', { method: 'POST', body, idempotencyKey: key }),
+  updateProduct: (id: string, body: Partial<ProductInput> & { active?: boolean }, version: number) => request<Product>(`/products/${enc(id)}`, { method: 'PATCH', body, ifMatchVersion: version }),
+
+  opportunities: (q: Q = {}) => request<Page<Opportunity>>('/opportunities', { query: { limit: 100, ...q } }),
+  opportunity: (id: string) => request<Opportunity>(`/opportunities/${enc(id)}`),
+  createOpportunity: (body: { customerId: string; title: string; amount: number; expectedClose: string | null }, key: string) => request<Opportunity>('/opportunities', { method: 'POST', body, idempotencyKey: key }),
+  updateOpportunity: (id: string, body: Partial<{ title: string; amount: number; expectedClose: string | null; stage: OpportunityStage }>, version: number) => request<Opportunity>(`/opportunities/${enc(id)}`, { method: 'PATCH', body, ifMatchVersion: version }),
+
+  activities: (q: Q = {}) => request<Page<Activity>>('/activities', { query: { limit: 100, ...q } }),
+  createActivity: (body: { customerId: string; subject: string; kind: ActivityKind; dueAt: string; opportunityId: string | null }, key: string) => request<Activity>('/activities', { method: 'POST', body, idempotencyKey: key }),
+  updateActivity: (id: string, body: Partial<{ subject: string; status: 'done' | 'cancelled'; result: string | null }>, version: number) => request<Activity>(`/activities/${enc(id)}`, { method: 'PATCH', body, ifMatchVersion: version }),
 
   quotations: (q: Q = {}) => request<Page<QuotationSummary>>('/quotations', { query: { limit: 100, ...q } }),
   quotation: (id: string) => request<Quotation>(`/quotations/${enc(id)}`),

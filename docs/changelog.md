@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-25 — Real app: product catalogue, opportunities, activities
+- Backend: products (SKU unique per workspace, VND price excl. tax, deactivate instead of delete), opportunities (`crm-workspace.yaml`; won/lost closes the record, 409 `OPPORTUNITY_CLOSED`), activities (planned → done with a result, or cancelled; 409 `ACTIVITY_CLOSED`; the linked opportunity must belong to the same customer). RLS, no DELETE for the app role, audit events for every change.
+- RBAC: everyone reads; sellers write opportunities and activities; only owners/admins change the price list (`product:write`).
+- Quotation lines can reference a catalogue product; unknown or inactive products are refused (422 `unknown_product`).
+- Web (api builds only): Products, Opportunities (KPIs, stage flow, won/lost), Activities (to-do / all, overdue banner), Customer 360 page, product picker in the quotation editor.
+- New draft contract `products.yaml`. 66 API tests; new browser E2E `qa/e2e-crm-slice.mjs` (9 checks) added to CI.
+
 ## 2026-12-24 — Real app: ERP screens (api mode)
 - New screens on the real backend: Customers (CRM), Quotations (list, editor, detail with the whole workflow), Sales orders, Receivables (invoices, payments, reversal, cancellation).
 - Buttons follow what the server says the signed-in person may do now, so approvers, sellers and finance see different actions; every change uses version checks and shows the conflict banner when someone else changed the record.

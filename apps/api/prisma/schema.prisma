@@ -241,3 +241,57 @@ model Payment {
   recordedAt   DateTime @default(now())
   recordedById String
 }
+
+model Product {
+  id          String   @id
+  tenantId    String
+  sku         String
+  name        String
+  type        String
+  unit        String
+  currency    String
+  unitPrice   BigInt
+  description String?
+  active      Boolean  @default(true)
+  version     Int      @default(1)
+  createdAt   DateTime @default(now())
+  createdById String
+  updatedAt   DateTime @default(now())
+  updatedById String
+}
+
+model Opportunity {
+  id            String    @id
+  tenantId      String
+  customerId    String
+  title         String
+  amount        BigInt
+  expectedClose DateTime? @db.Date
+  stage         String
+  ownerId       String
+  closedAt      DateTime?
+  version       Int       @default(1)
+  createdAt     DateTime  @default(now())
+  createdById   String
+  updatedAt     DateTime  @default(now())
+  updatedById   String
+}
+
+model Activity {
+  id            String    @id
+  tenantId      String
+  customerId    String
+  opportunityId String?
+  subject       String
+  kind          String
+  dueAt         DateTime
+  status        String    @default("planned")
+  result        String?
+  ownerId       String
+  closedAt      DateTime?
+  version       Int       @default(1)
+  createdAt     DateTime  @default(now())
+  createdById   String
+  updatedAt     DateTime  @default(now())
+  updatedById   String
+}

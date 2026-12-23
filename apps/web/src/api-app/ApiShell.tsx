@@ -114,8 +114,8 @@ export function ApiShell() {
       <aside className="side" aria-label={t('Điều hướng phân hệ')}>
         <span className="side-logo"><Logo variant="compact" tone={theme === 'dark' ? 'dark' : 'light'} /></span>
         {item('/app', 'nav-home', 'Tổng quan', true)}
-        {mods.includes('crm') && <><p className="side-label">CRM</p>{item('/app/crm/leads', 'users', 'Lead')}{SALES_SCREENS && item('/app/crm/customers', 'building', 'Khách hàng')}</>}
-        {SALES_SCREENS && mods.includes('sales') && <><p className="side-label">{t('Bán hàng')}</p>{item('/app/sales/quotations', 'file', 'Báo giá')}{item('/app/sales/orders', 'nav-erp', 'Đơn bán')}{item('/app/sales/invoices', 'chart', 'Công nợ phải thu')}</>}
+        {mods.includes('crm') && <><p className="side-label">CRM</p>{item('/app/crm/leads', 'users', 'Lead')}{SALES_SCREENS && <>{item('/app/crm/customers', 'building', 'Khách hàng')}{item('/app/crm/opportunities', 'chart', 'Cơ hội')}{item('/app/crm/activities', 'clock', 'Hoạt động')}</>}</>}
+        {SALES_SCREENS && mods.includes('sales') && <><p className="side-label">{t('Bán hàng')}</p>{item('/app/sales/products', 'layers', 'Sản phẩm')}{item('/app/sales/quotations', 'file', 'Báo giá')}{item('/app/sales/orders', 'nav-erp', 'Đơn bán')}{item('/app/sales/invoices', 'chart', 'Công nợ phải thu')}</>}
         {admin && <><p className="side-label">{t('Quản trị')}</p>{item('/app/admin/modules', 'nav-admin', 'Phân hệ')}</>}
         <div className="side-spacer" />
       </aside>
