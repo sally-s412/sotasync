@@ -4,5 +4,5 @@
   "buildCommand": "npm run build",
   "outputDirectory": "apps/web/dist",
   "cleanUrls": true,
-  "rewrites": [{ "source": "/((?!assets/|favicon\\.svg|brand/).*)", "destination": "/index.html" }]
+  "rewrites": [{ "source": "/((?!assets/|favicon\\.svg|brand/).*)", "destination": "/" }]
 }
