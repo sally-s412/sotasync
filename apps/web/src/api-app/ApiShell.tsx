@@ -17,6 +17,7 @@ import type { ModuleKey } from '../services/data/ports';
 import { PrefsToggles, ROLE_LABEL } from './AuthPages';
 import { NotEnabledState } from './states';
 import { MODULE_INFO, SALES_SCREENS } from './modules';
+import { DashboardPanel } from './CareApi';
 import { Header } from '../features/shared';
 
 export function useSession() {
@@ -116,6 +117,7 @@ export function ApiShell() {
         {item('/app', 'nav-home', 'Tổng quan', true)}
         {mods.includes('crm') && <><p className="side-label">CRM</p>{item('/app/crm/leads', 'users', 'Lead')}{SALES_SCREENS && <>{item('/app/crm/customers', 'building', 'Khách hàng')}{item('/app/crm/opportunities', 'chart', 'Cơ hội')}{item('/app/crm/activities', 'clock', 'Hoạt động')}</>}</>}
         {SALES_SCREENS && mods.includes('sales') && <><p className="side-label">{t('Bán hàng')}</p>{item('/app/sales/products', 'layers', 'Sản phẩm')}{item('/app/sales/quotations', 'file', 'Báo giá')}{item('/app/sales/orders', 'nav-erp', 'Đơn bán')}{item('/app/sales/invoices', 'chart', 'Công nợ phải thu')}</>}
+        {SALES_SCREENS && mods.includes('care') && <><p className="side-label">{t('Chăm sóc khách hàng')}</p>{item('/app/care/tickets', 'mail', 'Yêu cầu hỗ trợ')}</>}
         {admin && <><p className="side-label">{t('Quản trị')}</p>{item('/app/admin/modules', 'nav-admin', 'Phân hệ')}</>}
         <div className="side-spacer" />
       </aside>
@@ -145,11 +147,12 @@ export function WorkspaceHome() {
   return (
     <>
       <Header crumbs={['Tổng quan']} title={s.workspaceName ?? ''} sub={<>{t('Vai trò của bạn')}: {t(ROLE_LABEL[s.role ?? ''] ?? s.role ?? '')}</>} />
+      {SALES_SCREENS && <DashboardPanel />}
       <div className="home-mods">
         {(Object.keys(MODULE_INFO) as ModuleKey[]).map((k) => {
           const on = mods.includes(k);
           const body = <><b>{t(MODULE_INFO[k].label)}</b><p className="note">{t(MODULE_INFO[k].desc)}</p><span className={`pill ${on ? 'success' : 'neutral'}`}><i />{t(on ? 'Đang bật' : 'Đang tắt')}</span></>;
-          return on && (k === 'crm' || (k === 'sales' && SALES_SCREENS)) ? <Link key={k} className="card home-mod" to={MODULE_INFO[k].home}>{body}</Link> : <div key={k} className="card home-mod">{body}</div>;
+          return on && (k === 'crm' || SALES_SCREENS) ? <Link key={k} className="card home-mod" to={MODULE_INFO[k].home}>{body}</Link> : <div key={k} className="card home-mod">{body}</div>;
         })}
       </div>
     </>

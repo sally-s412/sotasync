@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-25 — Real app: dashboard and customer care
+- Dashboard on the workspace home: open pipeline, receivables (outstanding, overdue, collected per month for 6 months), quotations awaiting approval, overdue activities, tickets past SLA. Computed from the database on each request; each section appears only when the module is on and the member may read that data.
+- Customer care: tickets (TK- numbers) with first-response and resolution clocks, public replies and internal notes, waiting-for-customer pause, resolve with a note, reopen within the workspace window, close (final), take/release, priority change. Insert-only event log, RLS, audit.
+- SLA policy per workspace, editable by owners/admins with version checks. Defaults are the proposal values (`sla-policy-proposal.md`), labelled as proposals until the PO approves. Clocks use elapsed time; business-hours calendars come later.
+- RBAC: everyone reads tickets and the dashboard; support, owners and admins work tickets.
+- Draft contracts `care.yaml`, `dashboard.yaml`. 72 API tests; new browser E2E `qa/e2e-care-slice.mjs` (8 checks) in CI.
+
 ## 2026-12-25 — Real app: product catalogue, opportunities, activities
 - Backend: products (SKU unique per workspace, VND price excl. tax, deactivate instead of delete), opportunities (`crm-workspace.yaml`; won/lost closes the record, 409 `OPPORTUNITY_CLOSED`), activities (planned → done with a result, or cancelled; 409 `ACTIVITY_CLOSED`; the linked opportunity must belong to the same customer). RLS, no DELETE for the app role, audit events for every change.
 - RBAC: everyone reads; sellers write opportunities and activities; only owners/admins change the price list (`product:write`).

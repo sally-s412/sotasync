@@ -1,0 +1,174 @@
+openapi: 3.1.0
+info:
+  title: SotaSync Care — tickets and SLA
+  version: 0.1.0-draft
+  description: |
+    DRAFT — implemented by `apps/api`. Module `care`. Every member reads (`ticket:read`); support, owners and admins
+    work tickets (`ticket:write`); owners/admins change the SLA policy (`workspace:settings`).
+    SLA: the first public reply stops the first-response clock; `waiting_customer` pauses the resolution clock and the
+    due time moves by the paused time; reopen (within `reopenWindowDays`) restarts the resolution clock; a priority
+    change recalculates due times from the original start. Clocks use elapsed time (no business-hours calendar yet).
+    The event log is insert-only. `closed` is final (409 `TICKET_CLOSED`). Replies are recorded, not emailed.
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+paths:
+  /tickets:
+    get:
+      operationId: listTickets
+      x-kimkim-permission: ticket:read
+      parameters:
+        - $ref: './common.yaml#/components/parameters/Cursor'
+        - $ref: './common.yaml#/components/parameters/Limit'
+        - $ref: './common.yaml#/components/parameters/Search'
+        - { name: view, in: query, schema: { type: string, enum: [active, breached, mine, open, in_progress, waiting_customer, resolved, closed] } }
+        - { name: priority, in: query, schema: { $ref: '#/components/schemas/Priority' } }
+        - { name: customerId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: One page of tickets.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, page]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Ticket' } }
+                  page: { $ref: './common.yaml#/components/schemas/PageInfo' }
+    post:
+      operationId: createTicket
+      x-kimkim-permission: ticket:write
+      parameters: [{ $ref: './common.yaml#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [customerId, subject, description, channel]
+              properties:
+                customerId: { type: string }
+                subject: { type: string, minLength: 3, maxLength: 200 }
+                description: { type: string, minLength: 3, maxLength: 5000 }
+                channel: { type: string, enum: [email, phone, chat, portal, other] }
+                priority: { $ref: '#/components/schemas/Priority' }
+                assigneeId: { type: [string, 'null'] }
+      responses:
+        '201': { description: Created., content: { application/json: { schema: { $ref: '#/components/schemas/Ticket' } } } }
+        '422': { $ref: './common.yaml#/components/responses/ValidationFailed' }
+  /tickets/{ticketId}:
+    get:
+      operationId: getTicket
+      x-kimkim-permission: ticket:read
+      parameters: [{ name: ticketId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200':
+          description: Ticket with its event log.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Ticket'
+                  - type: object
+                    required: [events]
+                    properties: { events: { type: array, items: { $ref: '#/components/schemas/TicketEvent' } } }
+  /tickets/{ticketId}:{verb}:
+    post:
+      operationId: ticketAction
+      x-kimkim-permission: ticket:write
+      description: |
+        `reply` {body} public reply; `note` {body} internal; `transition` {status, resolution when resolved};
+        `assign` {assigneeId|null}; `reprioritize` {priority}. 409 codes: TICKET_CLOSED, TICKET_NOT_ACTIVE,
+        TICKET_TRANSITION_INVALID, TICKET_REOPEN_WINDOW_PASSED.
+      parameters:
+        - { name: ticketId, in: path, required: true, schema: { type: string } }
+        - { name: verb, in: path, required: true, schema: { type: string, enum: [reply, note, transition, assign, reprioritize] } }
+        - $ref: './common.yaml#/components/parameters/IfMatch'
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: Updated., content: { application/json: { schema: { $ref: '#/components/schemas/Ticket' } } } }
+        '409': { $ref: './common.yaml#/components/responses/Conflict' }
+        '412': { $ref: './common.yaml#/components/responses/PreconditionFailed' }
+  /care/sla-policy:
+    get:
+      operationId: getSlaPolicy
+      x-kimkim-permission: ticket:read
+      responses:
+        '200': { description: Policy (defaults when never saved)., content: { application/json: { schema: { $ref: '#/components/schemas/SlaPolicy' } } } }
+    patch:
+      operationId: updateSlaPolicy
+      x-kimkim-permission: workspace:settings
+      parameters: [{ $ref: './common.yaml#/components/parameters/IfMatch' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [targets]
+              properties:
+                targets: { $ref: '#/components/schemas/SlaTargets' }
+                reopenWindowDays: { type: integer, minimum: 0, maximum: 90 }
+      responses:
+        '200': { description: Saved., content: { application/json: { schema: { $ref: '#/components/schemas/SlaPolicy' } } } }
+        '412': { $ref: './common.yaml#/components/responses/PreconditionFailed' }
+components:
+  securitySchemes:
+    bearerAuth: { $ref: './common.yaml#/components/securitySchemes/bearerAuth' }
+  schemas:
+    Priority: { type: string, enum: [P1, P2, P3, P4] }
+    TicketStatus: { type: string, enum: [open, in_progress, waiting_customer, resolved, closed] }
+    Target:
+      type: object
+      required: [firstResponseMin, resolutionMin]
+      properties: { firstResponseMin: { type: integer, minimum: 5 }, resolutionMin: { type: integer, minimum: 15 } }
+    SlaTargets:
+      type: object
+      required: [P1, P2, P3, P4]
+      properties: { P1: { $ref: '#/components/schemas/Target' }, P2: { $ref: '#/components/schemas/Target' }, P3: { $ref: '#/components/schemas/Target' }, P4: { $ref: '#/components/schemas/Target' } }
+    SlaPolicy:
+      type: object
+      required: [targets, reopenWindowDays, version, isDefault]
+      properties: { targets: { $ref: '#/components/schemas/SlaTargets' }, reopenWindowDays: { type: integer }, version: { type: integer }, isDefault: { type: boolean } }
+    Ticket:
+      type: object
+      required: [id, number, customer, subject, description, channel, priority, status, assignee, resolution, resolvedAt, reopenCount, sla, allowedActions, audit, version]
+      properties:
+        id: { type: string }
+        number: { type: string, examples: [TK-2026-0001] }
+        customer: { type: object, required: [id, name], properties: { id: { type: string }, name: { type: string } } }
+        subject: { type: string }
+        description: { type: string }
+        channel: { type: string }
+        priority: { $ref: '#/components/schemas/Priority' }
+        status: { $ref: '#/components/schemas/TicketStatus' }
+        assignee: { oneOf: [{ $ref: './common.yaml#/components/schemas/EmployeeRef' }, { type: 'null' }] }
+        resolution: { type: [string, 'null'] }
+        resolvedAt: { type: [string, 'null'], format: date-time }
+        reopenCount: { type: integer }
+        sla:
+          type: object
+          required: [firstResponseDue, firstRespondedAt, firstResponseBreached, resolutionDue, resolutionBreached, paused, minutesLeft]
+          properties:
+            firstResponseDue: { type: string, format: date-time }
+            firstRespondedAt: { type: [string, 'null'], format: date-time }
+            firstResponseBreached: { type: boolean }
+            resolutionDue: { type: string, format: date-time }
+            resolutionBreached: { type: boolean }
+            paused: { type: boolean }
+            minutesLeft: { type: [integer, 'null'] }
+        allowedActions: { type: array, items: { $ref: '#/components/schemas/TicketStatus' } }
+        audit: { $ref: './common.yaml#/components/schemas/AuditStamp' }
+        version: { type: integer }
+    TicketEvent:
+      type: object
+      required: [id, kind, public, body, data, at, by]
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [created, reply, note, status, assign, priority] }
+        public: { type: boolean }
+        body: { type: [string, 'null'] }
+        data: { type: [object, 'null'] }
+        at: { type: string, format: date-time }
+        by: { $ref: './common.yaml#/components/schemas/EmployeeRef' }

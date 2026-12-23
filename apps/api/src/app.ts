@@ -13,7 +13,9 @@ import { ProblemFilter } from './platform/problem.js';
 
 import { ProductsController } from './modules/products.controller.js';
 import { ActivitiesController, OpportunitiesController } from './modules/pipeline.controller.js';
-@Module({ controllers: [HealthController, AuthController, WorkspacesController, WorkspaceSettingsController, MeController, LeadsController, CustomersController, QuotationsController, SalesOrdersController, InvoicesController, PaymentsController, ProductsController, OpportunitiesController, ActivitiesController] })
+import { SlaPolicyController, TicketsController } from './modules/care.controller.js';
+import { DashboardController } from './modules/dashboard.controller.js';
+@Module({ controllers: [HealthController, AuthController, WorkspacesController, WorkspaceSettingsController, MeController, LeadsController, CustomersController, QuotationsController, SalesOrdersController, InvoicesController, PaymentsController, ProductsController, OpportunitiesController, ActivitiesController, TicketsController, SlaPolicyController, DashboardController] })
 class AppModule {}
 
 export async function createApp(): Promise<INestApplication> {

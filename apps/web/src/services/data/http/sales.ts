@@ -63,6 +63,24 @@ export interface Opportunity { id: string; customerId: string; updatedAt: string
 export type ActivityKind = 'call' | 'meeting' | 'email' | 'task';
 export interface Activity { id: string; customerId: string; updatedAt: string; version: number; subject: string; kind: ActivityKind; dueAt: string; opportunityId: string | null; status: 'planned' | 'done' | 'cancelled'; result: string | null; owner: Ref }
 
+/* ------------------------------------------------ Care and dashboard */
+export type Priority = 'P1' | 'P2' | 'P3' | 'P4';
+export type TicketStatus = 'open' | 'in_progress' | 'waiting_customer' | 'resolved' | 'closed';
+export interface TicketSla { firstResponseDue: string; firstRespondedAt: string | null; firstResponseBreached: boolean; resolutionDue: string; resolutionBreached: boolean; paused: boolean; minutesLeft: number | null }
+export interface Ticket { id: string; number: string; customer: { id: string; name: string }; subject: string; description: string; channel: string; priority: Priority; status: TicketStatus; assignee: Ref | null; resolution: string | null; resolvedAt: string | null; reopenCount: number; sla: TicketSla; allowedActions: TicketStatus[]; audit: Audit; version: number }
+export interface TicketEvent { id: string; kind: 'created' | 'reply' | 'note' | 'status' | 'assign' | 'priority'; public: boolean; body: string | null; data: Record<string, unknown> | null; at: string; by: Ref }
+export type SlaTargets = Record<Priority, { firstResponseMin: number; resolutionMin: number }>;
+export interface SlaPolicy { targets: SlaTargets; reopenWindowDays: number; version: number; isDefault: boolean }
+export interface Dashboard {
+  generatedAt: string; timeZone: string; today: string; currency: 'VND';
+  leads: { newThisMonth: number; open: number; converted90d: number } | null;
+  sales: { openPipeline: { count: number; amount: number }; byStage: { stage: OpportunityStage; count: number; amount: number }[]; wonThisMonth: { count: number; amount: number }; winRate90d: number | null } | null;
+  activities: { overdue: number; dueToday: number; mineDueSoon: number } | null;
+  quotations: { pendingApproval: { count: number; amount: number }; awaitingCustomer: number; acceptedThisMonth: { count: number; amount: number } } | null;
+  receivables: { outstanding: number; overdue: { amount: number; count: number }; collectedThisMonth: number; collectedByMonth: { month: string; collected: number }[] } | null;
+  care: { active: number; breached: number; urgent: number; unassigned: number } | null;
+}
+
 const enc = encodeURIComponent;
 type Q = Record<string, string | number | undefined>;
 
@@ -83,6 +101,15 @@ export const salesApi = {
   activities: (q: Q = {}) => request<Page<Activity>>('/activities', { query: { limit: 100, ...q } }),
   createActivity: (body: { customerId: string; subject: string; kind: ActivityKind; dueAt: string; opportunityId: string | null }, key: string) => request<Activity>('/activities', { method: 'POST', body, idempotencyKey: key }),
   updateActivity: (id: string, body: Partial<{ subject: string; status: 'done' | 'cancelled'; result: string | null }>, version: number) => request<Activity>(`/activities/${enc(id)}`, { method: 'PATCH', body, ifMatchVersion: version }),
+
+  dashboard: () => request<Dashboard>('/dashboard'),
+  tickets: (q: Q = {}) => request<Page<Ticket>>('/tickets', { query: { limit: 100, ...q } }),
+  ticket: (id: string) => request<Ticket & { events: TicketEvent[] }>(`/tickets/${enc(id)}`),
+  createTicket: (body: { customerId: string; subject: string; description: string; channel: string; priority: Priority; assigneeId: string | null }, key: string) => request<Ticket>('/tickets', { method: 'POST', body, idempotencyKey: key }),
+  ticketAction: (t: { id: string; version: number }, verb: 'reply' | 'note' | 'transition' | 'assign' | 'reprioritize', body: Record<string, unknown>) =>
+    request<Ticket>(`/tickets/${enc(t.id)}:${verb}`, { method: 'POST', body, ifMatchVersion: t.version }),
+  slaPolicy: () => request<SlaPolicy>('/care/sla-policy'),
+  updateSlaPolicy: (body: { targets: SlaTargets; reopenWindowDays: number }, version: number) => request<SlaPolicy>('/care/sla-policy', { method: 'PATCH', body, ifMatchVersion: version }),
 
   quotations: (q: Q = {}) => request<Page<QuotationSummary>>('/quotations', { query: { limit: 100, ...q } }),
   quotation: (id: string) => request<Quotation>(`/quotations/${enc(id)}`),

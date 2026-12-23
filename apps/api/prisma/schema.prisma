@@ -295,3 +295,49 @@ model Activity {
   updatedAt     DateTime  @default(now())
   updatedById   String
 }
+
+model SlaPolicy {
+  tenantId         String   @id
+  targets          Json
+  reopenWindowDays Int      @default(7)
+  version          Int      @default(1)
+  updatedAt        DateTime @default(now())
+  updatedById      String
+}
+
+model Ticket {
+  id               String    @id
+  tenantId         String
+  number           String
+  customerId       String
+  subject          String
+  description      String
+  channel          String
+  priority         String
+  status           String    @default("open")
+  assigneeId       String?
+  firstResponseDue DateTime
+  firstRespondedAt DateTime?
+  resolutionDue    DateTime
+  pausedAt         DateTime?
+  resolvedAt       DateTime?
+  resolution       String?
+  reopenCount      Int       @default(0)
+  version          Int       @default(1)
+  createdAt        DateTime  @default(now())
+  createdById      String
+  updatedAt        DateTime  @default(now())
+  updatedById      String
+}
+
+model TicketEvent {
+  id       String   @id
+  tenantId String
+  ticketId String
+  kind     String
+  public   Boolean  @default(false)
+  body     String?
+  data     Json?
+  at       DateTime @default(now())
+  byId     String
+}
