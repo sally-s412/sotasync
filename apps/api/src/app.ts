@@ -11,7 +11,9 @@ import { QuotationsController, SalesOrdersController } from './modules/quotation
 import { LeadsController } from './modules/leads.controller.js';
 import { ProblemFilter } from './platform/problem.js';
 
-@Module({ controllers: [HealthController, AuthController, WorkspacesController, WorkspaceSettingsController, MeController, LeadsController, CustomersController, QuotationsController, SalesOrdersController, InvoicesController, PaymentsController] })
+import { ProductsController } from './modules/products.controller.js';
+import { ActivitiesController, OpportunitiesController } from './modules/pipeline.controller.js';
+@Module({ controllers: [HealthController, AuthController, WorkspacesController, WorkspaceSettingsController, MeController, LeadsController, CustomersController, QuotationsController, SalesOrdersController, InvoicesController, PaymentsController, ProductsController, OpportunitiesController, ActivitiesController] })
 class AppModule {}
 
 export async function createApp(): Promise<INestApplication> {

@@ -102,6 +102,7 @@ function EditorForm({ existing }: { existing?: Quotation }) {
   const nav = useNavigate();
   const [sp] = useSearchParams();
   const customers = useQuery('sales:customers', () => salesApi.customers());
+  const catalog = useQuery('sales:products:active', () => salesApi.products({ active: 'true' }));
   const [f, setF] = useState(() => existing
     ? { customerId: existing.customer.id, title: existing.title, validUntil: existing.validUntil, paymentTerms: existing.paymentTerms ?? '', lines: existing.lines.map((l) => ({ ...l, k: crypto.randomUUID() })) as DraftLine[] }
     : { customerId: sp.get('customer') ?? '', title: '', validUntil: addDays(30), paymentTerms: '50% khi ký, 50% khi nghiệm thu', lines: [blankLine()] });
@@ -180,6 +181,17 @@ function EditorForm({ existing }: { existing?: Quotation }) {
               {f.lines.map((l, i) => (
                 <tr key={l.k}>
                   <td className="ql-prod">
+                    {(catalog.data?.items.length ?? 0) > 0 && (
+                      <select className="input" style={{ marginBottom: 6 }} aria-label={`Sản phẩm dòng ${i + 1}`} value={l.productId ?? ''}
+                        onChange={(e) => {
+                          const p = catalog.data!.items.find((x) => x.id === e.target.value);
+                          setLine(i, p ? { productId: p.id, description: p.name, unit: p.unit, unitPrice: VND(p.unitPrice.amount) } : { productId: null });
+                        }}>
+                        <option value="">— Nhập tự do —</option>
+                        {catalog.data!.items.map((p) => <option key={p.id} value={p.id}>{p.sku} · {p.name}</option>)}
+                      </select>
+                    )}
+                    {errs[`lines[${i}].productId`] && <p className="field-err">{errs[`lines[${i}].productId`]}</p>}
                     <input className="input" aria-label={`Mô tả dòng ${i + 1}`} value={l.description} onChange={(e) => setLine(i, { description: e.target.value })} />
                     {errs[`lines[${i}].description`] && <p className="field-err">{errs[`lines[${i}].description`]}</p>}
                   </td>

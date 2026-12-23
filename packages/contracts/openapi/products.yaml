@@ -1,0 +1,132 @@
+openapi: 3.1.0
+info:
+  title: SotaSync ERP — Product catalogue
+  version: 0.1.0-draft
+  description: |
+    DRAFT — implemented by `apps/api`. Products and services used on quotation lines (`lines[].productId`).
+    Prices exclude tax. Only owners and admins change the price list (`product:write`); everyone in the workspace
+    can read it. Products are never deleted: set `active: false` to stop selling. A quotation line that points at an
+    unknown or inactive product is rejected (422 `unknown_product`). SKU is unique per workspace (422 `PRODUCT_SKU_EXISTS`).
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+paths:
+  /products:
+    get:
+      operationId: listProducts
+      x-kimkim-permission: product:read
+      parameters:
+        - $ref: './common.yaml#/components/parameters/Cursor'
+        - $ref: './common.yaml#/components/parameters/Limit'
+        - $ref: './common.yaml#/components/parameters/Search'
+        - name: active
+          in: query
+          schema: { type: string, enum: ['true', 'false'] }
+      responses:
+        '200':
+          description: One page of products.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, page]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Product' } }
+                  page: { $ref: './common.yaml#/components/schemas/PageInfo' }
+        '403': { $ref: './common.yaml#/components/responses/Forbidden' }
+    post:
+      operationId: createProduct
+      x-kimkim-permission: product:write
+      parameters:
+        - $ref: './common.yaml#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductInput' }
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+        '403': { $ref: './common.yaml#/components/responses/Forbidden' }
+        '422': { $ref: './common.yaml#/components/responses/ValidationFailed' }
+  /products/{productId}:
+    parameters:
+      - name: productId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: getProduct
+      x-kimkim-permission: product:read
+      responses:
+        '200':
+          description: The product.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+        '404': { $ref: './common.yaml#/components/responses/NotFound' }
+    patch:
+      operationId: updateProduct
+      x-kimkim-permission: product:write
+      parameters:
+        - $ref: './common.yaml#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductPatch' }
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+        '412': { $ref: './common.yaml#/components/responses/PreconditionFailed' }
+        '422': { $ref: './common.yaml#/components/responses/ValidationFailed' }
+components:
+  securitySchemes:
+    bearerAuth:
+      $ref: './common.yaml#/components/securitySchemes/bearerAuth'
+  schemas:
+    ProductType:
+      type: string
+      enum: [service, license, hardware, other]
+    ProductInput:
+      type: object
+      required: [sku, name, type, unit, unitPrice]
+      properties:
+        sku: { type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9-]{1,39}$' }
+        name: { type: string, minLength: 2, maxLength: 200 }
+        type: { $ref: '#/components/schemas/ProductType' }
+        unit: { type: string, minLength: 1, maxLength: 30 }
+        unitPrice: { $ref: './common.yaml#/components/schemas/Money' }
+        description: { type: [string, 'null'], maxLength: 2000 }
+    ProductPatch:
+      type: object
+      minProperties: 1
+      properties:
+        sku: { type: string }
+        name: { type: string, minLength: 2, maxLength: 200 }
+        type: { $ref: '#/components/schemas/ProductType' }
+        unit: { type: string, minLength: 1, maxLength: 30 }
+        unitPrice: { $ref: './common.yaml#/components/schemas/Money' }
+        description: { type: [string, 'null'], maxLength: 2000 }
+        active: { type: boolean }
+    Product:
+      type: object
+      required: [id, sku, name, type, unit, unitPrice, description, active, audit, version]
+      properties:
+        id: { type: string }
+        sku: { type: string }
+        name: { type: string }
+        type: { $ref: '#/components/schemas/ProductType' }
+        unit: { type: string }
+        unitPrice: { $ref: './common.yaml#/components/schemas/Money' }
+        description: { type: [string, 'null'] }
+        active: { type: boolean }
+        audit: { $ref: './common.yaml#/components/schemas/AuditStamp' }
+        version: { type: integer }

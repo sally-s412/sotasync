@@ -11,6 +11,7 @@ import { LeadApiDetail, LeadsApiPage } from './LeadsApi';
 import { NotFoundState } from './states';
 import { SALES_SCREENS } from './modules';
 import { CustomersApiPage } from './CustomersApi';
+import { ActivitiesApiPage, CustomerApiDetail, OpportunitiesApiPage, OpportunityApiDetail, ProductsApiPage } from './PipelineApi';
 import { QuotationApiDetail, QuotationEditor, QuotationsApiPage } from './QuotationsApi';
 import { InvoiceApiDetail, InvoicesApiPage, OrderApiDetail, OrdersApiPage } from './ReceivablesApi';
 import { NotFound } from '../pages/entry/NotFound';
@@ -36,6 +37,11 @@ export default function ApiApp() {
         <Route path="crm/leads/:id" element={<RequireModule m="crm"><LeadApiDetail /></RequireModule>} />
         {SALES_SCREENS && <>
           <Route path="crm/customers" element={<RequireModule m="crm"><CustomersApiPage /></RequireModule>} />
+          <Route path="crm/customers/:id" element={<RequireModule m="crm"><CustomerApiDetail /></RequireModule>} />
+          <Route path="crm/opportunities" element={<RequireModule m="crm"><OpportunitiesApiPage /></RequireModule>} />
+          <Route path="crm/opportunities/:id" element={<RequireModule m="crm"><OpportunityApiDetail /></RequireModule>} />
+          <Route path="crm/activities" element={<RequireModule m="crm"><ActivitiesApiPage /></RequireModule>} />
+          <Route path="sales/products" element={<RequireModule m="sales"><ProductsApiPage /></RequireModule>} />
           <Route path="sales/quotations" element={<RequireModule m="sales"><QuotationsApiPage /></RequireModule>} />
           <Route path="sales/quotations/new" element={<RequireModule m="sales"><QuotationEditor /></RequireModule>} />
           <Route path="sales/quotations/:id" element={<RequireModule m="sales"><QuotationApiDetail /></RequireModule>} />
