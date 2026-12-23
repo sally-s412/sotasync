@@ -244,7 +244,8 @@ await fresh();
 await check('SSO: cancel at provider → login with neutral notice; form still usable', async () => {
   await go('/login'); await ssoPick('microsoft', null);
   await p.waitForURL(/\/login\?sso=cancelled&provider=microsoft/);
-  ok(await p.locator('[data-state=sso-cancelled]').isVisible(), 'no cancel notice');
+  // The URL changes before the login screen renders the notice: wait for it (slow CI runners).
+  ok(await p.locator('[data-state=sso-cancelled]').waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false), 'no cancel notice');
   ok(/huỷ đăng nhập với Microsoft/.test(await body()), 'provider name missing');
   ok(await p.locator('#login-email').isEnabled(), 'form disabled');
 });
