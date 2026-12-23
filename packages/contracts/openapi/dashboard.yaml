@@ -1,0 +1,40 @@
+openapi: 3.1.0
+info:
+  title: SotaSync — business dashboard
+  version: 0.1.0-draft
+  description: |
+    DRAFT — implemented by `apps/api`. Figures are computed from the workspace's records on each request (no cache,
+    no sample data). Each section is `null` unless its module is enabled and the member holds the read permission
+    (leads → lead:read, sales/activities → opportunity:read/activity:read, quotations → quotation:read,
+    receivables → invoice:read, care → ticket:read). Periods use the workspace time zone. Amounts in VND (đồng).
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+paths:
+  /dashboard:
+    get:
+      operationId: getDashboard
+      x-kimkim-permission: dashboard:read
+      responses:
+        '200':
+          description: Dashboard sections.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [generatedAt, timeZone, today, currency, leads, sales, activities, quotations, receivables, care]
+                properties:
+                  generatedAt: { type: string, format: date-time }
+                  timeZone: { type: string }
+                  today: { type: string, format: date }
+                  currency: { const: VND }
+                  leads: { type: [object, 'null'] }
+                  sales: { type: [object, 'null'] }
+                  activities: { type: [object, 'null'] }
+                  quotations: { type: [object, 'null'] }
+                  receivables: { type: [object, 'null'] }
+                  care: { type: [object, 'null'] }
+components:
+  securitySchemes:
+    bearerAuth: { $ref: './common.yaml#/components/securitySchemes/bearerAuth' }

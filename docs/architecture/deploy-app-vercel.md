@@ -40,9 +40,10 @@ One new Vercel project, Root Directory `deploy/app`:
 
 ## What works in api mode today
 Login / register, workspace selection, members, modules, CRM leads (create, edit, qualify, disqualify, convert),
-customers (with a 360 page), product catalogue, opportunities, activities, quotations (approval by another person, sent, customer response with https evidence, second-person
+dashboard, customers (with a 360 page), product catalogue, opportunities, activities, quotations (approval by another person, sent, customer response with https evidence, second-person
 verification, contract), draft sales orders, invoices, payments, payment reversal and invoice cancellation.
-Not yet: dashboards, customer care, email sending, AI, P2 (API keys, webhooks).
+Dashboard (live figures) and customer care (tickets with SLA) too.
+Not yet: email sending, AI, P2 (API keys, webhooks).
 
 ## Not verified yet
 - The function has been run locally behind a plain Node server (health, readiness, 401, 404 checks), not on Vercel.
