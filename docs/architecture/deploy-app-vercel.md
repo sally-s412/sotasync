@@ -26,12 +26,19 @@ One new Vercel project, Root Directory `deploy/app`:
    | `DATABASE_URL` | Neon **pooled** connection string for `sotasync_app` (host contains `-pooler`), `?sslmode=require` |
    | `DB_POOL_MAX` | `1` |
    | `ALLOW_WORKSPACE_CREATION` | leave unset (invitation-only); set `true` only on a test deployment |
+   | `CRON_SECRET` | long random string; Vercel Cron sends it to `/api/v1/internal/cron/email` (retries of queued email) |
+   | `EMAIL_PROVIDER`, `EMAIL_API_KEY`, `EMAIL_FROM` | optional. Unset = email stays **queued, never sent**, and the app says so. `resend` is the only adapter today; the key is a secret, the sender domain must be verified with the provider. Choosing a provider and sending customer data to it needs PO approval |
+   | `EMAIL_ALLOWED_DOMAINS` | Preview/Staging only: comma list of recipient domains; anything else is recorded as `blocked` |
 5. **Deploy**, then check `https://<new-link>/api/v1/readyz` returns `{"status":"ok"}`.
 6. **First organisation:** the customer's owner registers on the new link, then the operator runs
    ```bash
    DIRECT_URL='<neon owner, direct>' npm run workspace:create -w @sotasync/api -- --name "Công ty ABC" --owner owner@abc.vn
    ```
    The owner then invites members from the app (Workspace → Members).
+
+Vercel Hobby runs cron jobs at most once a day (`deploy/app/vercel.json` schedules 02:00 UTC). Each send is
+also attempted immediately when the user presses send, so the daily run only matters for retries after a provider
+outage. On a paid plan the schedule can be every 5 minutes.
 
 ## Every release
 - Run `npm run db:migrate -w @sotasync/api` with `DIRECT_URL` **before** promoting a build that contains a new
@@ -42,8 +49,9 @@ One new Vercel project, Root Directory `deploy/app`:
 Login / register, workspace selection, members, modules, CRM leads (create, edit, qualify, disqualify, convert),
 dashboard, customers (with a 360 page), product catalogue, opportunities, activities, quotations (approval by another person, sent, customer response with https evidence, second-person
 verification, contract), draft sales orders, invoices, payments, payment reversal and invoice cancellation.
-Dashboard (live figures) and customer care (tickets with SLA) too.
-Not yet: email sending, AI, P2 (API keys, webhooks).
+Dashboard (live figures), customer care (tickets with SLA) and the email outbox (sends only when a provider is
+configured; otherwise queued) too.
+Not yet: AI, P2 (API keys, webhooks).
 
 ## Not verified yet
 - The function has been run locally behind a plain Node server (health, readiness, 401, 404 checks), not on Vercel.

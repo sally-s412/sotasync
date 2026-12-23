@@ -7,15 +7,15 @@ export type Role = (typeof ROLES)[number];
 export const MODULES = ['crm', 'sales', 'care'] as const;
 export type ModuleKey = (typeof MODULES)[number];
 
-const READ = ['lead:read', 'customer:read', 'quotation:read', 'sales-order:read', 'invoice:read', 'product:read', 'opportunity:read', 'activity:read', 'ticket:read', 'dashboard:read'];
+const READ = ['lead:read', 'customer:read', 'quotation:read', 'sales-order:read', 'invoice:read', 'product:read', 'opportunity:read', 'activity:read', 'ticket:read', 'dashboard:read', 'email:read'];
 const FINANCE = ['invoice:create', 'payment:record'];
-const SELL = ['lead:write', 'lead:convert', 'customer:write', 'quotation:create', 'quotation:record-customer-response', 'sales-order:create', 'opportunity:write', 'activity:write'];
+const SELL = ['lead:write', 'lead:convert', 'customer:write', 'quotation:create', 'quotation:record-customer-response', 'sales-order:create', 'opportunity:write', 'activity:write', 'email:send'];
 const CONTROL = ['quotation:approve', 'quotation:verify-response'];
 /** Price list changes are limited to owners and admins (prices flow into every quotation). */
 const CATALOG = ['product:write'];
 /** Working tickets: care agents (support), owners and admins. Every member can read tickets and the dashboard. */
-const CARE = ['ticket:write'];
-const ADMIN = ['workspace:members', 'workspace:modules', 'workspace:settings', 'audit:read'];
+const CARE = ['ticket:write', 'email:send'];
+const ADMIN = ['email:suppress', 'workspace:members', 'workspace:modules', 'workspace:settings', 'audit:read'];
 
 export const ROLE_PERMISSIONS: Record<Role, string[]> = {
   owner: [...READ, ...SELL, ...CONTROL, ...FINANCE, ...CATALOG, ...CARE, ...ADMIN],

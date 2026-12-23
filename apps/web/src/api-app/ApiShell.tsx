@@ -118,7 +118,8 @@ export function ApiShell() {
         {mods.includes('crm') && <><p className="side-label">CRM</p>{item('/app/crm/leads', 'users', 'Lead')}{SALES_SCREENS && <>{item('/app/crm/customers', 'building', 'Khách hàng')}{item('/app/crm/opportunities', 'chart', 'Cơ hội')}{item('/app/crm/activities', 'clock', 'Hoạt động')}</>}</>}
         {SALES_SCREENS && mods.includes('sales') && <><p className="side-label">{t('Bán hàng')}</p>{item('/app/sales/products', 'layers', 'Sản phẩm')}{item('/app/sales/quotations', 'file', 'Báo giá')}{item('/app/sales/orders', 'nav-erp', 'Đơn bán')}{item('/app/sales/invoices', 'chart', 'Công nợ phải thu')}</>}
         {SALES_SCREENS && mods.includes('care') && <><p className="side-label">{t('Chăm sóc khách hàng')}</p>{item('/app/care/tickets', 'mail', 'Yêu cầu hỗ trợ')}</>}
-        {admin && <><p className="side-label">{t('Quản trị')}</p>{item('/app/admin/modules', 'nav-admin', 'Phân hệ')}</>}
+        {SALES_SCREENS && <><p className="side-label">{t('Liên lạc')}</p>{item('/app/emails', 'send-arrow', 'Email đã gửi')}</>}
+        {admin && <><p className="side-label">{t('Quản trị')}</p>{item('/app/admin/modules', 'nav-admin', 'Phân hệ')}{SALES_SCREENS && item('/app/admin/email-suppressions', 'shield', 'Danh sách chặn email')}</>}
         <div className="side-spacer" />
       </aside>
       <div className="side-scrim" onClick={() => setSideOpen(false)} />
