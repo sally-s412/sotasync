@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-23 — Code-splitting
+- Feature modules (CRM, ERP, dashboards, HRM, AI, Education, Admin, P2 pages) load per route behind a skeleton; main bundle 726 → 478 kB.
+
 ## 2026-12-23 — Demo P2
 - SLA settings page (ERP → Cài đặt SLA): response/resolve targets per priority, business hours, pause-when-waiting. New tickets compute their due time in business hours.
 - Email suppression list in AI settings (bounce, complaint, unsubscribe, manual). A suppressed address fails recipient verification; complaint entries cannot be removed.
