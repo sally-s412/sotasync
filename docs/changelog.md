@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-23 — Figma P1/P2
+- Seven Desktop · Light · VI frames for the P1/P2 screens in Figma section `481:37198`, built on the existing app shell, Button and Status Badge components and the KK / Direction colour variables.
+
 ## 2026-12-23 — Code-splitting
 - Feature modules (CRM, ERP, dashboards, HRM, AI, Education, Admin, P2 pages) load per route behind a skeleton; main bundle 726 → 478 kB.
 
