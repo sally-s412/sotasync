@@ -203,3 +203,41 @@ model SalesOrder {
 
   @@unique([tenantId, quotationId])
 }
+
+model Invoice {
+  id            String    @id
+  tenantId      String
+  number        String
+  salesOrderId  String
+  customerId    String
+  description   String
+  currency      String
+  amount        BigInt
+  issueDate     DateTime  @db.Date
+  dueDate       DateTime  @db.Date
+  paidAmount    BigInt    @default(0)
+  cancelledAt   DateTime?
+  cancelledById String?
+  cancelReason  String?
+  version       Int       @default(1)
+  createdAt     DateTime  @default(now())
+  createdById   String
+  updatedAt     DateTime  @default(now())
+  updatedById   String
+}
+
+model Payment {
+  id           String   @id
+  tenantId     String
+  number       String
+  invoiceId    String
+  amount       BigInt
+  currency     String
+  receivedOn   DateTime @db.Date
+  method       String
+  reference    String?
+  note         String?
+  reversalOfId String?
+  recordedAt   DateTime @default(now())
+  recordedById String
+}

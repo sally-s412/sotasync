@@ -8,6 +8,7 @@ import { idempotent } from '../platform/idempotency.js';
 import { newId } from '../platform/ids.js';
 import { afterCursor, employeeRefs, isoDate, page, pageLimit, parseCursor, splitAction, stamp, todayIn, type Ref } from '../platform/present.js';
 import { Problem, problems } from '../platform/problem.js';
+import { nextNumber } from '../platform/sequence.js';
 import { idempotencyKey, ifMatch, V } from '../platform/validate.js';
 
 /*
@@ -78,12 +79,6 @@ const httpsUrl = (v: V, k: string) => {
   return s ?? undefined;
 };
 
-async function nextNumber(tx: Tx, tenantId: string, kind: 'quotation' | 'sales_order', prefix: string, year: number) {
-  const [r] = await tx.$queryRaw<{ next: number }[]>`
-    INSERT INTO "NumberSequence" ("tenantId", kind, year, next) VALUES (${tenantId}, ${kind}, ${year}, 1)
-    ON CONFLICT ("tenantId", kind, year) DO UPDATE SET next = "NumberSequence".next + 1 RETURNING next`;
-  return `${prefix}-${year}-${String(r.next).padStart(4, '0')}`;
-}
 
 interface View { c: TenantCtx; tenant: Pick<Tenant, 'allowSelfApproval' | 'acceptanceVerification'>; today: string }
 
