@@ -13,7 +13,7 @@ const ROUTES = ['/', '/demo', '/app', '/app/profile', '/app/preferences', '/app/
   '/app/dash/executive', '/app/dash/sales', '/app/dash/finance', '/app/dash/operations',
   '/app/hrm', '/app/hrm/employees', '/app/hrm/departments', '/app/hrm/org', '/app/hrm/leave',
   '/app/ai', '/app/ai/compose', '/app/ai/review', '/app/ai/outbox', '/app/ai/automations', '/app/ai/history', '/app/ai/settings',
-  '/app/admin/tenant', '/app/admin/users', '/app/admin/roles', '/app/admin/audit', '/app/admin/integrations', '/app/admin/settings',
+  '/app/admin/tenant', '/app/admin/users', '/app/admin/roles', '/app/admin/audit', '/app/admin/integrations', '/app/admin/settings', '/app/admin/developers', '/app/erp/sla', '/app/ai/runs', '/app/ai/runs/RUN-2026-0412',
   '/app/edu/workspace', '/app/edu/inquiries', '/app/edu/inquiries/q-linh', '/app/edu/pipeline', '/app/edu/applications', '/app/edu/follow-ups', '/app/edu/programs', '/app/edu/dashboard', '/app/edu/reports'];
 const FORBIDDEN = /\b(PoC|Prototype|Mock|Fixture|Preview|Sprint|Internal QA|FE Complete|API Not Connected|Under Development|Pending Development)\b|Mô phỏng|giả lập|Bản xem trước|Techfest|Đang phát triển|dữ liệu minh hoạ|Đã gửi email|đã gửi thành công/;
 
@@ -182,6 +182,93 @@ await check('P1: payment reversal keeps the original, adds a negative entry and 
   ok(!(await p.getByRole('button', { name: 'Đảo bút toán' }).count()), 'can reverse twice');
   ok(before !== await p.locator('.kpis').innerText() && /86\.000\.000/.test(await p.locator('.kpis').innerText()), 'balance not restored');
   await p.screenshot({ path: `${out}/p1-reversal.png` });
+});
+
+await check('P2: SLA edit is saved and new ticket due time follows it', async () => {
+  await reset(); await asUser('^Ban giám đốc');
+  await go('/app/erp/sla');
+  await p.getByRole('button', { name: 'Chỉnh sửa SLA' }).click();
+  await dialog().getByLabel('Khẩn cấp · xử lý').fill('6');
+  await dialog().getByRole('button', { name: 'Lưu', exact: true }).click();
+  await p.waitForTimeout(400);
+  ok(/6 giờ/.test(await p.locator('[data-state=sla-targets]').innerText()), 'sla not saved');
+  await p.getByRole('button', { name: 'Chỉnh sửa SLA' }).click();
+  await dialog().getByLabel('Khẩn cấp · phản hồi').fill('8');
+  await dialog().getByRole('button', { name: 'Lưu', exact: true }).click();
+  await p.waitForTimeout(300);
+  ok(/xử lý phải ≥/.test(await dialog().innerText()), 'invalid sla accepted');
+});
+
+await check('P2: suppressed address fails recipient verification', async () => {
+  await reset(); await asUser('^Ban giám đốc');
+  await go('/app/ai/settings');
+  ok((await p.locator('[data-state=suppressions] tbody tr').count()) === 2, 'seed suppressions missing');
+  await go('/app/erp/approvals/AP-0142');
+  await p.getByRole('button', { name: 'Duyệt', exact: true }).click();
+  await dialog().getByRole('button', { name: 'Duyệt', exact: true }).click();
+  await p.waitForURL(/\/app\/erp\/quotes\/BG-2026-0142$/);
+  await p.getByRole('button', { name: 'Soạn email gửi khách' }).click();
+  await p.waitForURL(/\/app\/ai\/compose\//);
+  const composeUrl = p.url().replace(base, '');
+  const email = await p.evaluate(() => JSON.parse(localStorage.getItem('ss-db-v3')).messages[0].to.email);
+  await go('/app/ai/settings');
+  await p.getByRole('button', { name: 'Thêm địa chỉ' }).click();
+  await dialog().getByLabel('Email').fill(email);
+  await dialog().getByRole('button', { name: 'Chặn gửi' }).click();
+  await p.waitForTimeout(400);
+  await go(composeUrl);
+  await p.getByRole('button', { name: 'Duyệt nội dung' }).click();
+  await p.getByRole('button', { name: 'Xác minh người nhận' }).click();
+  await p.waitForTimeout(500);
+  const st = await p.evaluate(() => JSON.parse(localStorage.getItem('ss-db-v3')).messages[0]);
+  ok(st.status === 'reviewed' && st.checks.some((c) => c.id === 'suppression' && !c.pass), 'suppressed address passed: ' + st.status);
+  ok(/Bị chặn/.test(await body()), 'block reason not shown');
+});
+
+await check('P2: API key shown once, stored as last 4 only, revocable', async () => {
+  await go('/app/admin/developers');
+  ok(/Bản demo không gửi dữ liệu/.test(await p.locator('[data-state=delivery-log-empty]').innerText()), 'delivery log claim');
+  await p.getByRole('button', { name: 'Tạo khoá' }).click();
+  await dialog().getByLabel(/Tên khoá/).fill('Kết nối kho');
+  await dialog().getByRole('button', { name: 'Tạo khoá' }).click();
+  await p.waitForSelector('[data-state=secret-once]');
+  const secret = (await p.locator('code.secret').innerText()).trim();
+  ok(/^ss_demo_[A-Za-z0-9]{32}$/.test(secret), 'bad key ' + secret);
+  const stored = await p.evaluate(() => localStorage.getItem('ss-db-v3'));
+  ok(!stored.includes(secret), 'full key persisted');
+  await p.getByRole('button', { name: 'Tôi đã lưu, đóng lại' }).click();
+  ok(!(await p.locator('code.secret').count()), 'secret still shown');
+  await p.getByRole('button', { name: 'Thu hồi' }).first().click();
+  await dialog().getByRole('button', { name: 'Thu hồi' }).click();
+  await p.waitForTimeout(300);
+  ok((await p.getByText(/Đã thu hồi/).count()) >= 2, 'not revoked');
+});
+
+await check('P2: webhook rejects http/localhost, accepts https', async () => {
+  await p.getByRole('button', { name: 'Thêm webhook' }).click();
+  await dialog().getByLabel(/Địa chỉ nhận/).fill('http://localhost:3000/hook');
+  await dialog().getByRole('button', { name: 'Lưu', exact: true }).click();
+  await p.waitForTimeout(300);
+  ok(/https/.test(await dialog().innerText()), 'http accepted');
+  await dialog().getByLabel(/Địa chỉ nhận/).fill('https://hooks.example.com/sotasync');
+  await dialog().getByRole('button', { name: 'Lưu', exact: true }).click();
+  await p.waitForSelector('[data-state=webhooks]');
+  ok(/Khoá ký webhook/.test(await body()), 'signing secret not shown once');
+});
+
+await check('P2: AI run waiting step approved by a person; failed run retried as a new run', async () => {
+  await go('/app/ai/runs/RUN-2026-0412');
+  await p.waitForSelector('[data-state=run-waiting]');
+  await p.getByRole('button', { name: 'Duyệt bước' }).click();
+  await dialog().getByRole('button', { name: 'Duyệt', exact: true }).click();
+  await p.waitForTimeout(400);
+  const t = await p.locator('[data-state=run-steps]').innerText();
+  ok(/hàng đợi/.test(t) && /chưa có xác nhận giao nhận/.test(t), 'claims delivery or not approved');
+  await go('/app/ai/runs/RUN-2026-0410');
+  await p.getByRole('button', { name: 'Chạy lại' }).click();
+  await p.waitForTimeout(300);
+  await go('/app/ai/runs');
+  ok(/RUN-2026-0413/.test(await body()), 'retry run missing');
 });
 
 await check('Role matrix toggles a permission and audit records it', async () => {

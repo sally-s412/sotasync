@@ -72,3 +72,18 @@ export const appDocsComplete = (a: Application) => a.docs.filter((d) => d.requir
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
 export const PHONE_RE = /^(\+84|0)\d{9,10}$/;
 export const normPhone = (p: string) => p.replace(/[\s.-]/g, '');
+
+/** Adds working hours inside business hours (start–end on workdays, 0 = Sunday). Used for SLA due times. */
+export function addBusinessHours(from: Date, hours: number, bh: { start: string; end: string; workdays: number[] }): Date {
+  const [sh, sm] = bh.start.split(':').map(Number); const [eh, em] = bh.end.split(':').map(Number);
+  const startMin = sh * 60 + sm; const endMin = eh * 60 + em;
+  if (!bh.workdays.length || endMin <= startMin) return new Date(from.getTime() + hours * 3600_000);
+  const d = new Date(from); let left = Math.round(hours * 60);
+  for (let guard = 0; left > 0 && guard < 2000; guard++) {
+    const min = d.getHours() * 60 + d.getMinutes();
+    if (!bh.workdays.includes(d.getDay()) || min >= endMin) { d.setDate(d.getDate() + 1); d.setHours(sh, sm, 0, 0); continue; }
+    if (min < startMin) { d.setHours(sh, sm, 0, 0); continue; }
+    const take = Math.min(left, endMin - min); d.setMinutes(d.getMinutes() + take); left -= take;
+  }
+  return d;
+}

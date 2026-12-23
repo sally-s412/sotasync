@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 — Demo P2
+- SLA settings page (ERP → Cài đặt SLA): response/resolve targets per priority, business hours, pause-when-waiting. New tickets compute their due time in business hours.
+- Email suppression list in AI settings (bounce, complaint, unsubscribe, manual). A suppressed address fails recipient verification; complaint entries cannot be removed.
+- Automation runs (AI → Lượt chạy tự động): steps per run, sensitive steps wait for a person, cancel, retry as a new linked run. Queued email is never shown as delivered. No AI engine is added.
+- Admin → Nhà phát triển: API keys shown once (only prefix + last 4 stored), scopes, revoke; webhooks with https/public-host validation, events, enable/disable, signing secret shown once, empty delivery log (the Demo does not call external URLs).
+- Demo data version 5.
+
 ## 2026-12-23 — Demo P1 (ERP controls)
 - Customer acceptance now needs evidence (signed document, customer email, PO, or authorised confirmation with a note) and starts as "awaiting verification".
 - A different user with the new `erp.verify` permission (default: Sales Manager, Finance, Owner), who is neither the recorder nor the quote owner, verifies or rejects the evidence; rejected evidence is replaced by new evidence, the history keeps both.

@@ -19,6 +19,7 @@ import { ExecutiveDash, FinanceDash, OperationsDash, PersonalHome, SalesDash } f
 import { AiHistory, AiSettingsPage, AssistantPage, AutomationsPage, ComposePage, Outbox, ReviewQueue } from './features/ai/ai';
 import { DepartmentsPage, EmployeeDetail, EmployeesPage, HrmOverview, LeavePage, OrgChart } from './features/hrm/hrm';
 import { ApplicationDetail, ApplicationsPage, CounselorWorkspace, EduDashboard, EduReports, FollowUps, InquiriesPage, InquiryDetail, PipelinePage, ProgramsPage } from './features/education/edu';
+import { AiRunDetail, AiRunsPage, DevelopersPage, SlaPage } from './features/platform/p2';
 import { AdminSettings, AuditLog, IntegrationsPage, NotificationsPage, PreferencesPage, ProfilePage, RoleDetail, RolesPage, TenantPage, UsersPage } from './features/admin/admin';
 
 function ScrollToTop() {
@@ -92,6 +93,7 @@ export function App() {
               <Route path="erp/payments" element={g('erp.view', <PaymentsPage />)} />
               <Route path="erp/tickets" element={g('erp.view', <TicketsPage />)} />
               <Route path="erp/tickets/:id" element={g('erp.view', <TicketDetail />)} />
+              <Route path="erp/sla" element={g('erp.view', <SlaPage />)} />
               <Route path="erp/care" element={<Navigate to="/app/erp/tickets" replace />} />
 
               <Route path="dash/executive" element={g('dash.exec', <ExecutiveDash />)} />
@@ -115,6 +117,8 @@ export function App() {
               <Route path="ai/automations" element={g('ai.use', <AutomationsPage />)} />
               <Route path="ai/history" element={g('ai.use', <AiHistory />)} />
               <Route path="ai/settings" element={g('ai.settings', <AiSettingsPage />)} />
+              <Route path="ai/runs" element={g('ai.use', <AiRunsPage />)} />
+              <Route path="ai/runs/:id" element={g('ai.use', <AiRunDetail />)} />
               <Route path="ai/audit" element={<Navigate to="/app/ai/history" replace />} />
               <Route path="ai/email/:quoteId" element={<Navigate to="/app/ai/compose" replace />} />
 
@@ -135,6 +139,7 @@ export function App() {
               <Route path="admin/roles/:id" element={g('admin.roles', <RoleDetail />)} />
               <Route path="admin/audit" element={g('admin.audit', <AuditLog />)} />
               <Route path="admin/integrations" element={g('admin.settings', <IntegrationsPage />)} />
+              <Route path="admin/developers" element={g('admin.settings', <DevelopersPage />)} />
               <Route path="admin/settings" element={g('admin.settings', <AdminSettings />)} />
               <Route path="*" element={<NotFound />} />
             </Route>
