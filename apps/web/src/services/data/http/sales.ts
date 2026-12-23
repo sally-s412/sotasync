@@ -1,0 +1,89 @@
+/**
+ * HTTP adapter for customers, quotations, sales orders, invoices and payments (api mode only).
+ * Shapes follow the backend responses (`apps/api`, contracts quotations / sales-orders / erp-controls / invoices).
+ * There is no mock adapter for these screens: in api-mock builds the routes are not registered, so nothing
+ * here can silently fall back to fixture data.
+ */
+import { request } from './client';
+
+export interface Money { amount: number; currency: string }
+export interface Ref { id: string; displayName: string }
+export interface Audit { createdAt: string; createdBy?: Ref | null; updatedAt: string; updatedBy?: Ref | null }
+export interface Page<T> { items: T[]; page: { nextCursor?: string | null; hasMore: boolean } }
+
+/* ------------------------------------------------ Customers */
+export interface Contact { fullName: string; email?: string | null; phone?: string | null; jobTitle?: string | null }
+export interface Customer {
+  id: string; name: string; taxCode: string | null; industry: string; city: string | null; primaryContact: Contact | null;
+  owner: Ref; pipelineStage: string; sourceLeadId: string | null; audit: Audit; version: number;
+}
+export interface CustomerInput { name: string; taxCode?: string | null; industry: string; city?: string | null; primaryContact?: Contact | null; ownerId: string }
+
+/* ------------------------------------------------ Quotations */
+export type QuotationStatus = 'draft' | 'pending_approval' | 'changes_requested' | 'approved';
+export type DeliveryStatus = 'not_sent' | 'sent' | 'accepted' | 'rejected' | 'expired';
+export interface LineInput { productId?: string | null; description: string; unit?: string | null; quantity: number; unitPrice: Money; discountPercent: number }
+export interface Line extends LineInput { lineNo: number; lineTotal: Money }
+export interface Totals { subtotal: Money; discountTotal: Money; taxTotal: Money; grandTotal: Money }
+export interface QuotationSummary { id: string; number: string; title: string; customer: { id: string; name: string }; status: QuotationStatus; deliveryStatus?: DeliveryStatus; grandTotal: Money; validUntil: string; owner: Ref }
+export interface Stamped { at: string; by: Ref }
+export interface Quotation {
+  id: string; number: string; title: string; customer: { id: string; name: string }; status: QuotationStatus; currency: string; validUntil: string;
+  paymentTerms: string | null; owner: Ref; lines: Line[]; totals: Totals;
+  deliveryStatus?: DeliveryStatus; postApprovalActions?: PostAction[];
+  delivery?: Stamped & { channel: string; note: string | null };
+  customerResponse?: Stamped & { decision: 'accepted' | 'rejected'; note: string; evidenceUrl: string; verification?: { status: 'awaiting' | 'verified' | 'rejected'; at?: string; by?: Ref; note?: string | null } };
+  contract?: Stamped & { id: string; number: string; documentUrl: string };
+  salesOrderId?: string;
+  history: { at: string; by: Ref; action: string; fromStatus: string | null; toStatus: string; note: string | null; deliveryStatus?: string }[];
+  allowedActions: ('edit' | 'submit' | 'approve' | 'request_changes')[];
+  audit: Audit; version: number;
+}
+export type PostAction = 'mark_sent' | 'record_response' | 'verify_response' | 'expire' | 'record_contract' | 'create_order';
+export interface QuotationInput { customerId: string; title: string; validUntil: string; paymentTerms: string | null; lines: LineInput[] }
+
+/* ------------------------------------------------ Orders, invoices, payments */
+export interface OrderSummary { id: string; number: string; quotationId: string; contractId: string; customer: { id: string; name: string }; status: string; grandTotal: Money }
+export interface Order extends OrderSummary { paymentTerms: string | null; currency: string; lines: Line[]; totals: Totals; audit: Audit; version: number }
+export type InvoiceStatus = 'open' | 'due_soon' | 'partial' | 'overdue' | 'paid' | 'cancelled';
+export interface Payment { id: string; number: string; invoiceId: string; amount: Money; receivedOn: string; method: 'bank_transfer' | 'cash'; reference: string | null; note: string | null; reversalOf: string | null; reversedBy: string | null; recordedAt: string; recordedBy: Ref }
+export interface Invoice {
+  id: string; number: string; salesOrder: { id: string; number: string }; customer: { id: string; name: string }; description: string; amount: Money;
+  issueDate: string; dueDate: string; status: InvoiceStatus; paid: Money; remaining: Money;
+  cancellation: { at: string; by: Ref; reason: string } | null; payments?: Payment[]; allowedActions: ('record_payment' | 'cancel')[]; audit: Audit; version: number;
+}
+export interface PaymentInput { amount: Money; receivedOn: string; method: 'bank_transfer' | 'cash'; reference?: string | null; note?: string | null }
+
+const enc = encodeURIComponent;
+type Q = Record<string, string | number | undefined>;
+
+export const salesApi = {
+  customers: (q: Q = {}) => request<Page<Customer>>('/customers', { query: { limit: 100, ...q } }),
+  customer: (id: string) => request<Customer>(`/customers/${enc(id)}`),
+  createCustomer: (body: CustomerInput, key: string) => request<Customer>('/customers', { method: 'POST', body, idempotencyKey: key }),
+
+  quotations: (q: Q = {}) => request<Page<QuotationSummary>>('/quotations', { query: { limit: 100, ...q } }),
+  quotation: (id: string) => request<Quotation>(`/quotations/${enc(id)}`),
+  createQuotation: (body: QuotationInput, key: string) => request<Quotation>('/quotations', { method: 'POST', body: { ...body, currency: 'VND' }, idempotencyKey: key }),
+  updateQuotation: (id: string, body: Partial<QuotationInput>, version: number) => request<Quotation>(`/quotations/${enc(id)}`, { method: 'PATCH', body, ifMatchVersion: version }),
+  /** Workflow actions (`POST /quotations/{id}:verb`), guarded by If-Match. */
+  quotationAction: (id: string, verb: 'submit' | 'approve' | 'request-changes' | 'mark-sent' | 'record-response' | 'verify-response' | 'expire' | 'record-contract', version: number, body: Record<string, unknown> = {}) =>
+    request<Quotation>(`/quotations/${enc(id)}:${verb}`, { method: 'POST', body, ifMatchVersion: version }),
+  createOrder: (id: string, contractId: string, version: number, key: string) =>
+    request<Order>(`/quotations/${enc(id)}:create-order`, { method: 'POST', body: { contractId }, ifMatchVersion: version, idempotencyKey: key }),
+
+  orders: (q: Q = {}) => request<Page<OrderSummary>>('/sales-orders', { query: { limit: 100, ...q } }),
+  order: (id: string) => request<Order>(`/sales-orders/${enc(id)}`),
+
+  invoices: (q: Q = {}) => request<Page<Invoice>>('/invoices', { query: { limit: 100, ...q } }),
+  invoice: (id: string) => request<Invoice>(`/invoices/${enc(id)}`),
+  createInvoice: (body: { salesOrderId: string; description: string; amount: Money; issueDate?: string; dueDate: string }, key: string) =>
+    request<Invoice>('/invoices', { method: 'POST', body, idempotencyKey: key }),
+  cancelInvoice: (id: string, reason: string, version: number) => request<Invoice>(`/invoices/${enc(id)}:cancel`, { method: 'POST', body: { reason }, ifMatchVersion: version }),
+  recordPayment: (invoiceId: string, body: PaymentInput, key: string) =>
+    request<{ payment: Payment; invoice: Invoice }>(`/invoices/${enc(invoiceId)}/payments`, { method: 'POST', body, idempotencyKey: key }),
+  reversePayment: (paymentId: string, reason: string, key: string) =>
+    request<{ payment: Payment; invoice: Invoice }>(`/payments/${enc(paymentId)}:reverse`, { method: 'POST', body: { reason }, idempotencyKey: key }),
+};
+
+export const VND = (amount: number): Money => ({ amount: Math.round(amount), currency: 'VND' });

@@ -1,4 +1,7 @@
 import type { ModuleKey } from '../services/data/ports';
+import { DATA_MODE } from '../services/data/mode';
+/** Customers / quotations / orders / receivables screens exist only on the real backend (no mock adapter in api-mock builds). */
+export const SALES_SCREENS = DATA_MODE === 'api';
 /** Module catalogue shown in onboarding and entitlement admin (keys follow the platform contract). */
 export const MODULE_INFO: Record<ModuleKey, { label: string; desc: string; home: string; value: string; uses: string[] }> = {
   crm: {
@@ -7,7 +10,7 @@ export const MODULE_INFO: Record<ModuleKey, { label: string; desc: string; home:
     uses: ['Thu thập và phân loại lead', 'Giao lead cho nhân viên phụ trách', 'Theo dõi lịch sử liên hệ'],
   },
   sales: {
-    label: 'Bán hàng', desc: 'Báo giá, phê duyệt, đơn bán, công nợ.', home: '/app/sales',
+    label: 'Bán hàng', desc: 'Báo giá, phê duyệt, đơn bán, công nợ.', home: '/app/sales/quotations',
     value: 'Từ báo giá đến đơn hàng, có kiểm soát.',
     uses: ['Lập và gửi báo giá', 'Phê duyệt trước khi gửi khách hàng', 'Theo dõi đơn hàng và thanh toán'],
   },

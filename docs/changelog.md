@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-24 — Real app: ERP screens (api mode)
+- New screens on the real backend: Customers (CRM), Quotations (list, editor, detail with the whole workflow), Sales orders, Receivables (invoices, payments, reversal, cancellation).
+- Buttons follow what the server says the signed-in person may do now, so approvers, sellers and finance see different actions; every change uses version checks and shows the conflict banner when someone else changed the record.
+- These screens exist only in `api` builds. The Demo and the `api-mock` UI build are unchanged; there is no fallback to sample data.
+- New browser E2E `qa/e2e-sales-slice.mjs` (13 checks, three accounts: seller, approver, finance), added to CI.
+
 ## 2026-12-24 — Deploy configuration for the real app
 - `deploy/app`: a separate Vercel project config that serves the web app in api mode and the API as one Node function on the same domain. The Demo project is unchanged. Not deployed yet.
 - Operator script `workspace:create` to create a customer's first workspace (self-service creation stays off).
