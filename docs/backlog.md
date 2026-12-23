@@ -16,7 +16,7 @@ Items outside approved scope or blocked on decisions/integrations. Not shown in 
 | B-10 | Payroll, tax, attendance (HRM) | Out of approved scope | Not approved |
 | B-11 | SIS/LMS, student records, tuition (Education) | Admissions CRM ends at "Applied"/"Admitted" | Not approved |
 | B-12 | EN translations for sample data and money short units (tr/tỷ) | Sample data is Vietnamese by design | Content |
-| B-13 | Code-splitting (main bundle ~630 kB) | Performance; not blocking | FE |
+| B-13 | ~~Code-splitting~~ — **done 23/12**: feature modules load per route; main bundle 726 → 478 kB (152 kB gzip). Remaining: seed data and landing still in the main bundle | Performance | FE |
 | B-14 | Brand mark is the provisional "Orbit" concept | Awaiting PO choice (Orbit vs Node Path) | **PO decision** |
 | B-15 | Migration to `continuity243/KimKim-ERP` | Only after PO acceptance; the repo was not accessible from this environment | PO + repo access |
 | B-16 | Contract rule and acceptance-evidence policy (PO register Q4, Q5) | Demo implements the **proposal** defaults (contract from 50,000,000 ₫, evidence required, verifier ≠ recorder/owner) as editable settings in Admin → Settings; not an approved policy | **PO decision** |

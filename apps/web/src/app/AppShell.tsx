@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import '../components/ui/app.css';
 import { Icon } from '../design-system/Icon';
@@ -248,7 +248,7 @@ export function AppShell() {
           </div>
         </header>
         <main id="main" className="page" tabIndex={-1}>
-          <ErrorBoundary key={loc.pathname}><Outlet /></ErrorBoundary>
+          <ErrorBoundary key={loc.pathname}><Suspense fallback={<div className="stack" role="status" aria-label="Đang tải" style={{ gap: 14, paddingTop: 8 }}><span className="skel" style={{ width: 180 }} /><span className="skel" style={{ width: 320, height: 28 }} /><span className="skel" style={{ height: 160 }} /></div>}><Outlet /></Suspense></ErrorBoundary>
         </main>
       </div>
       {ask && <AskPanel onClose={() => setAsk(false)} />}
