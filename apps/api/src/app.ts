@@ -4,11 +4,13 @@ import { Module, type INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NextFunction, Request, Response } from 'express';
 import { HealthController } from './modules/health.controller.js';
-import { AuthController, MeController, WorkspacesController } from './modules/identity.controller.js';
+import { CustomersController } from './modules/customers.controller.js';
+import { AuthController, MeController, WorkspaceSettingsController, WorkspacesController } from './modules/identity.controller.js';
+import { QuotationsController, SalesOrdersController } from './modules/quotations.controller.js';
 import { LeadsController } from './modules/leads.controller.js';
 import { ProblemFilter } from './platform/problem.js';
 
-@Module({ controllers: [HealthController, AuthController, WorkspacesController, MeController, LeadsController] })
+@Module({ controllers: [HealthController, AuthController, WorkspacesController, WorkspaceSettingsController, MeController, LeadsController, CustomersController, QuotationsController, SalesOrdersController] })
 class AppModule {}
 
 export async function createApp(): Promise<INestApplication> {

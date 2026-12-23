@@ -28,7 +28,12 @@ Identity (register/login/logout), workspaces (list, select, members, modules; se
 `ALLOW_WORKSPACE_CREATION=true`, matching the invitation-only decision), `/me`, leads (list/search/paging, read, create,
 update, qualify, disqualify, convert to a new or existing customer), `/healthz`, `/readyz`.
 
-Not yet: ERP quotes/orders/payments, care, P2 (suppressions, API keys, webhooks, runs), outbox/jobs (ADR-007),
+**Added 24/12/2026 (ERP quotation-to-order):** customers (`crm.yaml`), quotations W2/W3 (`quotations.yaml`), draft sales
+orders (`sales-orders.yaml`) and the additive extension `erp-controls.yaml` (second-person verification of acceptance
+evidence, workspace controls for self-approval and verification). Quotation history and contracts are insert-only for
+the app role; numbers come from a per-workspace sequence (`BG-YYYY-NNNN`, `DH-YYYY-NNNN`).
+
+Not yet: invoices, payments and payment reversal, care, P2 (suppressions, API keys, webhooks, runs), outbox/jobs (ADR-007),
 SSO providers (the endpoint returns an empty list), cookie mode (needs Q3 domain), Staging deploy.
 
 ## Consequences

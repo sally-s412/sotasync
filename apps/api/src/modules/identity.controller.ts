@@ -177,6 +177,35 @@ export class WorkspacesController {
   }
 }
 
+/** Extension (erp-controls.yaml): workspace controls that are PO proposals, so owners/admins can change them. */
+@Controller('workspace-settings')
+export class WorkspaceSettingsController {
+  @Get()
+  async get(@Req() req: Request) {
+    const c = await requireTenant(req);
+    const t = await db().tenant.findUniqueOrThrow({ where: { id: c.tenantId } });
+    return { allowSelfApproval: t.allowSelfApproval, acceptanceVerification: t.acceptanceVerification };
+  }
+
+  @Patch()
+  async update(@Req() req: Request, @Body() body: unknown) {
+    const c = await requireTenant(req, { permission: 'workspace:settings' });
+    const v = new V(body);
+    const data: { allowSelfApproval?: boolean; acceptanceVerification?: boolean } = {};
+    if (v.has('allowSelfApproval')) data.allowSelfApproval = v.bool('allowSelfApproval');
+    if (v.has('acceptanceVerification')) data.acceptanceVerification = v.bool('acceptanceVerification');
+    if (!Object.keys(data).length && !v.errors.length) v.fail('', 'empty', 'Không có trường nào để cập nhật.');
+    v.done();
+    return withTenant(c.tenantId, async (tx) => {
+      const before = await tx.tenant.findUniqueOrThrow({ where: { id: c.tenantId } });
+      const t = await tx.tenant.update({ where: { id: c.tenantId }, data });
+      const pick = (x: typeof t) => ({ allowSelfApproval: x.allowSelfApproval, acceptanceVerification: x.acceptanceVerification });
+      await audit(tx, { tenantId: c.tenantId, actorUserId: c.userId, action: 'workspace.settings_changed', entity: 'workspace', entityId: c.tenantId, before: pick(before), after: pick(t), requestId: c.requestId });
+      return pick(t);
+    });
+  }
+}
+
 @Controller('me')
 export class MeController {
   @Get()

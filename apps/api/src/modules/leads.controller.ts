@@ -7,22 +7,13 @@ import { idempotent } from '../platform/idempotency.js';
 import { newId } from '../platform/ids.js';
 import { problems } from '../platform/problem.js';
 import { idempotencyKey, ifMatch, V } from '../platform/validate.js';
+import { presentCustomer } from './customers.controller.js';
+import { afterCursor, employeeRefs, page as pageOf, pageLimit, parseCursor, splitAction, stamp } from '../platform/present.js';
 import type { Lead as LeadRow, Customer as CustomerRow } from '../generated/prisma/client.js';
 
 type Contact = { fullName: string; email: string | null; phone: string | null; jobTitle: string | null };
 const STATUSES = ['new', 'qualified', 'converted', 'disqualified'] as const;
 const FINAL = new Set(['converted', 'disqualified']);
-
-/** EmployeeRef for members of this tenant (membership id + account display name). */
-async function employeeRefs(tx: Tx, tenantId: string, ids: string[]) {
-  const ms = await tx.membership.findMany({ where: { tenantId, id: { in: [...new Set(ids)] } } });
-  const us = await tx.user.findMany({ where: { id: { in: ms.map((m) => m.userId) } } });
-  const names = new Map(us.map((u) => [u.id, u.displayName]));
-  const refs = new Map(ms.map((m) => [m.id, { id: m.id, displayName: names.get(m.userId) ?? '' }]));
-  return (id: string) => refs.get(id) ?? { id, displayName: '' };
-}
-const stamp = (r: { createdAt: Date; createdById: string; updatedAt: Date; updatedById: string }, ref: (id: string) => object) =>
-  ({ createdAt: r.createdAt.toISOString(), createdBy: ref(r.createdById), updatedAt: r.updatedAt.toISOString(), updatedBy: ref(r.updatedById) });
 
 async function present(tx: Tx, rows: LeadRow[]) {
   const ref = await employeeRefs(tx, rows[0]?.tenantId ?? '', rows.flatMap((r) => [r.ownerId, r.createdById, r.updatedById]));
@@ -33,11 +24,6 @@ async function present(tx: Tx, rows: LeadRow[]) {
   }));
 }
 type LeadDto = Awaited<ReturnType<typeof present>>[number];
-async function presentCustomer(tx: Tx, c: CustomerRow) {
-  const ref = await employeeRefs(tx, c.tenantId, [c.ownerId, c.createdById, c.updatedById]);
-  return { id: c.id, name: c.name, taxCode: c.taxCode, industry: c.industry, city: c.city, primaryContact: c.primaryContact, owner: ref(c.ownerId),
-    pipelineStage: c.pipelineStage, healthScore: null, sourceLeadId: c.sourceLeadId, audit: stamp(c, ref), version: c.version };
-}
 
 function readContact(v: V, required: boolean): Contact | undefined {
   const c = v.object('contact', required);
@@ -56,19 +42,12 @@ async function assertOwner(tx: Tx, v: V, tenantId: string, ownerId: string | und
 }
 const etag = (res: Response, version: number) => res.setHeader('ETag', `"${version}"`);
 
-const cursorOf = (r: LeadRow) => Buffer.from(JSON.stringify([r.createdAt.toISOString(), r.id])).toString('base64url');
-function parseCursor(c: string | undefined) {
-  if (!c) return undefined;
-  try { const [at, id] = JSON.parse(Buffer.from(c, 'base64url').toString()); return { at: new Date(at), id: String(id) }; }
-  catch { throw problems.badRequest('CURSOR_INVALID', 'Con trỏ phân trang không hợp lệ.'); }
-}
-
 @Controller('leads')
 export class LeadsController {
   @Get()
   async list(@Req() req: Request, @Query() q: Record<string, string | undefined>) {
     const c = await requireTenant(req, { permission: 'lead:read', module: 'crm' });
-    const limit = Math.min(100, Math.max(1, Number(q.limit ?? 25) || 25));
+    const limit = pageLimit(q.limit);
     if (q.status && !STATUSES.includes(q.status as never)) throw problems.validation([{ field: 'status', code: 'enum', message: 'Trạng thái không hợp lệ.' }]);
     const cur = parseCursor(q.cursor);
     const text = (q.q ?? '').trim().slice(0, 200);
@@ -76,18 +55,20 @@ export class LeadsController {
       const rows = await tx.lead.findMany({
         where: {
           ...(q.status ? { status: q.status } : {}),
-          ...(text ? { OR: [
-            { companyName: { contains: text, mode: 'insensitive' } },
-            { contact: { path: ['fullName'], string_contains: text } },
-            { contact: { path: ['email'], string_contains: text.toLowerCase() } },
-          ] } : {}),
-          ...(cur ? { OR: [{ createdAt: { lt: cur.at } }, { createdAt: cur.at, id: { lt: cur.id } }] } : {}),
+          AND: [
+            text ? { OR: [
+              { companyName: { contains: text, mode: 'insensitive' as const } },
+              { contact: { path: ['fullName'], string_contains: text } },
+              { contact: { path: ['email'], string_contains: text.toLowerCase() } },
+            ] } : {},
+            afterCursor(cur),
+          ],
         },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         take: limit + 1,
       });
-      const page = rows.slice(0, limit);
-      return { items: await present(tx, page), page: { hasMore: rows.length > limit, nextCursor: rows.length > limit ? cursorOf(page[page.length - 1]) : null } };
+      const p = pageOf(rows, limit);
+      return { items: await present(tx, p.items), page: p.page };
     });
   }
 
@@ -154,8 +135,7 @@ export class LeadsController {
   /** `POST /leads/{id}:qualify | :disqualify | :convert` (action suffix after the colon, contract style). */
   @Post(':ref')
   async action(@Req() req: Request, @Param('ref') ref: string, @Body() body: unknown, @Res({ passthrough: true }) res: Response) {
-    const i = ref.lastIndexOf(':');
-    const id = ref.slice(0, i); const verb = i > 0 ? ref.slice(i + 1) : '';
+    const [id, verb] = splitAction(ref);
     if (verb === 'qualify' || verb === 'disqualify') {
       const c = await requireTenant(req, { permission: 'lead:write', module: 'crm' });
       const version = ifMatch(req.header('if-match'));

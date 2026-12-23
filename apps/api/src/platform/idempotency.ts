@@ -10,7 +10,7 @@ export interface Outcome<T> { status: number; body: T }
  * (the loser hits the unique index, rolls back, and replays the winner). Same key + different body → 409.
  */
 export async function idempotent<T>(
-  o: { key: string | undefined; scope: string; actorId: string; fingerprint: unknown },
+  o: { key: string | undefined; scope: string; actorId: string; fingerprint: unknown; conflictCode?: string },
   inTx: (run: (tx: Tx) => Promise<Outcome<T>>) => Promise<Outcome<T>>,
   run: (tx: Tx) => Promise<Outcome<T>>,
 ): Promise<Outcome<T> & { replayed: boolean }> {
@@ -20,7 +20,7 @@ export async function idempotent<T>(
   const replay = async () => {
     const r = await db().idempotencyRecord.findUnique({ where });
     if (!r) return undefined;
-    if (r.requestHash !== hash) throw problems.conflict('IDEMPOTENCY_CONFLICT', 'Idempotency-Key đã được dùng cho một yêu cầu khác.');
+    if (r.requestHash !== hash) throw problems.conflict(o.conflictCode ?? 'IDEMPOTENCY_CONFLICT', 'Idempotency-Key đã được dùng cho một yêu cầu khác.');
     return { status: r.status, body: r.body as T, replayed: true };
   };
   const prior = await replay();
