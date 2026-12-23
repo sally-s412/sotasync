@@ -30,6 +30,10 @@ Design status legend: **Figma** = frame exists in file `iYc0gxmwtVWzvcwIHZOc1M` 
 | ERP Lite | Payment reversal (negative entry, original kept; replaces delete) | — | `/app/erp/receivables/:id`, `/app/erp/payments` | **Pending Figma** | FE Complete (Demo) | Reversal + balance restore + no double reversal tested | P1 |
 | ERP Lite | Payment history | 407:28289 | `/app/erp/payments` | Figma | FE Complete | Tested | P1 |
 | ERP Lite | Customer care tickets with SLA | 210:5213 | `/app/erp/tickets`, `/:id` | Figma (PoC) | FE Complete | Tested | P1 |
+| ERP Lite | SLA settings (targets per priority, business hours, pause when waiting); new tickets use them | — | `/app/erp/sla` | **Pending Figma** | FE Complete (Demo) | Edit + validation tested | P2 |
+| AI | Email suppression list enforced at recipient verification | — | `/app/ai/settings` | **Pending Figma** | FE Complete (Demo) | Suppressed address fails verification | P2 |
+| AI | Automation runs: steps, approval of sensitive steps, cancel, retry as new run | — | `/app/ai/runs`, `/:id` | **Pending Figma** | FE Complete (Demo, no engine) | Approve → queued (no delivery claim), retry tested | P2 |
+| Admin | Developers: API keys (shown once, last 4 stored, scopes, revoke), webhooks (https only, events, honest empty delivery log) | — | `/app/admin/developers` | **Pending Figma** | FE Complete (Demo, keys do not authenticate) | Tested | P2 |
 | Dashboard | Executive, sales, finance, operations | 407:28828 / 407:29373 / 407:29908 / 407:30441 | `/app/dash/*` | Figma | FE Complete | Drill-down links tested | P0 |
 | HRM Lite | Overview, directory, profile | 408:27159 / 408:27683 / 408:28258 | `/app/hrm`, `/app/hrm/employees`, `/:id` | Figma | FE Complete | Tested | P1 |
 | HRM Lite | Departments & positions, org chart | 408:28742 / 408:29243 | `/app/hrm/departments`, `/app/hrm/org` | Figma | FE Complete | Tested | P1 |

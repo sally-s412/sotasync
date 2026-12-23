@@ -498,3 +498,4 @@ a.home-mod:hover { border-color: var(--kk-primary); }
 .checklist li.no { color: var(--kk-text-muted); }
 .checklist li.no span { color: var(--kk-warning); }
 .tag-rev { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; font: 600 11px/18px var(--font-app); background: var(--kk-surface-alt); color: var(--kk-text-muted); }
+code.secret { font: 500 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 6px 10px; border-radius: 8px; background: var(--kk-surface); border: 1px solid var(--kk-border); word-break: break-all; user-select: all; }

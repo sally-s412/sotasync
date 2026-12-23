@@ -150,3 +150,12 @@ export interface AutomationRule {
   id: ID; name: string; trigger: string; condition: string; action: string; enabled: boolean; requiresApproval: boolean; module: 'crm' | 'erp' | 'edu' | 'hrm';
 }
 export interface AiSettings { tone: 'formal' | 'friendly'; language: 'vi' | 'en'; signature: string; requireReview: true; allowedDomainsOnly: boolean; dataScopes: Record<'crm' | 'erp' | 'hrm' | 'edu', boolean> }
+
+/* ---------- P2: mail suppression, developer access, AI runs (Demo) ---------- */
+export interface Suppression { email: string; reason: 'bounce' | 'complaint' | 'unsubscribe' | 'manual'; note?: string; at: ISODate; by: ID }
+/** Only a prefix and the last 4 characters are stored; the full key is shown once at creation. */
+export interface ApiKey { id: ID; name: string; prefix: string; last4: string; scopes: string[]; createdBy: ID; createdAt: ISODate; lastUsedAt?: ISODate; revokedAt?: ISODate; revokedBy?: ID }
+export interface Webhook { id: ID; url: string; events: string[]; enabled: boolean; secretLast4: string; createdBy: ID; createdAt: ISODate }
+export type AiRunStatus = 'queued' | 'running' | 'waiting_approval' | 'completed' | 'failed' | 'cancelled';
+export interface AiRunStep { name: string; status: 'done' | 'running' | 'waiting' | 'pending' | 'failed' | 'skipped' | 'rejected'; sensitive?: boolean; detail?: string; decidedBy?: ID; decidedAt?: ISODate; note?: string }
+export interface AiRun { id: ID; automationId?: ID; title: string; trigger: string; requestedBy: ID; createdAt: ISODate; updatedAt: ISODate; status: AiRunStatus; steps: AiRunStep[]; related?: RelatedRef; error?: string; retryOf?: ID }

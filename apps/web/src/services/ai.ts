@@ -4,7 +4,7 @@
  * send queue. Delivery requires a connected email integration; without it messages stay in the queue and are never shown as sent.
  */
 import type { Db } from '../data/seed';
-import type { Message, RelatedRef, AiSuggestion } from '../domain/types';
+import type { Message, RelatedRef, AiSuggestion, AiRun, Suppression } from '../domain/types';
 import { EMAIL_RE, invoiceBalance, invoiceState, quoteTotals, daysBetween } from '../domain/rules';
 import { accountName, assertCan, audit, fail, me, notify, userName } from './core';
 import { nextId, nowISO, today, update } from './store';
@@ -124,6 +124,7 @@ export function recipientChecks(d: Db, m: Message) {
     { id: 'known', label: 'Người nhận có trong hồ sơ liên quan', pass: known, detail: known ? 'Khớp với liên hệ đã lưu' : 'Không khớp liên hệ nào của hồ sơ này' },
     { id: 'domain', label: 'Tên miền khớp với khách hàng', pass: domainOk, detail: domainOk ? (domain || '—') : `${domain} khác tên miền đã lưu của khách hàng` },
     { id: 'consent', label: 'Có đồng ý nhận liên hệ', pass: consent, detail: consent ? 'Đã ghi nhận' : 'Chưa có đồng ý xử lý dữ liệu' },
+    (() => { const s = d.suppressions.find((x) => x.email.toLowerCase() === email); return { id: 'suppression', label: 'Không nằm trong danh sách chặn gửi', pass: !s, detail: s ? `Bị chặn: ${SUPPRESSION_LABEL[s.reason]}${s.note ? ` · ${s.note}` : ''}` : 'Không bị chặn' }; })(),
     { id: 'content', label: 'Nội dung đã được người duyệt xem lại', pass: !!m.reviewedBy, detail: m.reviewedBy ? userName(d, m.reviewedBy) : 'Chưa duyệt' },
   ];
 }
@@ -249,3 +250,69 @@ export function answer(d: Db, question: string): { text: string; links: { label:
   return null;
 }
 export const notifyQueued = (d: Db, m: Message) => notify(d, 'Email trong hàng đợi gửi', `${m.id} · ${m.to.email}`, `/app/ai/outbox/${m.id}`, 'ai');
+
+/* ---------- Suppression list: addresses that must not receive email (bounce, complaint, unsubscribe, manual). */
+export const SUPPRESSION_LABEL: Record<Suppression['reason'], string> = { bounce: 'Không gửi được (bounce)', complaint: 'Khách báo spam', unsubscribe: 'Khách huỷ đăng ký', manual: 'Chặn thủ công' };
+export function addSuppression(v: { email: string; reason: Suppression['reason']; note?: string }) {
+  return update((d) => {
+    assertCan(d, 'ai.settings');
+    const email = v.email.trim().toLowerCase();
+    if (!EMAIL_RE.test(email)) fail('Email không hợp lệ');
+    if (d.suppressions.some((s) => s.email.toLowerCase() === email)) fail('Email đã có trong danh sách chặn');
+    d.suppressions.unshift({ email, reason: v.reason, note: v.note?.trim() || undefined, at: nowISO(), by: d.currentUserId });
+    let held = 0;
+    for (const m of d.messages) if (m.to.email.toLowerCase() === email && ['verified', 'reviewed', 'draft'].includes(m.status)) { if (m.status === 'verified') { m.status = 'reviewed'; m.checks = recipientChecks(d, m); } held++; }
+    audit(d, 'settings', 'suppression', 'Thêm vào danh sách chặn gửi', `${email} · ${SUPPRESSION_LABEL[v.reason]}${held ? ` · ${held} email chưa gửi cần xác minh lại` : ''}`);
+    return held;
+  });
+}
+export function removeSuppression(email: string, reason: string) {
+  update((d) => {
+    assertCan(d, 'ai.settings');
+    if (!reason.trim()) fail('Nhập lý do gỡ chặn');
+    const s = d.suppressions.find((x) => x.email === email) ?? fail('Không tìm thấy');
+    if (s.reason === 'complaint') fail('Không gỡ chặn địa chỉ đã báo spam.');
+    d.suppressions = d.suppressions.filter((x) => x.email !== email);
+    audit(d, 'settings', 'suppression', 'Gỡ khỏi danh sách chặn gửi', `${email} · ${reason.trim()}`);
+  });
+}
+
+/* ---------- AI runs: each automation run is a list of steps; sensitive steps wait for a person. */
+const touch = (r: AiRun) => { r.updatedAt = nowISO(); };
+export function decideRunStep(id: string, approve: boolean, note?: string) {
+  return update((d) => {
+    assertCan(d, 'ai.send');
+    const r = d.aiRuns.find((x) => x.id === id) ?? fail('Không tìm thấy lượt chạy');
+    if (r.status !== 'waiting_approval') fail('Lượt chạy không chờ duyệt.');
+    const s = r.steps.find((x) => x.status === 'waiting')!;
+    if (!approve && !note?.trim()) fail('Nhập lý do từ chối');
+    Object.assign(s, { status: approve ? 'done' : 'rejected', decidedBy: d.currentUserId, decidedAt: nowISO(), note: note?.trim() || undefined });
+    if (approve && /hàng đợi/i.test(s.name)) s.detail = 'Đã vào hàng đợi — chưa có xác nhận giao nhận';
+    r.steps.filter((x) => x.status === 'pending').forEach((x) => { x.status = approve ? 'done' : 'skipped'; });
+    r.status = approve ? 'completed' : 'cancelled'; touch(r);
+    audit(d, 'ai', r.id, approve ? 'Duyệt bước nhạy cảm' : 'Từ chối bước nhạy cảm', `${s.name}${note ? ` · ${note}` : ''}`);
+    return r;
+  });
+}
+export function cancelRun(id: string) {
+  update((d) => {
+    assertCan(d, 'ai.use');
+    const r = d.aiRuns.find((x) => x.id === id) ?? fail('Không tìm thấy lượt chạy');
+    if (!['queued', 'running', 'waiting_approval'].includes(r.status)) fail('Lượt chạy đã kết thúc.');
+    r.steps.forEach((x) => { if (['pending', 'waiting', 'running'].includes(x.status)) x.status = 'skipped'; });
+    r.status = 'cancelled'; touch(r);
+    audit(d, 'ai', r.id, 'Huỷ lượt chạy', r.title);
+  });
+}
+/** Retry creates a new run linked to the failed one; the failed run stays as it was. */
+export function retryRun(id: string) {
+  return update((d) => {
+    assertCan(d, 'ai.use');
+    const r = d.aiRuns.find((x) => x.id === id) ?? fail('Không tìm thấy lượt chạy');
+    if (r.status !== 'failed') fail('Chỉ chạy lại lượt bị lỗi.');
+    const n: AiRun = { ...structuredClone(r), id: nextId(d, 'run', `RUN-${new Date().getFullYear()}-`), requestedBy: d.currentUserId, createdAt: nowISO(), updatedAt: nowISO(), status: 'queued', error: undefined, retryOf: r.id, steps: r.steps.map((s) => ({ name: s.name, status: 'pending', sensitive: s.sensitive })) };
+    d.aiRuns.unshift(n);
+    audit(d, 'ai', n.id, 'Chạy lại', `từ ${r.id}`);
+    return n;
+  });
+}

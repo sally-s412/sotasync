@@ -2,7 +2,7 @@
  * Seed dataset for a new workspace. Canonical records (Thép Đại Việt, BG-2026-0142, INV-2026-0388…, Trần Khánh Linh)
  * come from the Figma frames; the rest is generated deterministically so every module shares one consistent dataset.
  */
-import type { ErpPolicy,
+import type { AiRun, ApiKey, ErpPolicy, Suppression, Webhook,
   Account, Activity, AiSettings, AiSuggestion, Application, Approval, AuditEvent, AutomationRule, Contact, Department, Employee,
   Inquiry, Integration, Invoice, Lead, LeaveRequest, Message, Notification, Opportunity, Payment, Position, Preferences, Product,
   Program, Quote, Role, SalesOrder, Tenant, Ticket, User, Counselor,
@@ -20,9 +20,10 @@ export interface Db {
   programs: Program[]; inquiries: Inquiry[]; applications: Application[]; counselors: Counselor[];
   messages: Message[]; suggestions: AiSuggestion[]; automations: AutomationRule[]; aiSettings: AiSettings;
   policy: ErpPolicy;
+  suppressions: Suppression[]; apiKeys: ApiKey[]; webhooks: Webhook[]; aiRuns: AiRun[];
   counters: Record<string, number>;
 }
-export const DB_VERSION = 4;
+export const DB_VERSION = 5;
 
 export function createSeed(now = new Date()): Db {
   const T = todayISO(now);
@@ -477,6 +478,25 @@ export function createSeed(now = new Date()): Db {
       businessHours: { start: '08:00', end: '17:30', workdays: [1, 2, 3, 4, 5] }, pauseWhenWaiting: true,
     },
     aiSettings: { tone: 'formal', language: 'vi', signature: 'Trân trọng,\n{tên người gửi}\n{chức danh} · {công ty}', requireReview: true, allowedDomainsOnly: true, dataScopes: { crm: true, erp: true, hrm: false, edu: true } },
-    counters: { quote: 151, order: 56, invoice: 430, payment: 304, ticket: 218, lead: 0, account: 0, contact: 0, opp: 0, activity: 16, msg: 2218, leave: 91, emp: employees.length, inquiry: 330, app: 142, approval: 0, product: 0, user: 0, role: 0, audit: 8, notif: 5, sg: 5 },
+    suppressions: [
+      { email: `ketoan.cu@${domainOf('a-saomai')}`, reason: 'bounce', note: 'Hộp thư không tồn tại (người nhận đã nghỉ việc)', at: at(D(-20), '09:12'), by: 'u-chau' },
+      { email: `marketing@${domainOf('a-dongduong')}`, reason: 'unsubscribe', note: 'Khách yêu cầu ngừng nhận email giới thiệu', at: at(D(-9), '15:40'), by: 'u-son' },
+    ],
+    apiKeys: [
+      { id: 'key-1', name: 'Đồng bộ kế toán nội bộ', prefix: 'ss_demo_', last4: '7Q2k', scopes: ['erp.read'], createdBy: 'u-kim', createdAt: at(D(-30), '10:00'), lastUsedAt: at(D(-1), '23:00') },
+      { id: 'key-2', name: 'Báo cáo BI (đã thay)', prefix: 'ss_demo_', last4: 'b81Z', scopes: ['crm.read', 'erp.read'], createdBy: 'u-kim', createdAt: at(D(-90), '14:00'), revokedAt: at(D(-31), '09:00'), revokedBy: 'u-kim' },
+    ],
+    webhooks: [],
+    aiRuns: [
+      { id: 'RUN-2026-0412', automationId: 'au-1', title: 'Nhắc báo giá BG-2026-0149 chưa phản hồi', trigger: 'Báo giá đã gửi · khách chưa phản hồi sau 3 ngày', requestedBy: 'u-thuy', createdAt: at(D(0), '08:00'), updatedAt: at(D(0), '08:02'), status: 'waiting_approval', related: { type: 'quote', id: 'BG-2026-0149' },
+        steps: [{ name: 'Đọc báo giá và lịch sử trao đổi', status: 'done' }, { name: 'Soạn email nhắc theo mẫu đã duyệt', status: 'done', detail: 'Bản nháp tiếng Việt, giọng trang trọng' }, { name: 'Đưa email vào hàng đợi gửi', status: 'waiting', sensitive: true, detail: 'Gửi tới khách hàng bên ngoài — cần người duyệt' }] },
+      { id: 'RUN-2026-0411', automationId: 'au-3', title: 'Nhắc công nợ INV-2026-0402 quá hạn', trigger: 'Hoá đơn quá hạn > 7 ngày', requestedBy: 'u-chau', createdAt: at(D(-1), '08:00'), updatedAt: at(D(-1), '09:10'), status: 'completed', related: { type: 'invoice', id: 'INV-2026-0402' },
+        steps: [{ name: 'Đọc hoá đơn và lịch sử thanh toán', status: 'done' }, { name: 'Soạn thư nhắc công nợ', status: 'done' }, { name: 'Đưa thư vào hàng đợi gửi', status: 'done', sensitive: true, decidedBy: 'u-chau', decidedAt: at(D(-1), '09:10'), detail: 'Đã vào hàng đợi — chưa có xác nhận giao nhận' }] },
+      { id: 'RUN-2026-0410', automationId: 'au-2', title: 'Rà soát cơ hội không có hoạt động', trigger: 'Hằng ngày 08:00', requestedBy: 'u-son', createdAt: at(D(-1), '08:00'), updatedAt: at(D(-1), '08:01'), status: 'failed', error: 'Hết thời gian chờ khi đọc dữ liệu CRM. Chưa có bước nào thay đổi dữ liệu.',
+        steps: [{ name: 'Đọc danh sách cơ hội đang mở', status: 'failed', detail: 'Hết thời gian chờ' }, { name: 'Tạo gợi ý cho người phụ trách', status: 'skipped' }] },
+      { id: 'RUN-2026-0409', automationId: 'au-4', title: 'Gợi ý phân công thắc mắc mới', trigger: 'Thắc mắc chưa phân công sau 2 giờ', requestedBy: 'u-kim', createdAt: at(D(-2), '14:00'), updatedAt: at(D(-2), '14:20'), status: 'cancelled', related: { type: 'inquiry', id: 'q-linh' },
+        steps: [{ name: 'Đọc thắc mắc và nhóm ngành', status: 'done' }, { name: 'Phân công tư vấn viên', status: 'rejected', sensitive: true, decidedBy: 'u-kim', decidedAt: at(D(-2), '14:20'), note: 'Đã phân công thủ công' }] },
+    ],
+    counters: { run: 412, key: 2, hook: 0, quote: 151, order: 56, invoice: 430, payment: 304, ticket: 218, lead: 0, account: 0, contact: 0, opp: 0, activity: 16, msg: 2218, leave: 91, emp: employees.length, inquiry: 330, app: 142, approval: 0, product: 0, user: 0, role: 0, audit: 8, notif: 5, sg: 5 },
   };
 }

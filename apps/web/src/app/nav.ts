@@ -11,6 +11,7 @@ const AI: NavGroup = { id: 'ai', label: 'AI & Tự động hóa', icon: 'nav-ai'
   { label: 'Hàng đợi duyệt', to: '/app/ai/review', badge: 'outbox' },
   { label: 'Hàng đợi gửi', to: '/app/ai/outbox' },
   { label: 'Quy tắc tự động', to: '/app/ai/automations' },
+  { label: 'Lượt chạy tự động', to: '/app/ai/runs' },
   { label: 'Lịch sử AI', to: '/app/ai/history' },
   { label: 'Cài đặt AI', to: '/app/ai/settings', perm: 'ai.settings' },
 ] };
@@ -27,6 +28,7 @@ const ADMIN: NavGroup = { id: 'admin', label: 'Quản trị hệ thống', icon:
   { label: 'Vai trò & phân quyền', to: '/app/admin/roles', perm: 'admin.roles' },
   { label: 'Nhật ký kiểm toán', to: '/app/admin/audit', perm: 'admin.audit' },
   { label: 'Tích hợp', to: '/app/admin/integrations', perm: 'admin.settings' },
+  { label: 'Nhà phát triển', to: '/app/admin/developers', perm: 'admin.settings' },
   { label: 'Cài đặt chung', to: '/app/admin/settings', perm: 'admin.settings' },
 ] };
 
@@ -49,6 +51,7 @@ export const NAV: Record<Workspace, NavGroup[]> = {
       { label: 'Công nợ phải thu', to: '/app/erp/receivables' },
       { label: 'Lịch sử thanh toán', to: '/app/erp/payments' },
       { label: 'Chăm sóc khách hàng', to: '/app/erp/tickets' },
+      { label: 'Cài đặt SLA', to: '/app/erp/sla' },
     ] },
     { id: 'dash', label: 'Dashboard', icon: 'nav-dashboard', items: [
       { label: 'Điều hành', to: '/app/dash/executive', perm: 'dash.exec' },

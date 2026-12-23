@@ -2,7 +2,7 @@
  * No tax or accounting postings are computed here — amounts are quote totals agreed with the customer. */
 import type { Db } from '../data/seed';
 import type { EvidenceType, ErpPolicy, Invoice, Payment, Product, Quote, QuoteLine, SalesOrder, Ticket } from '../domain/types';
-import { canCreateOrder, invoiceBalance, orderPrerequisites, quoteNeedsApproval, quoteTotals } from '../domain/rules';
+import { addBusinessHours, canCreateOrder, invoiceBalance, orderPrerequisites, quoteNeedsApproval, quoteTotals } from '../domain/rules';
 import { assertCan, audit, can, fail, notify, userName } from './core';
 import { addDays } from '../data/seed/util';
 import { nextId, nowISO, today, uid, update } from './store';
@@ -323,8 +323,9 @@ export function saveTicket(v: Partial<Ticket> & Pick<Ticket, 'accountId' | 'subj
       if (before.priority !== t.priority) audit(d, 'ticket', t.id, 'Đổi mức ưu tiên', `${before.priority} → ${t.priority}`);
       return t;
     }
-    const hours = { urgent: 4, high: 8, medium: 48, low: 72 }[v.priority];
-    const t: Ticket = { description: '', status: 'open', comments: [], createdAt: nowISO(), slaDue: new Date(Date.now() + hours * 3600_000).toISOString().slice(0, 19), ...v, id: nextId(d, 'ticket', `TK-${year()}-`) } as Ticket;
+    const hours = d.policy.sla[v.priority as keyof typeof d.policy.sla].resolve;
+    const due = addBusinessHours(new Date(), hours, d.policy.businessHours);
+    const t: Ticket = { description: '', status: 'open', comments: [], createdAt: nowISO(), slaDue: due.toISOString().slice(0, 19), ...v, id: nextId(d, 'ticket', `TK-${year()}-`) } as Ticket;
     d.tickets.unshift(t);
     audit(d, 'ticket', t.id, 'Tạo yêu cầu hỗ trợ', t.subject);
     if (t.ownerId !== d.currentUserId) notify(d, 'Yêu cầu hỗ trợ mới', `${t.id} · ${t.subject}`, `/app/erp/tickets/${t.id}`, 'task', t.ownerId);
