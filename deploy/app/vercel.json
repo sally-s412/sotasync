@@ -1,0 +1,30 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "cd ../.. && npm ci",
+  "buildCommand": "cd ../.. && npm run build -w @sotasync/api && VITE_DATA_MODE=api npm run build -w @sotasync/web && rm -rf deploy/app/public && cp -r apps/web/dist deploy/app/public",
+  "outputDirectory": "public",
+  "functions": {
+    "api/[...path].mjs": {
+      "maxDuration": 30,
+      "includeFiles": "../../apps/api/dist/**"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/((?!api/|assets/|favicon\\.svg|brand/).*)",
+      "destination": "/"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-24 — Deploy configuration for the real app
+- `deploy/app`: a separate Vercel project config that serves the web app in api mode and the API as one Node function on the same domain. The Demo project is unchanged. Not deployed yet.
+- Operator script `workspace:create` to create a customer's first workspace (self-service creation stays off).
+- Steps: `docs/architecture/deploy-app-vercel.md`.
+
 ## 2026-12-24 — Backend: quotation to sales order
 - Customers API (list, search, create, update; tax code unique per workspace until D-W1-2).
 - Quotations: draft with server-calculated totals, edit by the owner, submit, approve / request changes (no self-approval by default), mark sent, customer response with an https evidence link, second-person verification of acceptance, expiry, contract record, history of every step.
