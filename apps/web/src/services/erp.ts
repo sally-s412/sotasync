@@ -1,8 +1,8 @@
 /** ERP Lite operations: catalog, quotes, approvals, customer acceptance, sales orders, receivables, manual payments, tickets.
  * No tax or accounting postings are computed here — amounts are quote totals agreed with the customer. */
 import type { Db } from '../data/seed';
-import type { Invoice, Payment, Product, Quote, QuoteLine, SalesOrder, Ticket } from '../domain/types';
-import { canCreateOrder, invoiceBalance, quoteNeedsApproval, quoteTotals } from '../domain/rules';
+import type { EvidenceType, ErpPolicy, Invoice, Payment, Product, Quote, QuoteLine, SalesOrder, Ticket } from '../domain/types';
+import { canCreateOrder, invoiceBalance, orderPrerequisites, quoteNeedsApproval, quoteTotals } from '../domain/rules';
 import { assertCan, audit, can, fail, notify, userName } from './core';
 import { addDays } from '../data/seed/util';
 import { nextId, nowISO, today, uid, update } from './store';
@@ -125,7 +125,17 @@ export function markQuoteSent(id: string, via: string) {
     return q;
   });
 }
-export function recordAcceptance(id: string, v: { accepted: boolean; by: string; channel: string; at: string; note?: string }) {
+export const EVIDENCE_LABEL: Record<EvidenceType, string> = {
+  signed_document: 'Hợp đồng / tài liệu đã ký', customer_email: 'Email xác nhận của khách', purchase_order: 'Đơn đặt hàng (PO) của khách', authorized_confirmation: 'Xác nhận của người có thẩm quyền (điện thoại, họp, Zalo)',
+};
+type EvidenceInput = { type: EvidenceType; ref: string; note?: string };
+function checkEvidence(ev?: EvidenceInput) {
+  if (!ev?.type || !EVIDENCE_LABEL[ev.type]) fail('Chọn loại bằng chứng');
+  if (!ev!.ref.trim()) fail('Nhập tham chiếu bằng chứng (tên tệp, số PO, tiêu đề email…)');
+  if (ev!.type === 'authorized_confirmation' && !ev!.note?.trim()) fail('Ghi chú nội dung xác nhận (ai, khi nào, qua kênh nào)');
+}
+/** Records the customer's answer. "Accepted" needs evidence and starts as unverified (Q5 proposal). */
+export function recordAcceptance(id: string, v: { accepted: boolean; by: string; channel: string; at: string; note?: string; evidence?: EvidenceInput }) {
   return update((d) => {
     assertCan(d, 'erp.edit');
     const q = d.quotes.find((x) => x.id === id) ?? fail('Không tìm thấy báo giá');
@@ -133,16 +143,75 @@ export function recordAcceptance(id: string, v: { accepted: boolean; by: string;
     if (!v.by.trim()) fail('Nhập người xác nhận phía khách hàng');
     if (v.at > today()) fail('Ngày xác nhận không được ở tương lai');
     if (v.accepted) {
+      checkEvidence(v.evidence);
       q.status = 'accepted';
-      q.acceptance = { at: v.at, by: v.by.trim(), channel: v.channel, recordedBy: d.currentUserId };
-      audit(d, 'quote', id, 'Ghi nhận khách chấp nhận', `${v.by} · ${v.channel}`);
+      q.acceptance = { at: v.at, by: v.by.trim(), channel: v.channel, recordedBy: d.currentUserId, recordedAt: nowISO(), evidence: { type: v.evidence!.type, ref: v.evidence!.ref.trim(), note: v.evidence!.note?.trim() || undefined }, verification: 'unverified' };
+      audit(d, 'quote', id, 'Ghi nhận khách chấp nhận', `${v.by} · ${EVIDENCE_LABEL[v.evidence!.type]}: ${v.evidence!.ref.trim()}`);
+      const verifiers = d.users.filter((u) => u.id !== d.currentUserId && u.id !== q.ownerId && u.status === 'active' && d.roles.find((r) => r.id === u.roleId)?.permissions.includes('erp.verify'));
+      verifiers.forEach((u) => notify(d, 'Bằng chứng chấp nhận chờ xác minh', `${q.id} · ${v.by.trim()}`, `/app/erp/quotes/${q.id}`, 'approval', u.id));
     } else {
+      if (!v.note?.trim()) fail('Nhập lý do khách từ chối');
       q.status = 'declined';
       audit(d, 'quote', id, 'Ghi nhận khách từ chối', v.note);
       const o = d.opportunities.find((x) => x.id === q.opportunityId);
       if (o && !['won', 'lost'].includes(o.stage)) o.stage = 'negotiation';
     }
     return q;
+  });
+}
+/** After a rejected verification the recorder adds new evidence; the old evidence stays in the history. */
+export function resubmitEvidence(id: string, ev: EvidenceInput) {
+  return update((d) => {
+    assertCan(d, 'erp.edit');
+    const q = d.quotes.find((x) => x.id === id) ?? fail('Không tìm thấy báo giá');
+    if (q.status !== 'accepted' || q.acceptance?.verification !== 'rejected') fail('Chỉ bổ sung bằng chứng khi bằng chứng trước bị từ chối.');
+    checkEvidence(ev);
+    q.acceptance = { ...q.acceptance!, recordedBy: d.currentUserId, recordedAt: nowISO(), evidence: { type: ev.type, ref: ev.ref.trim(), note: ev.note?.trim() || undefined }, verification: 'unverified', verifiedBy: undefined, verifiedAt: undefined, verifyNote: undefined };
+    audit(d, 'quote', id, 'Bổ sung bằng chứng chấp nhận', `${EVIDENCE_LABEL[ev.type]}: ${ev.ref.trim()}`);
+    return q;
+  });
+}
+/** Independent check by someone other than the recorder and the quote owner. */
+export function canVerifyAcceptance(d: Db, q: Quote) {
+  return can(d, 'erp.verify') && q.acceptance?.verification === 'unverified' && d.currentUserId !== q.acceptance.recordedBy && d.currentUserId !== q.ownerId;
+}
+export function verifyAcceptance(id: string, decision: 'verified' | 'rejected', note?: string) {
+  return update((d) => {
+    assertCan(d, 'erp.verify');
+    const q = d.quotes.find((x) => x.id === id) ?? fail('Không tìm thấy báo giá');
+    const a = q.acceptance;
+    if (!a || a.verification !== 'unverified') return fail('Không có bằng chứng nào đang chờ xác minh.');
+    if (d.currentUserId === a.recordedBy || d.currentUserId === q.ownerId) fail('Người ghi nhận hoặc người phụ trách báo giá không được tự xác minh.');
+    if (decision === 'rejected' && !note?.trim()) fail('Nhập lý do từ chối bằng chứng');
+    Object.assign(a, { verification: decision, verifiedBy: d.currentUserId, verifiedAt: nowISO(), verifyNote: note?.trim() || undefined });
+    audit(d, 'quote', id, decision === 'verified' ? 'Xác minh bằng chứng chấp nhận' : 'Từ chối bằng chứng chấp nhận', note);
+    notify(d, decision === 'verified' ? 'Bằng chứng đã được xác minh' : 'Bằng chứng bị từ chối', `${q.id}${note ? ` · ${note}` : ''}`, `/app/erp/quotes/${q.id}`, 'approval', a.recordedBy);
+    return q;
+  });
+}
+export function recordContract(id: string, v: { number: string; signedAt: string }) {
+  return update((d) => {
+    assertCan(d, 'erp.edit');
+    const q = d.quotes.find((x) => x.id === id) ?? fail('Không tìm thấy báo giá');
+    if (q.status !== 'accepted') fail('Ghi nhận hợp đồng sau khi khách chấp nhận báo giá.');
+    if (q.contract) fail(`Báo giá đã có hợp đồng ${q.contract.number}`);
+    if (!v.number.trim()) fail('Nhập số hợp đồng');
+    if (!v.signedAt || v.signedAt > today()) fail('Ngày ký không hợp lệ');
+    q.contract = { number: v.number.trim(), signedAt: v.signedAt, recordedBy: d.currentUserId, recordedAt: nowISO() };
+    audit(d, 'quote', id, 'Ghi nhận hợp đồng', `${q.contract.number} · ký ${v.signedAt}`);
+    return q;
+  });
+}
+export function savePolicy(patch: Partial<ErpPolicy>) {
+  update((d) => {
+    assertCan(d, 'admin.settings');
+    const next = { ...d.policy, ...patch };
+    if (!(next.contractThreshold >= 0)) fail('Ngưỡng giá trị không hợp lệ');
+    for (const [k, s] of Object.entries(next.sla)) if (!(s.response > 0 && s.resolve >= s.response)) fail(`SLA mức ${k}: thời gian xử lý phải ≥ thời gian phản hồi và > 0`);
+    if (!/^\d{2}:\d{2}$/.test(next.businessHours.start) || !/^\d{2}:\d{2}$/.test(next.businessHours.end) || next.businessHours.start >= next.businessHours.end) fail('Giờ làm việc không hợp lệ');
+    if (!next.businessHours.workdays.length) fail('Chọn ít nhất một ngày làm việc');
+    d.policy = next;
+    audit(d, 'settings', 'policy', 'Cập nhật chính sách', Object.keys(patch).join(', '));
   });
 }
 /** Quote → Sales Order (+ first-milestone invoice). Milestones are parsed from "40% khi ký, 40% …" terms. */
@@ -156,7 +225,7 @@ export function createOrder(quoteId: string) {
   return update((d) => {
     assertCan(d, 'erp.edit');
     const q = d.quotes.find((x) => x.id === quoteId) ?? fail('Không tìm thấy báo giá');
-    if (!canCreateOrder(q)) fail(q.orderId ? `Báo giá đã có đơn bán ${q.orderId}` : 'Cần duyệt nội bộ và xác nhận của khách trước khi tạo đơn bán.');
+    if (!canCreateOrder(q, d.policy)) fail(q.orderId ? `Báo giá đã có đơn bán ${q.orderId}` : `Chưa đủ điều kiện tạo đơn bán: ${orderPrerequisites(q, d.policy).filter((x) => !x.ok).map((x) => x.label.toLowerCase()).join('; ')}.`);
     const total = quoteTotals(q).total;
     const ms = parseMilestones(q.paymentTerms);
     const so: SalesOrder = { id: nextId(d, 'order', `SO-${year()}-`), quoteId, accountId: q.accountId, ownerId: q.ownerId, status: 'open', total, createdAt: nowISO(),
@@ -221,13 +290,23 @@ export function recordPayment(v: Omit<Payment, 'id' | 'recordedAt' | 'recordedBy
     return { payment: p, remaining };
   });
 }
-export function voidPayment(id: string, reason: string) {
-  update((d) => {
+/** Reversal: never deletes. Adds a negative entry linked to the original, which stays visible as "reversed". */
+export function reversePayment(id: string, reason: string) {
+  return update((d) => {
     assertCan(d, 'erp.payment');
-    if (!reason.trim()) fail('Nhập lý do huỷ ghi nhận');
-    const p = d.payments.find((x) => x.id === id) ?? fail('Không tìm thấy');
-    d.payments = d.payments.filter((x) => x.id !== id);
-    audit(d, 'invoice', p.invoiceId, 'Huỷ ghi nhận thanh toán', `${p.id} · ${fmt(p.amount)} · ${reason}`);
+    if (!reason.trim()) fail('Nhập lý do đảo bút toán');
+    const p = d.payments.find((x) => x.id === id) ?? fail('Không tìm thấy phiếu thu');
+    if (p.reversalOf) fail('Không đảo một bút toán đảo.');
+    if (p.reversedBy) fail(`Phiếu đã được đảo bởi ${p.reversedBy}`);
+    const r: Payment = { id: nextId(d, 'payment', `PT-${year()}-`), invoiceId: p.invoiceId, amount: -p.amount, date: today(), method: p.method, reference: `Đảo ${p.id}`, note: reason.trim(), recordedBy: d.currentUserId, recordedAt: nowISO(), reversalOf: p.id };
+    p.reversedBy = r.id;
+    d.payments.unshift(r);
+    const inv = d.invoices.find((x) => x.id === p.invoiceId)!;
+    const { remaining } = invoiceBalance(inv, d.payments);
+    audit(d, 'invoice', inv.id, 'Đảo bút toán thanh toán', `${p.id} → ${r.id} · ${fmt(-p.amount)} · ${reason.trim()} · còn ${fmt(remaining)}`);
+    const so = inv.orderId ? d.orders.find((x) => x.id === inv.orderId) : undefined;
+    if (so?.status === 'completed' && remaining > 0) { so.status = 'in_progress'; audit(d, 'order', so.id, 'Mở lại đơn bán do đảo thanh toán', r.id); }
+    return { reversal: r, remaining };
   });
 }
 

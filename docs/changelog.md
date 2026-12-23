@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-23 — Demo P1 (ERP controls)
+- Customer acceptance now needs evidence (signed document, customer email, PO, or authorised confirmation with a note) and starts as "awaiting verification".
+- A different user with the new `erp.verify` permission (default: Sales Manager, Finance, Owner), who is neither the recorder nor the quote owner, verifies or rejects the evidence; rejected evidence is replaced by new evidence, the history keeps both.
+- Contract record on accepted quotes. Sales Order creation shows a prerequisite checklist: approval, accepted with evidence, verified, contract when required by the setting, no existing order.
+- Contract rule is an editable Demo setting (Admin → Settings), default "required from 50,000,000 ₫" — the PO register Q4/Q5 proposal, not an approved policy.
+- Approval history card lists every approval round of a quote with decision, approver and reason.
+- Payments are no longer deleted: "Reverse entry" adds a negative entry linked to the original; the original stays, marked reversed. Balances and completed orders update.
+- Demo data version 4 (stored demo data resets once).
+
 ## 2026-12-09 — branch `claude/fe-full-product`
 - Source build replaces the static `dist` commit; Vercel builds with `npm run build` (`vercel.json`).
 - BrowserRouter with path URLs; old `/#/…` links redirect.

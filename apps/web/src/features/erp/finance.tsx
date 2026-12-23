@@ -5,7 +5,7 @@ import { INVOICE_STATE, ORDER_STATUS, PRIORITY, TICKET_STATUS } from '../../doma
 import { agingBucket, invoiceBalance, invoiceState, quoteTotals } from '../../domain/rules';
 import { useDb, today, nowISO } from '../../services/store';
 import { accountName, can, userName } from '../../services/core';
-import { commentTicket, issueMilestoneInvoice, recordPayment, saveTicket, setOrderStatus, validatePayment, voidPayment } from '../../services/erp';
+import { commentTicket, issueMilestoneInvoice, recordPayment, saveTicket, setOrderStatus, validatePayment, reversePayment } from '../../services/erp';
 import { createDraft } from '../../services/ai';
 import { Btn, Card, Pill } from '../../components/ui/primitives';
 import { BarList, DL, DataTable, FormDrawer, History, Kpi, NotFoundCard, confirmDialog, run, toast, useLoading } from '../../components/kit/kit';
@@ -170,8 +170,8 @@ export function InvoiceDetail() {
       <div className="dgrid">
         <Card pad={false} title="Lịch sử thanh toán">
           <table className="tbl"><thead><tr><th>Phiếu</th><th>Ngày nhận</th><th>Hình thức</th><th>Chứng từ</th><th className="num">Số tiền</th><th>Người ghi nhận</th><th /></tr></thead><tbody>
-            {pays.map((p) => <tr key={p.id}><td>{p.id}</td><td>{dt(p.date)}</td><td>{p.method === 'cash' ? 'Tiền mặt' : 'Chuyển khoản'}</td><td>{p.reference ?? '—'}{p.note && <small>{p.note}</small>}</td><td className="num">{vnd(p.amount)}</td><td>{userName(d, p.recordedBy)}<small>{dtt(p.recordedAt)}</small></td>
-              <td className="actions">{can(d, 'erp.payment') && <button className="link" style={{ color: 'var(--kk-danger)' }} onClick={async () => { const r = await confirmDialog({ title: `Huỷ ghi nhận ${p.id}?`, body: 'Dùng khi ghi nhận nhầm. Lịch sử huỷ được lưu lại.', input: { label: 'Lý do', required: true }, danger: true, confirm: 'Huỷ ghi nhận' }); if (r) run(() => voidPayment(p.id, r), 'Đã huỷ ghi nhận thanh toán'); }}>Huỷ</button>}</td></tr>)}
+            {pays.map((p) => <tr key={p.id} data-reversed={p.reversedBy ? 'true' : undefined} style={p.reversedBy ? { color: 'var(--kk-text-muted)' } : undefined}><td>{p.id}{p.reversedBy && <span className="tag-rev">Đã đảo · {p.reversedBy}</span>}{p.reversalOf && <span className="tag-rev">Bút toán đảo</span>}</td><td>{dt(p.date)}</td><td>{p.method === 'cash' ? 'Tiền mặt' : 'Chuyển khoản'}</td><td>{p.reference ?? '—'}{p.note && <small>{p.note}</small>}</td><td className="num">{vnd(p.amount)}</td><td>{userName(d, p.recordedBy)}<small>{dtt(p.recordedAt)}</small></td>
+              <td className="actions">{can(d, 'erp.payment') && !p.reversalOf && !p.reversedBy && <button className="link" style={{ color: 'var(--kk-danger)' }} onClick={async () => { const r = await confirmDialog({ title: `Đảo bút toán ${p.id}?`, body: `Tạo một bút toán âm ${vnd(-p.amount)} liên kết với ${p.id}. Phiếu gốc vẫn được giữ, không bị xoá.`, input: { label: 'Lý do đảo (ví dụ: ghi nhận nhầm hoá đơn, ngân hàng hoàn tiền)', required: true }, danger: true, confirm: 'Đảo bút toán' }); if (r) run(() => reversePayment(p.id, r), 'Đã đảo bút toán, số còn phải thu đã cập nhật'); }}>Đảo bút toán</button>}</td></tr>)}
           </tbody></table>
           {!pays.length && <p className="note" style={{ padding: 20 }}>Chưa có khoản thanh toán nào được ghi nhận.</p>}
         </Card>
@@ -190,11 +190,11 @@ export function PaymentsPage() {
   const loading = useLoading();
   return (
     <>
-      <Header crumbs={['ERP Lite']} title="Lịch sử thanh toán" sub="Các khoản thu đã được kế toán đối chiếu và ghi nhận thủ công." />
+      <Header crumbs={['ERP Lite']} title="Lịch sử thanh toán" sub="Các khoản thu đã được kế toán đối chiếu và ghi nhận thủ công. Ghi nhận sai được đảo bằng bút toán âm, không xoá." />
       <DataTable rows={d.payments} loading={loading} initialSort={{ key: 'date', dir: 'desc' }} search={(p) => `${p.id} ${p.invoiceId} ${p.reference ?? ''} ${accountName(d, d.invoices.find((i) => i.id === p.invoiceId)?.accountId)}`}
         filters={[{ key: 'method', label: 'Hình thức', options: [{ value: 'bank_transfer', label: 'Chuyển khoản' }, { value: 'cash', label: 'Tiền mặt' }], test: (p, v) => p.method === v }]}
         cols={[
-          { key: 'id', label: 'Phiếu', sort: (p) => p.id, render: (p) => p.id },
+          { key: 'id', label: 'Phiếu', sort: (p) => p.id, render: (p) => <>{p.id}{p.reversedBy && <span className="tag-rev">Đã đảo</span>}{p.reversalOf && <span className="tag-rev">Đảo {p.reversalOf}</span>}</> },
           { key: 'inv', label: 'Hoá đơn', sort: (p) => p.invoiceId, render: (p) => <><Link className="id" to={`/app/erp/receivables/${p.invoiceId}`}>{p.invoiceId}</Link><small>{accountName(d, d.invoices.find((i) => i.id === p.invoiceId)?.accountId)}</small></> },
           { key: 'date', label: 'Ngày nhận', sort: (p) => p.date, render: (p) => dt(p.date) },
           { key: 'method', label: 'Hình thức', render: (p) => (p.method === 'cash' ? 'Tiền mặt' : 'Chuyển khoản') },

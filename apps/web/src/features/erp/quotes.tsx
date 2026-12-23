@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import type { Product, QuoteLine } from '../../domain/types';
+import type { EvidenceType, Product, QuoteLine } from '../../domain/types';
 import { PRODUCT_TYPE, QUOTE_STATUS } from '../../domain/labels';
-import { APPROVAL_POLICY, lineGross, lineTotal, quoteNeedsApproval, quoteTotals } from '../../domain/rules';
+import { APPROVAL_POLICY, canCreateOrder, contractRequired, lineGross, lineTotal, orderPrerequisites, quoteNeedsApproval, quoteTotals } from '../../domain/rules';
 import { useDb, today } from '../../services/store';
 import { accountName, can, userName } from '../../services/core';
-import { createOrder, decideQuote, markQuoteSent, newLine, recordAcceptance, saveProduct, saveQuote, submitQuote, toggleProduct, validateQuote, type QuoteDraft } from '../../services/erp';
+import { EVIDENCE_LABEL, canVerifyAcceptance, createOrder, decideQuote, markQuoteSent, newLine, recordAcceptance, recordContract, resubmitEvidence, saveProduct, verifyAcceptance, saveQuote, submitQuote, toggleProduct, validateQuote, type QuoteDraft } from '../../services/erp';
 import { createDraft } from '../../services/ai';
 import { Btn, Card, Field, Pill } from '../../components/ui/primitives';
 import { DL, DataTable, FormDrawer, History, NotFoundCard, confirmDialog, run, toast, useLoading } from '../../components/kit/kit';
@@ -162,6 +162,8 @@ export function QuoteDetail() {
   const d = useDb();
   const nav = useNavigate();
   const [acc, setAcc] = useState<null | boolean>(null);
+  const [evi, setEvi] = useState(false);
+  const [ctr, setCtr] = useState(false);
   const q = d.quotes.find((x) => x.id === id);
   if (!q) return <NotFoundCard what="báo giá" back="/app/erp/quotes" />;
   const t = quoteTotals(q);
@@ -173,8 +175,25 @@ export function QuoteDetail() {
     { k: 'Duyệt nội bộ', done: !!q.decision && q.status !== 'changes' && q.status !== 'rejected', at: q.decision?.at, cur: q.status === 'pending' },
     { k: 'Gửi khách', done: !!q.sentAt || q.status === 'accepted', at: q.sentAt },
     { k: 'Khách chấp nhận', done: q.status === 'accepted', at: q.acceptance?.at },
+    { k: 'Xác minh bằng chứng', done: q.acceptance?.verification === 'verified', at: q.acceptance?.verification === 'verified' ? q.acceptance.verifiedAt : undefined, cur: q.status === 'accepted' && q.acceptance?.verification !== 'verified' },
     { k: 'Đơn bán', done: !!q.orderId },
   ];
+  const prereq = orderPrerequisites(q, d.policy);
+  const orderReady = canCreateOrder(q, d.policy);
+  const verifyable = canVerifyAcceptance(d, q);
+  const ver = q.acceptance?.verification;
+  const verify = async (k: 'verified' | 'rejected') => {
+    const r = await confirmDialog({ title: k === 'verified' ? 'Xác minh bằng chứng chấp nhận?' : 'Từ chối bằng chứng?', body: q.acceptance?.evidence ? `${EVIDENCE_LABEL[q.acceptance.evidence.type]} · ${q.acceptance.evidence.ref}` : '', confirm: k === 'verified' ? 'Xác minh' : 'Từ chối', danger: k === 'rejected', input: { label: k === 'verified' ? 'Ghi chú (không bắt buộc)' : 'Lý do từ chối', required: k === 'rejected', multiline: true } });
+    if (r === false) return;
+    run(() => verifyAcceptance(q.id, k, r || undefined), k === 'verified' ? 'Đã xác minh bằng chứng' : 'Đã từ chối bằng chứng');
+  };
+  const rounds = d.approvals.filter((a) => a.kind === 'quote' && a.refId === q.id).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const evidenceFields = [
+    { name: 'type', label: 'Loại bằng chứng', type: 'select' as const, required: true, full: true, options: (Object.keys(EVIDENCE_LABEL) as EvidenceType[]).map((k) => ({ value: k, label: EVIDENCE_LABEL[k] })) },
+    { name: 'ref', label: 'Tham chiếu', required: true, full: true, hint: 'Tên tệp, số PO, tiêu đề email hoặc mã hợp đồng' },
+    { name: 'enote', label: 'Ghi chú', type: 'textarea' as const, full: true, hint: 'Bắt buộc với xác nhận qua điện thoại / họp / Zalo' },
+  ];
+  const evidenceValidate = (v: Record<string, unknown>): Record<string, string> => (v.type === 'authorized_confirmation' && !String(v.enote ?? '').trim() ? { enote: 'Ghi lại ai xác nhận, khi nào, qua kênh nào' } : {});
   const draftEmail = () => { const m = run(() => createDraft('quote_send', { type: 'quote', id: q.id })); if (m) nav(`/app/ai/compose/${m.id}`); };
   return (
     <>
@@ -187,12 +206,18 @@ export function QuoteDetail() {
           {q.status === 'approved' && can(d, 'ai.use') && <Btn kind="primary" icon="sparkles" onClick={draftEmail}>Soạn email gửi khách</Btn>}
           {q.status === 'approved' && editable && <Btn onClick={async () => { const r = await confirmDialog({ title: 'Đánh dấu đã gửi khách', body: 'Dùng khi báo giá đã được gửi ngoài SotaSync (email cá nhân, bản in, Zalo…).', input: { label: 'Kênh gửi', required: true, options: ['Email ngoài hệ thống', 'Bản in trực tiếp', 'Zalo', 'Khác'].map((x) => ({ value: x, label: x })) } }); if (r) run(() => markQuoteSent(q.id, r), 'Đã đánh dấu đã gửi khách'); }}>Đã gửi ngoài hệ thống</Btn>}
           {['sent', 'approved'].includes(q.status) && editable && <><Btn onClick={() => setAcc(false)}>Khách từ chối</Btn><Btn kind="primary" onClick={() => setAcc(true)}>Ghi nhận khách chấp nhận</Btn></>}
-          {q.status === 'accepted' && !q.orderId && editable && <Btn kind="primary" icon="arrow-right" onClick={async () => { if (await confirmDialog({ title: 'Tạo đơn bán?', body: `Tạo đơn bán ${vnd(t.total)} và công nợ đợt 1 theo điều khoản “${q.paymentTerms}”.`, confirm: 'Tạo đơn bán' })) { const r = run(() => createOrder(q.id)); if (r) { toast(`Đã tạo ${r.order.id} và ${r.invoice.id}`); nav(`/app/erp/orders/${r.order.id}`); } } }}>Tạo đơn bán</Btn>}
+          {verifyable && <><Btn kind="danger" onClick={() => verify('rejected')}>Từ chối bằng chứng</Btn><Btn kind="primary" icon="check" onClick={() => verify('verified')}>Xác minh bằng chứng</Btn></>}
+          {q.status === 'accepted' && ver === 'rejected' && editable && <Btn kind="primary" onClick={() => setEvi(true)}>Bổ sung bằng chứng</Btn>}
+          {q.status === 'accepted' && !q.contract && !q.orderId && editable && <Btn onClick={() => setCtr(true)}>Ghi nhận hợp đồng</Btn>}
+          {q.status === 'accepted' && !q.orderId && editable && !orderReady && <Btn disabled title="Chưa đủ điều kiện, xem danh sách điều kiện">Tạo đơn bán</Btn>}
+          {orderReady && editable && <Btn kind="primary" icon="arrow-right" onClick={async () => { if (await confirmDialog({ title: 'Tạo đơn bán?', body: `Tạo đơn bán ${vnd(t.total)} và công nợ đợt 1 theo điều khoản “${q.paymentTerms}”.`, confirm: 'Tạo đơn bán' })) { const r = run(() => createOrder(q.id)); if (r) { toast(`Đã tạo ${r.order.id} và ${r.invoice.id}`); nav(`/app/erp/orders/${r.order.id}`); } } }}>Tạo đơn bán</Btn>}
           {q.orderId && <Btn kind="primary" onClick={() => nav(`/app/erp/orders/${q.orderId}`)}>Xem {q.orderId}</Btn>}
         </>} />
       <ol className="flow">{steps.map((s) => <li key={s.k} className={s.done ? 'done' : s.cur ? 'cur' : ''}><b>{s.k}</b><span>{s.at ? dt(s.at) : s.cur ? 'Đang chờ' : '—'}</span></li>)}</ol>
       {q.status === 'changes' && <div className="banner warn"><span className="ic">!</span><div><b>Người duyệt yêu cầu sửa · {userName(d, q.decision?.by)}</b>{q.decision?.note}</div></div>}
       {q.status === 'rejected' && <div className="banner danger"><span className="ic">!</span><div><b>Báo giá bị từ chối</b>{q.decision?.note}</div></div>}
+      {q.status === 'accepted' && ver === 'unverified' && <div className="banner" data-state="acceptance-unverified"><span className="ic">⏳</span><div><b>Bằng chứng chấp nhận chờ xác minh</b>{verifyable ? 'Bạn có thể xác minh: kiểm tra bằng chứng khớp với báo giá và người xác nhận có thẩm quyền.' : 'Cần một người có quyền xác minh (mặc định: Trưởng nhóm kinh doanh, Kế toán, Ban giám đốc), khác người ghi nhận và người phụ trách, xác minh trước khi tạo đơn bán.'}</div></div>}
+      {q.status === 'accepted' && ver === 'rejected' && <div className="banner danger" data-state="acceptance-rejected"><span className="ic">!</span><div><b>Bằng chứng bị từ chối · {userName(d, q.acceptance?.verifiedBy)}</b>{q.acceptance?.verifyNote} — bổ sung bằng chứng mới để tiếp tục.</div></div>}
       {q.status === 'pending' && <div className="banner"><span className="ic">⏳</span><div><b>Đang chờ {userName(d, q.approverId)} duyệt</b>Chiết khấu tối đa {t.maxDiscount}% · Tổng {vnd(t.total)}</div></div>}
       <div className="dgrid">
         <div className="stack">
@@ -204,16 +229,26 @@ export function QuoteDetail() {
           {q.notes && <Card title="Ghi chú nội bộ"><p>{q.notes}</p></Card>}
         </div>
         <div className="stack">
-          <Card title="Chi tiết"><DL items={[['Khách hàng', <Link key="a" className="rl" to={`/app/crm/accounts/${q.accountId}`}>{accountName(d, q.accountId)}</Link>], ['Người nhận', contact ? <Link className="rl" to={`/app/crm/contacts/${contact.id}`}>{contact.name}</Link> : '—'], ['Cơ hội', q.opportunityId ? <Link className="rl" to={`/app/crm/opportunities/${q.opportunityId}`}>{d.opportunities.find((o) => o.id === q.opportunityId)?.name}</Link> : '—'], ['Hiệu lực đến', dt(q.validUntil)], ['Thanh toán', q.paymentTerms], ['Người duyệt', q.decision ? `${userName(d, q.decision.by)} · ${dtt(q.decision.at)}` : q.approverId ? userName(d, q.approverId) : '—'], ['Khách chấp nhận', q.acceptance ? `${q.acceptance.by} · ${q.acceptance.channel} · ${dt(q.acceptance.at)}` : '—']]} /></Card>
+          {['approved', 'sent', 'accepted'].includes(q.status) && <Card title="Điều kiện tạo đơn bán"><ul className="checklist" data-state="order-prereq">{prereq.map((x) => <li key={x.key} className={x.ok ? 'ok' : 'no'}><span aria-hidden>{x.ok ? '✓' : '○'}</span>{x.label}</li>)}</ul>
+            <p className="note">{contractRequired(q, d.policy) ? `Giá trị ${vnd(t.total)} cần hợp đồng theo cài đặt (${d.policy.contractRule === 'always' ? 'luôn bắt buộc' : `từ ${short(d.policy.contractThreshold)}`}).` : 'Giá trị này không bắt buộc hợp đồng theo cài đặt hiện tại.'}</p></Card>}
+          <Card title="Lịch sử phê duyệt">{rounds.length ? <ol className="rounds" data-state="approval-history">{rounds.map((a, i) => <li key={a.id}><b>Lượt {i + 1} · {a.id}</b><span>Gửi bởi {userName(d, a.requesterId)} · {dtt(a.createdAt)}</span><span><Status m={{ pending: { label: 'Chờ duyệt', tone: 'info' }, approved: { label: 'Đã duyệt', tone: 'success' }, changes: { label: 'Yêu cầu sửa', tone: 'warning' }, rejected: { label: 'Từ chối', tone: 'danger' } }} v={a.status} /> {a.decidedAt ? `${userName(d, a.approverId)} · ${dtt(a.decidedAt)}` : `chờ ${userName(d, a.approverId)}`}</span>{a.reason && <small>“{a.reason}”</small>}</li>)}</ol>
+            : q.decision?.by === 'system' ? <p className="note">Trong chính sách nên không cần duyệt · {dtt(q.decision.at)}</p> : q.decision ? <p className="note">Duyệt bởi {userName(d, q.decision.by)} · {dtt(q.decision.at)}</p> : <p className="note">Chưa gửi duyệt.</p>}</Card>
+          <Card title="Chi tiết"><DL items={[['Khách hàng', <Link key="a" className="rl" to={`/app/crm/accounts/${q.accountId}`}>{accountName(d, q.accountId)}</Link>], ['Người nhận', contact ? <Link className="rl" to={`/app/crm/contacts/${contact.id}`}>{contact.name}</Link> : '—'], ['Cơ hội', q.opportunityId ? <Link className="rl" to={`/app/crm/opportunities/${q.opportunityId}`}>{d.opportunities.find((o) => o.id === q.opportunityId)?.name}</Link> : '—'], ['Hiệu lực đến', dt(q.validUntil)], ['Thanh toán', q.paymentTerms], ['Người duyệt', q.decision ? `${userName(d, q.decision.by)} · ${dtt(q.decision.at)}` : q.approverId ? userName(d, q.approverId) : '—'], ['Khách chấp nhận', q.acceptance ? `${q.acceptance.by} · ${q.acceptance.channel} · ${dt(q.acceptance.at)}` : '—'], ['Bằng chứng', q.acceptance?.evidence ? <span key="ev">{EVIDENCE_LABEL[q.acceptance.evidence.type]} · {q.acceptance.evidence.ref}{q.acceptance.evidence.note && <small>{q.acceptance.evidence.note}</small>}</span> : '—'], ['Xác minh', !q.acceptance ? '—' : ver === 'verified' ? `Đã xác minh · ${userName(d, q.acceptance.verifiedBy)} · ${dtt(q.acceptance.verifiedAt!)}` : ver === 'rejected' ? `Bị từ chối · ${userName(d, q.acceptance.verifiedBy)}` : ver === 'unverified' ? 'Chờ xác minh' : '—'], ['Hợp đồng', q.contract ? `${q.contract.number} · ký ${dt(q.contract.signedAt)}` : '—']]} /></Card>
           <Card title="Email liên quan">{d.messages.filter((m) => m.related.type === 'quote' && m.related.id === q.id).map((m) => <p key={m.id}><Link className="rl" to={`/app/ai/outbox/${m.id}`}>{m.id}</Link> <span className="note">· {m.to.email}</span></p>)}{!d.messages.some((m) => m.related.type === 'quote' && m.related.id === q.id) && <p className="note">Chưa có email.</p>}</Card>
           <Card title="Lịch sử"><History id={q.id} extraIds={q.orderId ? [q.orderId] : []} /></Card>
         </div>
       </div>
       <FormDrawer open={acc !== null} onClose={() => setAcc(null)} title={acc ? 'Ghi nhận khách chấp nhận' : 'Ghi nhận khách từ chối'} submitLabel="Ghi nhận"
         sub="Ghi lại xác nhận đã nhận được từ khách hàng. SotaSync không tự thu thập chữ ký."
-        fields={[{ name: 'by', label: 'Người xác nhận phía khách', required: true, full: true }, { name: 'channel', label: 'Hình thức', type: 'select', required: true, options: ['Hợp đồng đã ký', 'Email xác nhận', 'Đơn đặt hàng (PO)', 'Xác nhận qua điện thoại'].map((x) => ({ value: x, label: x })) }, { name: 'at', label: 'Ngày xác nhận', type: 'date', required: true, max: undefined }, ...(acc ? [] : [{ name: 'note', label: 'Lý do từ chối', type: 'textarea' as const, required: true }])]}
-        initial={{ by: contact ? `${contact.name} · ${contact.title}` : '', channel: 'Email xác nhận', at: today(), note: '' }}
-        onSubmit={(v) => { recordAcceptance(q.id, { accepted: !!acc, by: String(v.by), channel: String(v.channel), at: String(v.at), note: String(v.note ?? '') }); toast(acc ? 'Đã ghi nhận khách chấp nhận. Bạn có thể tạo đơn bán.' : 'Đã ghi nhận khách từ chối'); }} />
+        fields={[{ name: 'by', label: 'Người xác nhận phía khách', required: true, full: true }, { name: 'channel', label: 'Hình thức', type: 'select', required: true, options: ['Hợp đồng đã ký', 'Email xác nhận', 'Đơn đặt hàng (PO)', 'Xác nhận qua điện thoại'].map((x) => ({ value: x, label: x })) }, { name: 'at', label: 'Ngày xác nhận', type: 'date', required: true, max: undefined }, ...(acc ? evidenceFields : [{ name: 'note', label: 'Lý do từ chối', type: 'textarea' as const, required: true }])]}
+        initial={{ by: contact ? `${contact.name} · ${contact.title}` : '', channel: 'Email xác nhận', at: today(), note: '', type: 'customer_email', ref: '', enote: '' }}
+        validate={acc ? evidenceValidate : undefined}
+        onSubmit={(v) => { recordAcceptance(q.id, { accepted: !!acc, by: String(v.by), channel: String(v.channel), at: String(v.at), note: String(v.note ?? ''), evidence: acc ? { type: v.type as EvidenceType, ref: String(v.ref ?? ''), note: String(v.enote ?? '') } : undefined }); toast(acc ? 'Đã ghi nhận khách chấp nhận. Bằng chứng đang chờ người khác xác minh.' : 'Đã ghi nhận khách từ chối'); }} />
+      <FormDrawer open={evi} onClose={() => setEvi(false)} title="Bổ sung bằng chứng" submitLabel="Gửi xác minh" sub="Bằng chứng cũ vẫn được giữ trong lịch sử." fields={evidenceFields} initial={{ type: 'signed_document', ref: '', enote: '' }} validate={evidenceValidate}
+        onSubmit={(v) => { resubmitEvidence(q.id, { type: v.type as EvidenceType, ref: String(v.ref ?? ''), note: String(v.enote ?? '') }); toast('Đã bổ sung bằng chứng, chờ xác minh'); }} />
+      <FormDrawer open={ctr} onClose={() => setCtr(false)} title="Ghi nhận hợp đồng" submitLabel="Ghi nhận" sub="Lưu số hợp đồng đã ký với khách. SotaSync không tạo hay ký hợp đồng."
+        fields={[{ name: 'number', label: 'Số hợp đồng', required: true, full: true }, { name: 'signedAt', label: 'Ngày ký', type: 'date', required: true }]} initial={{ number: '', signedAt: today() }}
+        onSubmit={(v) => { recordContract(q.id, { number: String(v.number), signedAt: String(v.signedAt) }); toast('Đã ghi nhận hợp đồng'); }} />
     </>
   );
 }

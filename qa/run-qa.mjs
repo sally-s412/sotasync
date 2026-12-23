@@ -109,7 +109,83 @@ await check('Record partial payment on invoice updates balance', async () => {
   ok(before !== after && /500\.000\.000/.test(after), 'payment not shown');
 });
 
+await check('P1: acceptance needs evidence; recorder cannot verify; another role verifies; contract gate; order created', async () => {
+  await reset(); await asUser('^Kinh doanh');
+  await go('/app/erp/quotes/BG-2026-0149');
+  await p.getByRole('button', { name: 'Ghi nhận khách chấp nhận' }).click();
+  await dialog().getByRole('button', { name: 'Ghi nhận', exact: true }).click();
+  await p.waitForTimeout(400);
+  ok(/Tham chiếu|kiểm tra các trường/i.test(await dialog().innerText()), 'evidence not required');
+  await dialog().getByLabel(/Tham chiếu/).fill('Email 20/12 từ khách xác nhận');
+  await dialog().getByRole('button', { name: 'Ghi nhận', exact: true }).click();
+  await p.waitForSelector('[data-state=acceptance-unverified]');
+  ok(!(await p.getByRole('button', { name: 'Xác minh bằng chứng' }).count()), 'recorder can verify');
+  ok(await p.getByRole('button', { name: 'Tạo đơn bán' }).isDisabled(), 'order allowed before verification');
+  ok(/○/.test(await p.locator('[data-state=order-prereq]').innerText()), 'checklist not shown');
+  await asUser('^Kế toán');
+  await go('/app/erp/quotes/BG-2026-0149');
+  await p.getByRole('button', { name: 'Xác minh bằng chứng' }).click();
+  await dialog().getByRole('button', { name: 'Xác minh', exact: true }).click();
+  await p.waitForTimeout(400);
+  ok(/Đã xác minh/.test(await body()), 'not verified');
+  await asUser('^Kinh doanh');
+  await go('/app/erp/quotes/BG-2026-0149');
+  if (await p.getByRole('button', { name: 'Ghi nhận hợp đồng' }).count() && await p.getByRole('button', { name: 'Tạo đơn bán' }).isDisabled()) {
+    await p.getByRole('button', { name: 'Ghi nhận hợp đồng' }).click();
+    await dialog().getByLabel(/Số hợp đồng/).fill('HĐ-DD-2026-007');
+    await dialog().getByRole('button', { name: 'Ghi nhận', exact: true }).click();
+    await p.waitForTimeout(400);
+  }
+  await p.getByRole('button', { name: 'Tạo đơn bán' }).click();
+  await dialog().getByRole('button', { name: 'Tạo đơn bán' }).click();
+  await p.waitForURL(/\/app\/erp\/orders\/SO-/);
+  await p.screenshot({ path: `${out}/p1-order-created.png` });
+});
+
+await check('P1: rejected evidence → resubmit → back to unverified', async () => {
+  await reset(); await asUser('^Kinh doanh');
+  await go('/app/erp/quotes/BG-2026-0145');
+  await p.getByRole('button', { name: 'Ghi nhận khách chấp nhận' }).click();
+  await dialog().getByLabel(/Tham chiếu/).fill('PO-NV-889');
+  await dialog().getByRole('button', { name: 'Ghi nhận', exact: true }).click();
+  await p.waitForSelector('[data-state=acceptance-unverified]');
+  await asUser('^Ban giám đốc');
+  await go('/app/erp/quotes/BG-2026-0145');
+  await p.getByRole('button', { name: 'Từ chối bằng chứng' }).click();
+  await dialog().getByRole('textbox').fill('PO chưa có chữ ký người có thẩm quyền');
+  await dialog().getByRole('button', { name: 'Từ chối', exact: true }).click();
+  await p.waitForSelector('[data-state=acceptance-rejected]');
+  await asUser('^Kinh doanh');
+  await go('/app/erp/quotes/BG-2026-0145');
+  await p.getByRole('button', { name: 'Bổ sung bằng chứng' }).click();
+  await dialog().getByLabel(/Tham chiếu/).fill('PO-NV-889 (bản có ký)');
+  await dialog().getByRole('button', { name: 'Gửi xác minh' }).click();
+  await p.waitForSelector('[data-state=acceptance-unverified]');
+});
+
+await check('P1: approval history lists rounds with decision and reason', async () => {
+  await go('/app/erp/quotes/BG-2026-0139');
+  const t = await p.locator('[data-state=approval-history]').innerText();
+  ok(/Lượt 1/.test(t) && /Yêu cầu sửa/.test(t) && /Chiết khấu triển khai 12%/.test(t), 'history incomplete: ' + t.slice(0, 120));
+});
+
+await check('P1: payment reversal keeps the original, adds a negative entry and restores the balance', async () => {
+  await reset(); await asUser('^Kế toán');
+  await go('/app/erp/receivables/INV-2026-0402');
+  const before = await p.locator('.kpis').innerText();
+  await p.getByRole('button', { name: 'Đảo bút toán' }).first().click();
+  await dialog().getByRole('textbox').fill('Ghi nhận nhầm hoá đơn');
+  await dialog().getByRole('button', { name: 'Đảo bút toán' }).click();
+  await p.waitForTimeout(500);
+  const t = await body();
+  ok(/PT-2026-0303/.test(t) && /Đã đảo/.test(t) && /Bút toán đảo/.test(t), 'original or reversal missing');
+  ok(!(await p.getByRole('button', { name: 'Đảo bút toán' }).count()), 'can reverse twice');
+  ok(before !== await p.locator('.kpis').innerText() && /86\.000\.000/.test(await p.locator('.kpis').innerText()), 'balance not restored');
+  await p.screenshot({ path: `${out}/p1-reversal.png` });
+});
+
 await check('Role matrix toggles a permission and audit records it', async () => {
+  await reset(); await asUser('^Ban giám đốc');
   await go('/app/admin/roles');
   const cb = p.getByRole('checkbox', { name: /Nhân viên kinh doanh: Dashboard · Tài chính/ });
   const was = await cb.isChecked();

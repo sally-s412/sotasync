@@ -23,9 +23,11 @@ Design status legend: **Figma** = frame exists in file `iYc0gxmwtVWzvcwIHZOc1M` 
 | CRM | CRM reports | 406:28582 | `/app/crm/reports` | Figma | FE Complete | Tested | P1 |
 | ERP Lite | Products & services | 407:26711 | `/app/erp/products` | Figma | FE Complete | Tested | P1 |
 | ERP Lite | Quotes list, builder, detail, acceptance | 210:5213 | `/app/erp/quotes`, `/new`, `/:id`, `/:id/edit` | Figma (PoC) | FE Complete | Approval → email → queued flow tested | P0 |
+| ERP Lite | Acceptance evidence + independent verification, contract record, Sales Order prerequisite checklist, approval history (Demo) | — | `/app/erp/quotes/:id` | **Pending Figma** | FE Complete (Demo) | Evidence required, self-verify blocked, reject → resubmit, contract gate tested | P1 |
 | ERP Lite | Quote approvals | 407:27273 / 407:27773 | `/app/erp/approvals`, `/:id` | Figma | FE Complete | Tested | P0 |
 | ERP Lite | Sales orders + milestone invoices | 210:5213 | `/app/erp/orders`, `/:id` | Figma (PoC) | FE Complete | Tested | P0 |
 | ERP Lite | Receivables + invoice detail + manual payment | 210:5213 | `/app/erp/receivables`, `/:id` | Figma (PoC) | FE Complete | Partial payment tested | P0 |
+| ERP Lite | Payment reversal (negative entry, original kept; replaces delete) | — | `/app/erp/receivables/:id`, `/app/erp/payments` | **Pending Figma** | FE Complete (Demo) | Reversal + balance restore + no double reversal tested | P1 |
 | ERP Lite | Payment history | 407:28289 | `/app/erp/payments` | Figma | FE Complete | Tested | P1 |
 | ERP Lite | Customer care tickets with SLA | 210:5213 | `/app/erp/tickets`, `/:id` | Figma (PoC) | FE Complete | Tested | P1 |
 | Dashboard | Executive, sales, finance, operations | 407:28828 / 407:29373 / 407:29908 / 407:30441 | `/app/dash/*` | Figma | FE Complete | Drill-down links tested | P0 |
