@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-25 — API reference page
+- `docs/api/index.html`: browsable API reference generated from the OpenAPI contracts and `rbac.ts` (`python3 docs/api/build.py`). Marks the five contract operations not served yet (contacts, customer timeline).
+
 ## 2026-12-25 — Readiness documents
 - Feature inventory matrix (Demo vs real app, per feature: FE/BE/DB/API/permission/tests/deployment/limits): `docs/product/feature-inventory-matrix.md`.
 - Vercel Preview readiness review with local evidence for the function entry: `docs/architecture/vercel-preview-readiness.md`. Deploy guide adds `NODEJS_HELPERS=0`.
