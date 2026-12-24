@@ -6,7 +6,7 @@ touched: it keeps the root `vercel.json` and mock mode.
 ## Shape
 One new Vercel project, Root Directory `deploy/app`:
 - The web app built with `VITE_DATA_MODE=api` is served as static files.
-- `deploy/app/api/[...path].mjs` is a Node function that runs the NestJS app from `apps/api` for every `/api/*`
+- `deploy/app/api/index.mjs` is a Node function that runs the NestJS app from `apps/api` for every `/api/*`
   request. Web and API share one domain, so the browser calls `/api/v1` with no CORS and no third-party cookies.
 - PostgreSQL on Neon (free tier approved, PO register Q2).
 

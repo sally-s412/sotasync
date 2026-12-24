@@ -79,7 +79,7 @@ jobs:
           psql "$TEST_ADMIN_URL" -c 'CREATE DATABASE vercelci'
           mkdir -p .vercel && echo '{"projectId":"prj_ci","orgId":"team_ci","settings":{"rootDirectory":"deploy/app","framework":null,"nodeVersion":"22.x"}}' > .vercel/project.json
           npx --yes vercel@69.10.0 build --yes
-          node qa/vercel-fn-smoke.mjs ".vercel/output/functions/api/[...path].func"
+          node qa/vercel-fn-smoke.mjs .vercel/output
           rm -rf .vercel
       - name: E2E lead, sales, CRM, care, email, AI and integrations slices (web in api mode against apps/api and PostgreSQL)
         env:
