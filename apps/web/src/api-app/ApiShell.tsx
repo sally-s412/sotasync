@@ -99,7 +99,10 @@ export function ApiShell() {
   const [sideOpen, setSideOpen] = useState(false);
   useEffect(() => setSideOpen(false), [loc.pathname]);
   useExpiry(s?.expiresAt);
-  if (!s) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname + loc.search)}&expired=1`} replace />;
+  // "Session ended" only when this page actually had a session (expiry, revoked token); a first visit just shows login.
+  const hadSession = useRef(false);
+  if (s) hadSession.current = true;
+  if (!s) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname + loc.search)}${hadSession.current ? '&expired=1' : ''}`} replace />;
   if (!s.tenantId) return <Navigate to="/workspaces" replace />;
   const mods = (s.modules ?? []) as ModuleKey[];
   const admin = s.role !== 'viewer';
