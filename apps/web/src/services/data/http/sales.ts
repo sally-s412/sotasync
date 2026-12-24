@@ -87,6 +87,12 @@ export interface Email { id: string; to: { address: string; name: string | null 
 export interface EmailSettings { configured: boolean; provider: string | null; from: string | null; restrictedToDomains: string[] }
 export interface Suppression { id: string; address: string; reason: 'bounce' | 'complaint' | 'unsubscribe' | 'manual'; note: string | null; active: boolean; createdAt: string; liftedAt: string | null; liftReason: string | null }
 
+/* ------------------------------------------------ AI (platform side) */
+export type AiCapability = 'summary' | 'draft_email' | 'suggest_followups';
+export interface AiSettings { connected: boolean; enabled: boolean; dailyRunLimit: number; capabilities: AiCapability[]; version: number }
+export interface AiRun { id: string; capability: AiCapability; subject: { type: string; id: string }; status: 'requested' | 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled'; output: { text?: string; draft?: { subject: string; body: string }; suggestions?: string[] } | null; usage: Record<string, unknown> | null; error: string | null; requestedBy: Ref; createdAt: string; completedAt: string | null; toolCalls?: { tool: string; decision: string; reason: string | null; at: string }[] }
+export interface AiApproval { id: string; runId: string; kind: 'mail.send'; payload: { customerId: string; customerName: string; to: string; toName: string | null; subject: string; body: string }; status: 'pending' | 'approved' | 'rejected'; assignee: Ref; decidedBy: Ref | null; decidedAt: string | null; reason: string | null; resultRef: string | null; createdAt: string; version: number }
+
 const enc = encodeURIComponent;
 type Q = Record<string, string | number | undefined>;
 
@@ -124,6 +130,14 @@ export const salesApi = {
   suppressions: () => request<{ items: Suppression[] }>('/email/suppressions'),
   addSuppression: (body: { address: string; reason: Suppression['reason']; note: string | null }) => request<Suppression>('/email/suppressions', { method: 'POST', body }),
   liftSuppression: (id: string, reason: string) => request<Suppression>(`/email/suppressions/${enc(id)}:lift`, { method: 'POST', body: { reason } }),
+
+  aiSettings: () => request<AiSettings>('/ai/settings'),
+  updateAiSettings: (version: number, body: { enabled?: boolean; dailyRunLimit?: number }) => request<AiSettings>('/ai/settings', { method: 'PATCH', body, ifMatchVersion: version }),
+  aiRuns: (q: Q = {}) => request<{ items: AiRun[] }>('/ai/runs', { query: q }),
+  startAiRun: (body: { capability: AiCapability; subject: { type: string; id: string }; instructions?: string | null }, key: string) => request<AiRun>('/ai/runs', { method: 'POST', body, idempotencyKey: key }),
+  cancelAiRun: (id: string) => request<AiRun>(`/ai/runs/${enc(id)}:cancel`, { method: 'POST' }),
+  aiApprovals: (q: Q = {}) => request<{ items: AiApproval[] }>('/ai/approvals', { query: q }),
+  decideAiApproval: (a: AiApproval, verb: 'approve' | 'reject', body: Record<string, unknown>) => request<AiApproval>(`/ai/approvals/${enc(a.id)}:${verb}`, { method: 'POST', body, ifMatchVersion: a.version }),
 
   quotations: (q: Q = {}) => request<Page<QuotationSummary>>('/quotations', { query: { limit: 100, ...q } }),
   quotation: (id: string) => request<Quotation>(`/quotations/${enc(id)}`),

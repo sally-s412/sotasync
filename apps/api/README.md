@@ -14,6 +14,7 @@ NestJS + Prisma + PostgreSQL backend for the SotaSync Production UI (`VITE_DATA_
 | Receivables | `GET/POST /invoices`, `GET /invoices/{id}`, `POST /invoices/{id}:cancel`, `POST /invoices/{id}/payments`, `POST /payments/{id}:reverse` | `invoices.yaml` |
 | Care | `GET/POST /tickets`, `GET /tickets/{id}`, `POST /tickets/{id}:reply|:note|:transition|:assign|:reprioritize`, `GET/PATCH /care/sla-policy` | `care.yaml` |
 | Email | `GET/POST /emails`, `GET /emails/{id}`, `POST /emails/{id}:retry`, `GET /email/settings`, `GET/POST /email/suppressions`, `POST /email/suppressions/{id}:lift`, `GET /internal/cron/email` (CRON_SECRET) | `email.yaml` |
+| AI (platform side) | `GET/PATCH /ai/settings`, `GET/POST /ai/runs`, `GET /ai/runs/{id}`, `POST /ai/runs/{id}:cancel`, `POST /ai/callbacks/runs` (HMAC), `POST /ai/tools/{tool}` (tools token + delegation), `GET /ai/approvals`, `POST /ai/approvals/{id}:approve|:reject` | `ai.yaml` |
 | Dashboard | `GET /dashboard` | `dashboard.yaml` |
 | Health | `GET /healthz`, `GET /readyz` | — |
 

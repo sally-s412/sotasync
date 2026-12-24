@@ -28,6 +28,7 @@ One new Vercel project, Root Directory `deploy/app`:
    | `ALLOW_WORKSPACE_CREATION` | leave unset (invitation-only); set `true` only on a test deployment |
    | `CRON_SECRET` | long random string; Vercel Cron sends it to `/api/v1/internal/cron/email` (retries of queued email) |
    | `EMAIL_PROVIDER`, `EMAIL_API_KEY`, `EMAIL_FROM` | optional. Unset = email stays **queued, never sent**, and the app says so. `resend` is the only adapter today; the key is a secret, the sender domain must be verified with the provider. Choosing a provider and sending customer data to it needs PO approval |
+   | `AI_SERVICE_URL`, `AI_SERVICE_KEY`, `AI_TOOLS_TOKEN`, `AI_CALLBACK_SECRET`, `AI_DELEGATION_SECRET` | optional; all five or the assistant shows "Chưa kết nối dịch vụ AI". Values agreed with the AI service owner per environment (Staging AI for Preview). `PUBLIC_API_URL` = this link, used for callbacks |
    | `EMAIL_ALLOWED_DOMAINS` | Preview/Staging only: comma list of recipient domains; anything else is recorded as `blocked` |
 5. **Deploy**, then check `https://<new-link>/api/v1/readyz` returns `{"status":"ok"}`.
 6. **First organisation:** the customer's owner registers on the new link, then the operator runs
@@ -51,7 +52,8 @@ dashboard, customers (with a 360 page), product catalogue, opportunities, activi
 verification, contract), draft sales orders, invoices, payments, payment reversal and invoice cancellation.
 Dashboard (live figures), customer care (tickets with SLA) and the email outbox (sends only when a provider is
 configured; otherwise queued) too.
-Not yet: AI, P2 (API keys, webhooks).
+AI assistant platform side (runs, signed callbacks, permission-checked tools, human approval of emails), working once the AI service is connected.
+Not yet: P2 (API keys, webhooks).
 
 ## Not verified yet
 - The function has been run locally behind a plain Node server (health, readiness, 401, 404 checks), not on Vercel.

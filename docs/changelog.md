@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-25 — Real app: AI assistant (platform side)
+- Per-workspace switch and daily limit (Cài đặt AI). Assistant panel on the customer page: summary, email draft, follow-up suggestions. Each request is recorded and sent to the separate AI service; status and output appear when it calls back.
+- The AI service reads data only through permission-checked tools, acting for the user who asked. Every read is logged, and contact details are never handed over. Emails it proposes wait on "Duyệt email AI" until that user approves; then they go through the outbox.
+- Without the AI service configured, the panel says "Chưa kết nối dịch vụ AI" and nothing is simulated. No AI engine in this repository.
+- Draft contract `ai.yaml`; 81 API tests; new E2E `qa/e2e-ai-slice.mjs` (6 checks, with a protocol stand-in for the AI service).
+
 ## 2026-12-25 — Real app: email outbox
 - Send email from the customer page, or with a ticket reply to the customer's main contact. Each message is written to an outbox in the same transaction, handed to the provider right after, and retried with backoff (5 attempts) by a scheduled job.
 - Honest states: waiting to send, provider accepted (with its message id), failed (with the reason, manual retry), blocked by the suppression list, or not allowed in a test environment. Without a configured provider nothing is sent and the screens say so.

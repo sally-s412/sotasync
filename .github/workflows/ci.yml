@@ -68,10 +68,17 @@ jobs:
       - run: npm ci
       - name: API integration tests (RLS, RBAC, audit, idempotency, If-Match)
         run: npm test -w @sotasync/api
-      - name: E2E lead, sales, CRM, care and email slices (web in api mode against apps/api and PostgreSQL)
+      - name: E2E lead, sales, CRM, care, email and AI slices (web in api mode against apps/api and PostgreSQL)
         env:
           DIRECT_URL: postgresql://postgres:ci-only-password@localhost:5432/e2e
           DATABASE_URL: postgresql://sotasync_app:ci-only-app-password@localhost:5432/e2e
+          # CI-only values: the AI E2E plays the AI service's protocol role on port 4199 (no AI logic, no real service).
+          AI_SERVICE_URL: http://127.0.0.1:4199
+          AI_SERVICE_KEY: ci-only-ai-service-key
+          AI_TOOLS_TOKEN: ci-only-ai-tools-token
+          AI_CALLBACK_SECRET: ci-only-ai-callback-secret
+          AI_DELEGATION_SECRET: ci-only-ai-delegation-secret
+          AI_STUB_PORT: '4199'
         run: |
           psql "$TEST_ADMIN_URL" -c 'CREATE DATABASE e2e'
           APP_DB_USER=sotasync_app APP_DB_PASSWORD=ci-only-app-password npm run db:migrate -w @sotasync/api
@@ -84,3 +91,4 @@ jobs:
           BASE=http://localhost:4175 DATABASE_URL="$DIRECT_URL" node qa/e2e-crm-slice.mjs
           BASE=http://localhost:4175 DATABASE_URL="$DIRECT_URL" node qa/e2e-care-slice.mjs
           BASE=http://localhost:4175 DATABASE_URL="$DIRECT_URL" node qa/e2e-email-slice.mjs
+          BASE=http://localhost:4175 DATABASE_URL="$DIRECT_URL" node qa/e2e-ai-slice.mjs

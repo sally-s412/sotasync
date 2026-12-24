@@ -16,11 +16,12 @@ import { ActivitiesController, OpportunitiesController } from './modules/pipelin
 import { SlaPolicyController, TicketsController } from './modules/care.controller.js';
 import { DashboardController } from './modules/dashboard.controller.js';
 import { CronController, EmailSettingsController, EmailsController } from './modules/email.controller.js';
-@Module({ controllers: [HealthController, AuthController, WorkspacesController, WorkspaceSettingsController, MeController, LeadsController, CustomersController, QuotationsController, SalesOrdersController, InvoicesController, PaymentsController, ProductsController, OpportunitiesController, ActivitiesController, TicketsController, SlaPolicyController, DashboardController, EmailsController, EmailSettingsController, CronController] })
+import { AiCallbackController, AiController, AiToolsController } from './modules/ai.controller.js';
+@Module({ controllers: [HealthController, AuthController, WorkspacesController, WorkspaceSettingsController, MeController, LeadsController, CustomersController, QuotationsController, SalesOrdersController, InvoicesController, PaymentsController, ProductsController, OpportunitiesController, ActivitiesController, TicketsController, SlaPolicyController, DashboardController, EmailsController, EmailSettingsController, CronController, AiController, AiCallbackController, AiToolsController] })
 class AppModule {}
 
 export async function createApp(): Promise<INestApplication> {
-  const app = await NestFactory.create(AppModule, { logger: ['error', 'warn'], bodyParser: true });
+  const app = await NestFactory.create(AppModule, { logger: ['error', 'warn'], bodyParser: true, rawBody: true });
   const http = app.getHttpAdapter().getInstance();
   http.disable('x-powered-by');
   http.set('trust proxy', 1);

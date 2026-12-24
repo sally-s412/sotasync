@@ -1,0 +1,115 @@
+openapi: 3.1.0
+info:
+  title: SotaSync — AI integration, platform side
+  version: 0.1.0-draft
+  description: |
+    DRAFT, implemented by `apps/api` per docs/architecture/ai-integration-contract.md (v0.1, to be confirmed with the
+    AI service owner). The platform does not run models. It records runs, starts them on the AI service
+    (`AI_SERVICE_URL/v1/runs`), accepts signed callbacks, serves tools under a per-run delegation, and holds
+    sensitive actions for human approval. Without the AI_* configuration, `POST /ai/runs` returns 503 AI_NOT_CONFIGURED.
+    Permissions: `ai:use` (every role except viewer), `workspace:settings` for settings, `email:send` to approve a send.
+    Per-workspace kill switch (`enabled`, off by default) and a rolling-24h run limit.
+servers:
+  - url: /api/v1
+paths:
+  /ai/settings:
+    get:
+      operationId: getAiSettings
+      responses: { '200': { description: Settings., content: { application/json: { schema: { $ref: '#/components/schemas/AiSettings' } } } } }
+    patch:
+      operationId: updateAiSettings
+      x-kimkim-permission: workspace:settings
+      parameters: [{ $ref: './common.yaml#/components/parameters/IfMatch' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { enabled: { type: boolean }, dailyRunLimit: { type: integer, minimum: 0, maximum: 10000 } } } } } }
+      responses: { '200': { description: Saved., content: { application/json: { schema: { $ref: '#/components/schemas/AiSettings' } } } } }
+  /ai/runs:
+    get:
+      operationId: listAiRuns
+      x-kimkim-permission: ai:use
+      description: The caller's own runs; members with audit:read see all.
+      parameters:
+        - { name: subjectType, in: query, schema: { type: string } }
+        - { name: subjectId, in: query, schema: { type: string } }
+      responses: { '200': { description: Runs., content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/AiRun' } } } } } } } }
+    post:
+      operationId: startAiRun
+      x-kimkim-permission: ai:use
+      description: The caller must also be allowed to read the subject. 409 AI_DISABLED / AI_QUOTA_EXCEEDED; 503 AI_NOT_CONFIGURED.
+      parameters: [{ $ref: './common.yaml#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [capability, subject]
+              properties:
+                capability: { type: string, enum: [summary, draft_email, suggest_followups] }
+                subject: { type: object, properties: { type: { type: string, enum: [customer, opportunity, ticket, quotation] }, id: { type: string } } }
+                instructions: { type: [string, 'null'], maxLength: 1000 }
+      responses: { '201': { description: Recorded and handed to the AI service (status queued) or failed to start., content: { application/json: { schema: { $ref: '#/components/schemas/AiRun' } } } } }
+  /ai/runs/{runId}:
+    get: { operationId: getAiRun, x-kimkim-permission: ai:use, parameters: [{ name: runId, in: path, required: true, schema: { type: string } }], responses: { '200': { description: Run with its tool calls. } } }
+  /ai/runs/{runId}:cancel:
+    post: { operationId: cancelAiRun, x-kimkim-permission: ai:use, parameters: [{ name: runId, in: path, required: true, schema: { type: string } }], responses: { '200': { description: Cancelled. } } }
+  /ai/callbacks/runs:
+    post:
+      operationId: aiRunCallback
+      security: []
+      description: |
+        Called by the AI service. `X-SotaSync-Signature: t=<unix>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">` with
+        AI_CALLBACK_SECRET; ±5 minutes. Idempotent by (runId, seq); events older than the last applied seq and
+        events after a terminal state are recorded but not applied. Output ≤ 64 KiB.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [runId, externalRunId, seq, status]
+              properties:
+                runId: { type: string }
+                externalRunId: { type: string }
+                seq: { type: integer, minimum: 1 }
+                status: { type: string, enum: [queued, running, succeeded, failed, cancelled] }
+                output: { type: object, description: '{ text?, draft?: {subject, body}, suggestions?: string[] }' }
+                usage: { type: object, description: 'Reported by the AI service, e.g. { model, inputTokens, outputTokens, latencyMs }' }
+                error: { type: [string, 'null'] }
+      responses: { '200': { description: '{ result: applied | duplicate | stale }' }, '401': { description: Bad signature. } }
+  /ai/tools/{tool}:
+    post:
+      operationId: callAiTool
+      security: []
+      description: |
+        Called by the AI service with `Authorization: Bearer AI_TOOLS_TOKEN` and `X-Delegation` (the token it received
+        for the run; 15 minutes). Membership, role permissions, the kill switch and the run's state are checked live on
+        every call, and every call is recorded (arguments redacted). Tools: crm.get_account_overview, crm.search,
+        crm.list_activities, erp.get_quote, finance.get_receivables (read, minimised, no contact details);
+        mail.create_draft (inert); mail.request_send (creates a pending human approval; needs email:send).
+      parameters: [{ name: tool, in: path, required: true, schema: { type: string } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { args: { type: object } } } } } }
+      responses: { '200': { description: '{ tool, result }' }, '401': { description: Bad token or delegation. }, '403': { description: Not permitted for the delegated user. }, '409': { description: AI_RUN_CLOSED / AI_DISABLED. } }
+  /ai/approvals:
+    get: { operationId: listAiApprovals, x-kimkim-permission: ai:use, responses: { '200': { description: Approvals assigned to the caller. } } }
+  /ai/approvals/{approvalId}:approve:
+    post: { operationId: approveAiAction, x-kimkim-permission: email:send, description: 'Assignee only. Optional edited subject/body. The email goes through the outbox (POST /emails rules).', parameters: [{ name: approvalId, in: path, required: true, schema: { type: string } }, { $ref: './common.yaml#/components/parameters/IfMatch' }], responses: { '200': { description: Approved. } } }
+  /ai/approvals/{approvalId}:reject:
+    post: { operationId: rejectAiAction, x-kimkim-permission: ai:use, parameters: [{ name: approvalId, in: path, required: true, schema: { type: string } }, { $ref: './common.yaml#/components/parameters/IfMatch' }], responses: { '200': { description: Rejected (reason required). } } }
+components:
+  schemas:
+    AiSettings:
+      type: object
+      properties: { connected: { type: boolean }, enabled: { type: boolean }, dailyRunLimit: { type: integer }, capabilities: { type: array, items: { type: string } }, version: { type: integer } }
+    AiRun:
+      type: object
+      properties:
+        id: { type: string }
+        capability: { type: string }
+        subject: { type: object }
+        status: { type: string, enum: [requested, queued, running, succeeded, failed, cancelled] }
+        output: { type: [object, 'null'] }
+        usage: { type: [object, 'null'] }
+        error: { type: [string, 'null'] }
+        requestedBy: { $ref: './common.yaml#/components/schemas/EmployeeRef' }
+        createdAt: { type: string, format: date-time }
+        completedAt: { type: [string, 'null'], format: date-time }
