@@ -456,3 +456,61 @@ model AiRunRef {
   runId    String @id
   tenantId String
 }
+
+model ApiKey {
+  id          String    @id
+  tenantId    String
+  name        String
+  prefix      String    @unique
+  secretHash  String
+  scopes      String[]
+  ownerId     String
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime?
+  lastUsedAt  DateTime?
+  revokedAt   DateTime?
+  revokedById String?
+}
+
+model ApiKeyRef {
+  prefix   String @id
+  tenantId String
+  keyId    String
+}
+
+model Webhook {
+  id                  String   @id
+  tenantId            String
+  url                 String
+  events              String[]
+  secretEnc           String
+  active              Boolean  @default(true)
+  consecutiveFailures Int      @default(0)
+  disabledReason      String?
+  version             Int      @default(1)
+  createdAt           DateTime @default(now())
+  createdById         String
+  updatedAt           DateTime @default(now())
+}
+
+model WebhookDelivery {
+  id             String    @id
+  tenantId       String
+  webhookId      String
+  event          String
+  payload        Json
+  status         String
+  attempts       Int       @default(0)
+  nextAttemptAt  DateTime?
+  lastStatusCode Int?
+  lastError      String?
+  deliveredAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @default(now())
+}
+
+model WebhookDispatch {
+  deliveryId String    @id
+  tenantId   String
+  dueAt      DateTime?
+}

@@ -17,7 +17,8 @@ import { SlaPolicyController, TicketsController } from './modules/care.controlle
 import { DashboardController } from './modules/dashboard.controller.js';
 import { CronController, EmailSettingsController, EmailsController } from './modules/email.controller.js';
 import { AiCallbackController, AiController, AiToolsController } from './modules/ai.controller.js';
-@Module({ controllers: [HealthController, AuthController, WorkspacesController, WorkspaceSettingsController, MeController, LeadsController, CustomersController, QuotationsController, SalesOrdersController, InvoicesController, PaymentsController, ProductsController, OpportunitiesController, ActivitiesController, TicketsController, SlaPolicyController, DashboardController, EmailsController, EmailSettingsController, CronController, AiController, AiCallbackController, AiToolsController] })
+import { IntegrationsController, WebhookCronController } from './modules/integrations.controller.js';
+@Module({ controllers: [HealthController, AuthController, WorkspacesController, WorkspaceSettingsController, MeController, LeadsController, CustomersController, QuotationsController, SalesOrdersController, InvoicesController, PaymentsController, ProductsController, OpportunitiesController, ActivitiesController, TicketsController, SlaPolicyController, DashboardController, EmailsController, EmailSettingsController, CronController, AiController, AiCallbackController, AiToolsController, IntegrationsController, WebhookCronController] })
 class AppModule {}
 
 export async function createApp(): Promise<INestApplication> {

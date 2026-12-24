@@ -15,6 +15,7 @@ NestJS + Prisma + PostgreSQL backend for the SotaSync Production UI (`VITE_DATA_
 | Care | `GET/POST /tickets`, `GET /tickets/{id}`, `POST /tickets/{id}:reply|:note|:transition|:assign|:reprioritize`, `GET/PATCH /care/sla-policy` | `care.yaml` |
 | Email | `GET/POST /emails`, `GET /emails/{id}`, `POST /emails/{id}:retry`, `GET /email/settings`, `GET/POST /email/suppressions`, `POST /email/suppressions/{id}:lift`, `GET /internal/cron/email` (CRON_SECRET) | `email.yaml` |
 | AI (platform side) | `GET/PATCH /ai/settings`, `GET/POST /ai/runs`, `GET /ai/runs/{id}`, `POST /ai/runs/{id}:cancel`, `POST /ai/callbacks/runs` (HMAC), `POST /ai/tools/{tool}` (tools token + delegation), `GET /ai/approvals`, `POST /ai/approvals/{id}:approve|:reject` | `ai.yaml` |
+| Integrations | `GET/POST /integrations/api-keys`, `POST /integrations/api-keys/{id}:revoke`, `GET/POST /integrations/webhooks`, `PATCH /integrations/webhooks/{id}`, `POST /integrations/webhooks/{id}:test`, `GET /integrations/webhooks/{id}/deliveries`, `POST /integrations/deliveries/{id}:retry`, `GET /integrations/jobs`, `GET /internal/cron/webhooks` (CRON_SECRET). API keys: `Bearer ssk_…` | `integrations.yaml` |
 | Dashboard | `GET /dashboard` | `dashboard.yaml` |
 | Health | `GET /healthz`, `GET /readyz` | — |
 

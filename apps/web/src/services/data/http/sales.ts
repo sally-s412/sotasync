@@ -93,6 +93,12 @@ export interface AiSettings { connected: boolean; enabled: boolean; dailyRunLimi
 export interface AiRun { id: string; capability: AiCapability; subject: { type: string; id: string }; status: 'requested' | 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled'; output: { text?: string; draft?: { subject: string; body: string }; suggestions?: string[] } | null; usage: Record<string, unknown> | null; error: string | null; requestedBy: Ref; createdAt: string; completedAt: string | null; toolCalls?: { tool: string; decision: string; reason: string | null; at: string }[] }
 export interface AiApproval { id: string; runId: string; kind: 'mail.send'; payload: { customerId: string; customerName: string; to: string; toName: string | null; subject: string; body: string }; status: 'pending' | 'approved' | 'rejected'; assignee: Ref; decidedBy: Ref | null; decidedAt: string | null; reason: string | null; resultRef: string | null; createdAt: string; version: number }
 
+/* ------------------------------------------------ Integrations (P2) */
+export interface ApiKeyInfo { id: string; name: string; prefix: string; scopes: string[]; owner: Ref; createdAt: string; expiresAt: string | null; lastUsedAt: string | null; revokedAt: string | null; status: 'active' | 'revoked' | 'expired' }
+export interface WebhookInfo { id: string; url: string; events: string[]; active: boolean; disabledReason: string | null; consecutiveFailures: number; createdAt: string; version: number }
+export interface WebhookDeliveryInfo { id: string; webhookId: string; event: string; status: 'pending' | 'delivering' | 'delivered' | 'failed'; attempts: number; lastStatusCode: number | null; lastError: string | null; nextAttemptAt: string | null; deliveredAt: string | null; createdAt: string }
+export interface JobsOverview { email: { pending: number; failed: number }; webhooks: { pending: number; failed: number }; ai: { active: number }; recentProblems: { kind: 'email' | 'webhook'; id: string; label: string; status: string; error: string | null; attempts: number; nextAttemptAt: string | null; at: string }[]; schedule: string }
+
 const enc = encodeURIComponent;
 type Q = Record<string, string | number | undefined>;
 
@@ -138,6 +144,17 @@ export const salesApi = {
   cancelAiRun: (id: string) => request<AiRun>(`/ai/runs/${enc(id)}:cancel`, { method: 'POST' }),
   aiApprovals: (q: Q = {}) => request<{ items: AiApproval[] }>('/ai/approvals', { query: q }),
   decideAiApproval: (a: AiApproval, verb: 'approve' | 'reject', body: Record<string, unknown>) => request<AiApproval>(`/ai/approvals/${enc(a.id)}:${verb}`, { method: 'POST', body, ifMatchVersion: a.version }),
+
+  apiKeys: () => request<{ items: ApiKeyInfo[]; availableScopes: string[] }>('/integrations/api-keys'),
+  createApiKey: (body: { name: string; scopes: string[]; expiresInDays: number | null }) => request<{ key: ApiKeyInfo; secret: string }>('/integrations/api-keys', { method: 'POST', body }),
+  revokeApiKey: (id: string) => request<ApiKeyInfo>(`/integrations/api-keys/${enc(id)}:revoke`, { method: 'POST' }),
+  webhooks: () => request<{ items: WebhookInfo[]; events: string[]; configured: boolean }>('/integrations/webhooks'),
+  createWebhook: (body: { url: string; events: string[] }) => request<{ webhook: WebhookInfo; secret: string }>('/integrations/webhooks', { method: 'POST', body }),
+  updateWebhook: (h: WebhookInfo, body: Partial<{ url: string; events: string[]; active: boolean }>) => request<WebhookInfo>(`/integrations/webhooks/${enc(h.id)}`, { method: 'PATCH', body, ifMatchVersion: h.version }),
+  testWebhook: (id: string) => request<WebhookDeliveryInfo>(`/integrations/webhooks/${enc(id)}:test`, { method: 'POST' }),
+  webhookDeliveries: (id: string) => request<{ items: WebhookDeliveryInfo[] }>(`/integrations/webhooks/${enc(id)}/deliveries`),
+  retryDelivery: (id: string) => request<WebhookDeliveryInfo>(`/integrations/deliveries/${enc(id)}:retry`, { method: 'POST' }),
+  jobs: () => request<JobsOverview>('/integrations/jobs'),
 
   quotations: (q: Q = {}) => request<Page<QuotationSummary>>('/quotations', { query: { limit: 100, ...q } }),
   quotation: (id: string) => request<Quotation>(`/quotations/${enc(id)}`),

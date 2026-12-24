@@ -29,6 +29,7 @@ One new Vercel project, Root Directory `deploy/app`:
    | `CRON_SECRET` | long random string; Vercel Cron sends it to `/api/v1/internal/cron/email` (retries of queued email) |
    | `EMAIL_PROVIDER`, `EMAIL_API_KEY`, `EMAIL_FROM` | optional. Unset = email stays **queued, never sent**, and the app says so. `resend` is the only adapter today; the key is a secret, the sender domain must be verified with the provider. Choosing a provider and sending customer data to it needs PO approval |
    | `AI_SERVICE_URL`, `AI_SERVICE_KEY`, `AI_TOOLS_TOKEN`, `AI_CALLBACK_SECRET`, `AI_DELEGATION_SECRET` | optional; all five or the assistant shows "Chưa kết nối dịch vụ AI". Values agreed with the AI service owner per environment (Staging AI for Preview). `PUBLIC_API_URL` = this link, used for callbacks |
+   | `INTEGRATIONS_SECRET` | long random string; encrypts webhook signing secrets at rest. Unset = webhooks cannot be created (the page says so). Never set `WEBHOOK_ALLOW_PRIVATE` outside tests |
    | `EMAIL_ALLOWED_DOMAINS` | Preview/Staging only: comma list of recipient domains; anything else is recorded as `blocked` |
 5. **Deploy**, then check `https://<new-link>/api/v1/readyz` returns `{"status":"ok"}`.
 6. **First organisation:** the customer's owner registers on the new link, then the operator runs
@@ -39,7 +40,9 @@ One new Vercel project, Root Directory `deploy/app`:
 
 Vercel Hobby runs cron jobs at most once a day (`deploy/app/vercel.json` schedules 02:00 UTC). Each send is
 also attempted immediately when the user presses send, so the daily run only matters for retries after a provider
-outage. On a paid plan the schedule can be every 5 minutes.
+outage. Webhook deliveries are retried by a second daily cron (`/internal/cron/webhooks`). Events wait for that run unless
+someone presses "Gửi thử" or "Gửi lại", so on Hobby a webhook can arrive up to a day late. On a paid plan both schedules can be
+every 5 minutes.
 
 ## Every release
 - Run `npm run db:migrate -w @sotasync/api` with `DIRECT_URL` **before** promoting a build that contains a new
@@ -53,7 +56,7 @@ verification, contract), draft sales orders, invoices, payments, payment reversa
 Dashboard (live figures), customer care (tickets with SLA) and the email outbox (sends only when a provider is
 configured; otherwise queued) too.
 AI assistant platform side (runs, signed callbacks, permission-checked tools, human approval of emails), working once the AI service is connected.
-Not yet: P2 (API keys, webhooks).
+Developer integrations: scoped API keys, signed webhooks with retries, background jobs overview.
 
 ## Not verified yet
 - The function has been run locally behind a plain Node server (health, readiness, 401, 404 checks), not on Vercel.

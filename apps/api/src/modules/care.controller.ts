@@ -9,6 +9,7 @@
 import { Body, Controller, Get, Param, Patch, Post, Query, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import type { Ticket as TicketRow, TicketEvent as EventRow } from '../generated/prisma/client.js';
+import { emit } from '../platform/events.js';
 import { audit } from '../platform/audit.js';
 import { requireTenant } from '../platform/auth.js';
 import { withTenant, type Tx } from '../platform/db.js';
@@ -178,6 +179,7 @@ export class TicketsController {
         await tx.ticketEvent.create({ data: { id: newId('tev'), tenantId: c.tenantId, ticketId: id, kind: 'created', body: input.description, data: { priority: input.priority, channel: input.channel }, at: now, byId: c.memberId } });
         const [dto] = await presentTickets(tx, [row]);
         await audit(tx, { tenantId: c.tenantId, actorUserId: c.userId, action: 'ticket.created', entity: 'ticket', entityId: id, after: dto, requestId: c.requestId });
+        await emit(tx, c.tenantId, 'ticket.created', { ticketId: id, number: row.number, priority: row.priority, customerId: row.customerId });
         return { status: 201, body: dto };
       });
     res.status(out.status); res.setHeader('ETag', `"${out.body.version}"`);

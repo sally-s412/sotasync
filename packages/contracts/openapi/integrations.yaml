@@ -1,0 +1,44 @@
+openapi: 3.1.0
+info:
+  title: SotaSync — developer integrations
+  version: 0.1.0-draft
+  description: |
+    DRAFT, implemented by `apps/api`. Managed by owners/admins (`workspace:settings`); the jobs overview needs `audit:read`.
+    **API keys**: `Authorization: Bearer ssk_<prefix>_<secret>`, shown once and stored as SHA-256 only. A key acts as
+    the member who created it, limited to its scopes ∩ that member's current role. It never carries admin permissions
+    and stops working when revoked, expired or when that member is removed.
+    **Webhooks**: https destinations only (private/loopback refused). The signing secret is shown once and stored
+    encrypted (`INTEGRATIONS_SECRET`). Each delivery carries `X-SotaSync-Event`, `X-SotaSync-Delivery` and
+    `X-SotaSync-Signature: t=<unix>,v1=<hex HMAC-SHA256("<t>.<body>")>`. The body is
+    `{ id, type, occurredAt, workspaceId, data }` with ids and a few fields only. Retries use backoff 1 m, 5 m, 30 m,
+    2 h, 12 h, then `failed`. 410 Gone, or 20 consecutive failures, disables the webhook. Events: lead.created,
+    opportunity.stage_changed, ticket.created, payment.recorded (+ webhook.test).
+servers:
+  - url: /api/v1
+paths:
+  /integrations/api-keys:
+    get: { operationId: listApiKeys, x-kimkim-permission: workspace:settings, responses: { '200': { description: '{ items, availableScopes }' } } }
+    post:
+      operationId: createApiKey
+      x-kimkim-permission: workspace:settings
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [name, scopes], properties: { name: { type: string }, scopes: { type: array, items: { type: string } }, expiresInDays: { type: [integer, 'null'], minimum: 1, maximum: 730 } } } } } }
+      responses: { '201': { description: '{ key, secret } — secret returned only here' } }
+  /integrations/api-keys/{keyId}:revoke:
+    post: { operationId: revokeApiKey, x-kimkim-permission: workspace:settings, parameters: [{ name: keyId, in: path, required: true, schema: { type: string } }], responses: { '200': { description: Revoked. } } }
+  /integrations/webhooks:
+    get: { operationId: listWebhooks, x-kimkim-permission: workspace:settings, responses: { '200': { description: '{ items, events, configured }' } } }
+    post:
+      operationId: createWebhook
+      x-kimkim-permission: workspace:settings
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [url, events], properties: { url: { type: string, format: uri }, events: { type: array, items: { type: string } } } } } } }
+      responses: { '201': { description: '{ webhook, secret } — secret returned only here' }, '503': { description: WEBHOOKS_NOT_CONFIGURED } }
+  /integrations/webhooks/{webhookId}:
+    patch: { operationId: updateWebhook, x-kimkim-permission: workspace:settings, parameters: [{ name: webhookId, in: path, required: true, schema: { type: string } }, { $ref: './common.yaml#/components/parameters/IfMatch' }], responses: { '200': { description: Updated (url, events, active). } } }
+  /integrations/webhooks/{webhookId}:test:
+    post: { operationId: testWebhook, x-kimkim-permission: workspace:settings, parameters: [{ name: webhookId, in: path, required: true, schema: { type: string } }], responses: { '200': { description: The delivery after one attempt. } } }
+  /integrations/webhooks/{webhookId}/deliveries:
+    get: { operationId: listWebhookDeliveries, x-kimkim-permission: workspace:settings, parameters: [{ name: webhookId, in: path, required: true, schema: { type: string } }], responses: { '200': { description: Last 100 deliveries. } } }
+  /integrations/deliveries/{deliveryId}:retry:
+    post: { operationId: retryWebhookDelivery, x-kimkim-permission: workspace:settings, parameters: [{ name: deliveryId, in: path, required: true, schema: { type: string } }], responses: { '200': { description: Requeued and attempted. }, '409': { description: DELIVERY_NOT_FAILED } } }
+  /integrations/jobs:
+    get: { operationId: getJobsOverview, x-kimkim-permission: audit:read, responses: { '200': { description: Queue counts and recent problems (email, webhooks, AI runs). } } }
