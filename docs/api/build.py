@@ -141,6 +141,8 @@ extra = [
  ('GET', '/auth/sso/providers', 'Các nhà cung cấp đăng nhập một lần đang bật (chưa nối nhà cung cấp thật)', '', 'nen-tang', 'Không cần đăng nhập.'),
  ('GET', '/healthz', 'Tiến trình đang chạy', '', 'he-thong', 'Không cần đăng nhập. Trả 200 khi hàm chạy được.'),
  ('GET', '/readyz', 'Kết nối được cơ sở dữ liệu', '', 'he-thong', 'Không cần đăng nhập. Chạy SELECT 1; 503 khi DB không sẵn sàng.'),
+ ('GET', '/docs', 'Swagger UI của API (có nút Try it out)', '', 'he-thong', 'Không cần đăng nhập. Tắt bằng API_DOCS=off.'),
+ ('GET', '/openapi.json', 'Tài liệu OpenAPI 3.1 của API', '', 'he-thong', 'Không cần đăng nhập. Tắt bằng API_DOCS=off.'),
  ('GET', '/internal/cron/email', 'Gửi các email đến hạn thử lại', 'CRON_SECRET', 'he-thong', 'Chỉ dành cho Vercel Cron: Authorization: Bearer <CRON_SECRET>.'),
  ('GET', '/internal/cron/webhooks', 'Gửi các webhook đến hạn thử lại', 'CRON_SECRET', 'he-thong', 'Chỉ dành cho Vercel Cron: Authorization: Bearer <CRON_SECRET>.'),
 ]

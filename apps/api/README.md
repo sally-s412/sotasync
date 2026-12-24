@@ -18,6 +18,7 @@ NestJS + Prisma + PostgreSQL backend for the SotaSync Production UI (`VITE_DATA_
 | Integrations | `GET/POST /integrations/api-keys`, `POST /integrations/api-keys/{id}:revoke`, `GET/POST /integrations/webhooks`, `PATCH /integrations/webhooks/{id}`, `POST /integrations/webhooks/{id}:test`, `GET /integrations/webhooks/{id}/deliveries`, `POST /integrations/deliveries/{id}:retry`, `GET /integrations/jobs`, `GET /internal/cron/webhooks` (CRON_SECRET). API keys: `Bearer ssk_…` | `integrations.yaml` |
 | Dashboard | `GET /dashboard` | `dashboard.yaml` |
 | Health | `GET /healthz`, `GET /readyz` | — |
+| API docs | `GET /docs` (Swagger UI, Try it out), `GET /openapi.json` (bundled OpenAPI 3.1). No auth; `API_DOCS=off` hides both. Regenerate with `python3 docs/api/bundle.py` | all |
 
 ## Run locally
 ```bash
@@ -37,6 +38,7 @@ VITE_DATA_MODE=api API_PROXY_TARGET=http://127.0.0.1:3000 npm run dev
 | `APP_DB_USER` / `APP_DB_PASSWORD` | Optional: migrator creates/updates this login role in `app_rw`. |
 | `ALLOW_WORKSPACE_CREATION` | `true` allows self-service workspaces (local, CI, Staging tests). Off by default. |
 | `PORT`, `HOST`, `DB_POOL_MAX` | Server and pool settings. |
+| `API_DOCS` | `off` hides `/docs` and `/openapi.json`. On by default (the spec is already public in the repo). |
 
 ## Operator: first workspace
 Self-service workspace creation is off outside local/CI. After the owner registers:
