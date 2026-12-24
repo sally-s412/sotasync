@@ -15,7 +15,8 @@ import { ProductsController } from './modules/products.controller.js';
 import { ActivitiesController, OpportunitiesController } from './modules/pipeline.controller.js';
 import { SlaPolicyController, TicketsController } from './modules/care.controller.js';
 import { DashboardController } from './modules/dashboard.controller.js';
-@Module({ controllers: [HealthController, AuthController, WorkspacesController, WorkspaceSettingsController, MeController, LeadsController, CustomersController, QuotationsController, SalesOrdersController, InvoicesController, PaymentsController, ProductsController, OpportunitiesController, ActivitiesController, TicketsController, SlaPolicyController, DashboardController] })
+import { CronController, EmailSettingsController, EmailsController } from './modules/email.controller.js';
+@Module({ controllers: [HealthController, AuthController, WorkspacesController, WorkspaceSettingsController, MeController, LeadsController, CustomersController, QuotationsController, SalesOrdersController, InvoicesController, PaymentsController, ProductsController, OpportunitiesController, ActivitiesController, TicketsController, SlaPolicyController, DashboardController, EmailsController, EmailSettingsController, CronController] })
 class AppModule {}
 
 export async function createApp(): Promise<INestApplication> {

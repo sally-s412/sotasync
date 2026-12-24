@@ -81,6 +81,12 @@ export interface Dashboard {
   care: { active: number; breached: number; urgent: number; unassigned: number } | null;
 }
 
+/* ------------------------------------------------ Email */
+export type EmailStatus = 'queued' | 'sending' | 'sent' | 'failed' | 'suppressed' | 'blocked';
+export interface Email { id: string; to: { address: string; name: string | null }; subject: string; body: string; entity: { type: 'customer' | 'ticket' | 'quotation' | 'invoice'; id: string } | null; status: EmailStatus; attempts: number; nextAttemptAt: string | null; lastError: string | null; provider: string | null; providerMessageId: string | null; sentAt: string | null; createdAt: string; createdBy: Ref; version: number }
+export interface EmailSettings { configured: boolean; provider: string | null; from: string | null; restrictedToDomains: string[] }
+export interface Suppression { id: string; address: string; reason: 'bounce' | 'complaint' | 'unsubscribe' | 'manual'; note: string | null; active: boolean; createdAt: string; liftedAt: string | null; liftReason: string | null }
+
 const enc = encodeURIComponent;
 type Q = Record<string, string | number | undefined>;
 
@@ -110,6 +116,14 @@ export const salesApi = {
     request<Ticket>(`/tickets/${enc(t.id)}:${verb}`, { method: 'POST', body, ifMatchVersion: t.version }),
   slaPolicy: () => request<SlaPolicy>('/care/sla-policy'),
   updateSlaPolicy: (body: { targets: SlaTargets; reopenWindowDays: number }, version: number) => request<SlaPolicy>('/care/sla-policy', { method: 'PATCH', body, ifMatchVersion: version }),
+
+  emails: (q: Q = {}) => request<Page<Email>>('/emails', { query: { limit: 100, ...q } }),
+  sendEmail: (body: { to: string; toName: string | null; subject: string; body: string; entity: Email['entity'] }, key: string) => request<Email>('/emails', { method: 'POST', body, idempotencyKey: key }),
+  retryEmail: (id: string) => request<Email>(`/emails/${enc(id)}:retry`, { method: 'POST' }),
+  emailSettings: () => request<EmailSettings>('/email/settings'),
+  suppressions: () => request<{ items: Suppression[] }>('/email/suppressions'),
+  addSuppression: (body: { address: string; reason: Suppression['reason']; note: string | null }) => request<Suppression>('/email/suppressions', { method: 'POST', body }),
+  liftSuppression: (id: string, reason: string) => request<Suppression>(`/email/suppressions/${enc(id)}:lift`, { method: 'POST', body: { reason } }),
 
   quotations: (q: Q = {}) => request<Page<QuotationSummary>>('/quotations', { query: { limit: 100, ...q } }),
   quotation: (id: string) => request<Quotation>(`/quotations/${enc(id)}`),

@@ -15,6 +15,7 @@ import { newRequestKey } from '../services/data/http/client';
 import { salesApi, VND, type Activity, type Opportunity, type OpportunityStage, type Product, type ProductType } from '../services/data/http/sales';
 import { ConflictBanner, ErrorState, LoadingState } from './states';
 import { today } from './QuotationsApi';
+import { ComposeEmailDrawer, EmailList } from './EmailApi';
 
 export const STAGE: Record<OpportunityStage, { label: string; tone: Tone }> = {
   new: { label: 'Mới', tone: 'neutral' }, discovery: { label: 'Tìm hiểu nhu cầu', tone: 'info' }, proposal: { label: 'Đề xuất', tone: 'info' },
@@ -276,10 +277,12 @@ export function CustomerApiDetail() {
   const perms = usePerms();
   const [addOpp, setAddOpp] = useState(false);
   const [addAct, setAddAct] = useState(false);
+  const [mail, setMail] = useState(false);
   const c = useQuery(`sales:customer:${id}`, () => salesApi.customer(id));
   const opps = useQuery(`sales:opportunities:customer:${id}`, () => salesApi.opportunities({ customerId: id }));
   const acts = useQuery(`sales:activities:customer:${id}`, () => salesApi.activities({ customerId: id }));
   const quotes = useQuery(perms.includes('quotation:read') ? `sales:quotations:customer:${id}` : null, () => salesApi.quotations({ customerId: id }));
+  const mails = useQuery(perms.includes('email:read') ? `email:customer:${id}` : null, () => salesApi.emails({ entityType: 'customer', entityId: id }));
   if (c.loading && !c.data) return <LoadingState rows={3} height={80} />;
   if (c.error) return <ErrorState error={c.error} retry={c.refetch} notFound={{ title: 'Không tìm thấy khách hàng', back: '/app/crm/customers', backLabel: 'Quay lại danh sách' }} />;
   const x = c.data!;
@@ -287,6 +290,7 @@ export function CustomerApiDetail() {
     <>
       <Header crumbs={['CRM', { label: 'Khách hàng', to: '/app/crm/customers' }]} title={x.name} sub={`${x.industry}${x.city ? ` · ${x.city}` : ''} · phụ trách ${x.owner.displayName}`}
         actions={<>
+          {perms.includes('email:send') && <Btn icon="mail" onClick={() => setMail(true)}>Gửi email</Btn>}
           {perms.includes('activity:write') && <Btn onClick={() => setAddAct(true)}>Thêm hoạt động</Btn>}
           {perms.includes('opportunity:write') && <Btn onClick={() => setAddOpp(true)}>Thêm cơ hội</Btn>}
           {perms.includes('quotation:create') && <Btn kind="primary" icon="file" onClick={() => nav(`/app/sales/quotations/new?customer=${x.id}`)}>Tạo báo giá</Btn>}
@@ -304,6 +308,7 @@ export function CustomerApiDetail() {
               <div className="tbl-wrap"><table className="tbl"><tbody>{quotes.data.items.map((q) => <tr key={q.id}><td><Link className="id" to={`/app/sales/quotations/${q.id}`}>{q.number}</Link><small>{q.title}</small></td><td className="num">{vnd(q.grandTotal.amount)}</td><td>{dt(q.validUntil)}</td></tr>)}</tbody></table></div>
             )}
           </Card>}
+          {mails.data && mails.data.items.length > 0 && <Card pad={false} title="Email"><EmailList rows={mails.data.items} /></Card>}
         </div>
         <div className="stack">
           <Card title="Thông tin"><DL items={[['Mã số thuế', x.taxCode ?? '—'], ['Ngành', x.industry], ['Tỉnh / thành', x.city ?? '—'], ['Người liên hệ', x.primaryContact ? `${x.primaryContact.fullName}${x.primaryContact.jobTitle ? ` · ${x.primaryContact.jobTitle}` : ''}` : '—'],
@@ -312,6 +317,7 @@ export function CustomerApiDetail() {
       </div>
       <OpportunityDrawer open={addOpp} onClose={() => setAddOpp(false)} customerId={x.id} />
       <ActivityDrawer open={addAct} onClose={() => setAddAct(false)} customerId={x.id} />
+      <ComposeEmailDrawer open={mail} onClose={() => setMail(false)} to={x.primaryContact?.email} toName={x.primaryContact?.fullName} entity={{ type: 'customer', id: x.id }} />
     </>
   );
 }

@@ -15,6 +15,7 @@ import { newRequestKey } from '../services/data/http/client';
 import { salesApi, type Priority, type SlaTargets, type Ticket, type TicketStatus } from '../services/data/http/sales';
 import { ConflictBanner, ErrorState, LoadingState } from './states';
 import { STAGE } from './PipelineApi';
+import { EMAIL_STATE, ProviderBanner } from './EmailApi';
 
 export const TICKET_STATE: Record<string, { label: string; tone: Tone }> = {
   open: { label: 'Mới', tone: 'info' }, in_progress: { label: 'Đang xử lý', tone: 'info' }, waiting_customer: { label: 'Chờ khách', tone: 'warning' },
@@ -110,6 +111,7 @@ export function TicketApiDetail() {
   const [conflict, setConflict] = useState(false);
   const [msg, setMsg] = useState('');
   const [internal, setInternal] = useState(false);
+  const [alsoEmail, setAlsoEmail] = useState(false);
   const [busy, setBusy] = useState(false);
   const q = useQuery(`care:ticket:${id}`, () => salesApi.ticket(id));
   if (q.loading && !q.data) return <LoadingState rows={3} height={80} />;
@@ -128,7 +130,10 @@ export function TicketApiDetail() {
     if (to === 'closed' && !(await confirmDialog({ title: 'Đóng yêu cầu?', body: 'Yêu cầu đã đóng không mở lại được; nếu khách báo lại, hãy tạo yêu cầu mới.', confirm: 'Đóng yêu cầu' }))) return;
     await run('transition', { status: to }, `Đã chuyển sang ${TICKET_STATE[to].label}`);
   };
-  const send = async () => { if (msg.trim() && (await run(internal ? 'note' : 'reply', { body: msg.trim() }, internal ? 'Đã lưu ghi chú nội bộ' : 'Đã ghi nhận trả lời khách'))) setMsg(''); };
+  const send = async () => {
+    const withMail = !internal && alsoEmail;
+    if (msg.trim() && (await run(internal ? 'note' : 'reply', { body: msg.trim(), ...(withMail ? { email: true } : {}) }, internal ? 'Đã lưu ghi chú nội bộ' : withMail ? 'Đã ghi nhận trả lời và đưa email vào hàng gửi' : 'Đã ghi nhận trả lời khách'))) { setMsg(''); invalidate('email:'); }
+  };
   const prio = async () => {
     const r = await confirmDialog({ title: 'Đổi mức ưu tiên', body: 'Thời hạn được tính lại từ lúc tạo yêu cầu.', confirm: 'Đổi', input: { label: 'Mức mới (P1, P2, P3 hoặc P4)', required: true } });
     if (r === false) return;
@@ -152,6 +157,7 @@ export function TicketApiDetail() {
                   <b>{e.kind === 'created' ? 'Khách báo' : e.kind === 'reply' ? 'Trả lời khách' : e.kind === 'note' ? 'Ghi chú nội bộ' : e.kind === 'status' ? `Chuyển sang ${TICKET_STATE[String(e.data?.to)]?.label ?? e.data?.to}` : e.kind === 'assign' ? (e.data?.to ? 'Đã giao người xử lý' : 'Bỏ giao') : `Đổi ưu tiên ${e.data?.from} → ${e.data?.to}`}</b>
                   <span className="note"> · {e.by.displayName} · {dtt(e.at)}</span>
                   {e.body && <p style={{ whiteSpace: 'pre-wrap', margin: '4px 0 0' }}>{e.body}</p>}
+                  {typeof e.data?.emailId === 'string' && <TicketMailState ticketId={t.id} id={e.data.emailId} initial={String(e.data.emailStatus)} />}
                 </li>
               ))}
             </ol>
@@ -162,10 +168,14 @@ export function TicketApiDetail() {
                 <textarea id="t-msg" rows={4} value={msg} onChange={(e) => setMsg(e.target.value)} />
               </Field>
               <div className="row" style={{ gap: 8, justifyContent: 'space-between', flexWrap: 'wrap' }}>
-                <label className="row" style={{ gap: 6 }}><input type="checkbox" checked={internal} onChange={(e) => setInternal(e.target.checked)} /> Ghi chú nội bộ</label>
+                <span className="row" style={{ gap: 14, flexWrap: 'wrap' }}>
+                  <label className="row" style={{ gap: 6 }}><input type="checkbox" checked={internal} onChange={(e) => setInternal(e.target.checked)} /> Ghi chú nội bộ</label>
+                  {!internal && perms.includes('email:send') && <label className="row" style={{ gap: 6 }}><input type="checkbox" checked={alsoEmail} onChange={(e) => setAlsoEmail(e.target.checked)} /> Gửi kèm email cho khách</label>}
+                </span>
                 <Btn kind="primary" disabled={busy || !msg.trim()} onClick={send}>{internal ? 'Lưu ghi chú' : 'Ghi nhận trả lời'}</Btn>
               </div>
-              {!internal && <p className="note">Trả lời được ghi vào yêu cầu và dừng đồng hồ phản hồi đầu tiên. Nội dung không tự gửi email cho khách.</p>}
+              {!internal && <p className="note">Trả lời được ghi vào yêu cầu và dừng đồng hồ phản hồi đầu tiên. {alsoEmail ? 'Email được gửi tới người liên hệ chính của khách hàng; trạng thái gửi hiện ngay dưới câu trả lời.' : 'Không gửi email nếu không chọn “Gửi kèm email”.'}</p>}
+              {!internal && alsoEmail && <ProviderBanner />}
             </Card>
           )}
         </div>
@@ -187,6 +197,14 @@ export function TicketApiDetail() {
       </div>
     </>
   );
+}
+
+/** Live delivery state of the email sent with a reply (from the outbox, not from the ticket event). */
+function TicketMailState({ ticketId, id, initial }: { ticketId: string; id: string; initial: string }) {
+  const q = useQuery(`email:ticket:${ticketId}`, () => salesApi.emails({ entityType: 'ticket', entityId: ticketId }));
+  const m = q.data?.items.find((x) => x.id === id);
+  const st = m?.status ?? initial;
+  return <span className="row" style={{ gap: 6, marginTop: 4 }}><span className="note">Email:</span><Status m={EMAIL_STATE} v={st} />{m?.lastError && st !== 'sent' && <small className="note">{m.lastError}</small>}</span>;
 }
 
 /* ------------------------------------------------ SLA policy */

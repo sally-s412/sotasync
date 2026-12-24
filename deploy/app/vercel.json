@@ -26,5 +26,11 @@
         }
       ]
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/v1/internal/cron/email",
+      "schedule": "0 2 * * *"
+    }
   ]
 }

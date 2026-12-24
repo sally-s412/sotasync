@@ -341,3 +341,45 @@ model TicketEvent {
   at       DateTime @default(now())
   byId     String
 }
+
+model EmailMessage {
+  id                String    @id
+  tenantId          String
+  toAddress         String
+  toName            String?
+  subject           String
+  bodyText          String
+  entityType        String?
+  entityId          String?
+  status            String
+  attempts          Int       @default(0)
+  nextAttemptAt     DateTime?
+  lastError         String?
+  provider          String?
+  providerMessageId String?
+  sentAt            DateTime?
+  version           Int       @default(1)
+  createdAt         DateTime  @default(now())
+  createdById       String
+  updatedAt         DateTime  @default(now())
+}
+
+model EmailSuppression {
+  id          String    @id
+  tenantId    String
+  address     String
+  reason      String
+  note        String?
+  active      Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  createdById String
+  liftedAt    DateTime?
+  liftedById  String?
+  liftReason  String?
+}
+
+model EmailDispatch {
+  messageId String    @id
+  tenantId  String
+  dueAt     DateTime?
+}

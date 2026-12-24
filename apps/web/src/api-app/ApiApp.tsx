@@ -11,6 +11,7 @@ import { LeadApiDetail, LeadsApiPage } from './LeadsApi';
 import { NotFoundState } from './states';
 import { SALES_SCREENS } from './modules';
 import { CustomersApiPage } from './CustomersApi';
+import { OutboxApiPage, SuppressionsApiPage } from './EmailApi';
 import { SlaPolicyApiPage, TicketApiDetail, TicketsApiPage } from './CareApi';
 import { ActivitiesApiPage, CustomerApiDetail, OpportunitiesApiPage, OpportunityApiDetail, ProductsApiPage } from './PipelineApi';
 import { QuotationApiDetail, QuotationEditor, QuotationsApiPage } from './QuotationsApi';
@@ -42,6 +43,8 @@ export default function ApiApp() {
           <Route path="crm/opportunities" element={<RequireModule m="crm"><OpportunitiesApiPage /></RequireModule>} />
           <Route path="crm/opportunities/:id" element={<RequireModule m="crm"><OpportunityApiDetail /></RequireModule>} />
           <Route path="crm/activities" element={<RequireModule m="crm"><ActivitiesApiPage /></RequireModule>} />
+          <Route path="emails" element={<OutboxApiPage />} />
+          <Route path="admin/email-suppressions" element={<SuppressionsApiPage />} />
           <Route path="care" element={<Navigate to="/app/care/tickets" replace />} />
           <Route path="care/tickets" element={<RequireModule m="care"><TicketsApiPage /></RequireModule>} />
           <Route path="care/tickets/:id" element={<RequireModule m="care"><TicketApiDetail /></RequireModule>} />

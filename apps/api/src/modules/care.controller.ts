@@ -18,6 +18,7 @@ import { afterCursor, employeeRefs, page, pageLimit, parseCursor, splitAction, s
 import { problems } from '../platform/problem.js';
 import { nextNumber } from '../platform/sequence.js';
 import { idempotencyKey, ifMatch, V } from '../platform/validate.js';
+import { deliver, enqueueEmail } from './email.controller.js';
 
 export const PRIORITIES = ['P1', 'P2', 'P3', 'P4'] as const;
 type Priority = (typeof PRIORITIES)[number];
@@ -193,6 +194,9 @@ export class TicketsController {
     const version = ifMatch(req.header('if-match'));
     const v = new V(body ?? {});
     const text = verb === 'reply' || verb === 'note' ? v.str('body', { required: true, min: 1, max: 10000 }) : undefined;
+    const alsoEmail = verb === 'reply' && v.has('email') ? v.bool('email') : false;
+    if (alsoEmail && !c.permissions.includes('email:send')) throw problems.forbidden();
+    let emailId: string | null = null;
     const to = verb === 'transition' ? v.oneOf('status', STATUSES) : undefined;
     const resolution = verb === 'transition' && to === 'resolved' ? v.str('resolution', { required: true, min: 3, max: 2000 }) : undefined;
     const assignee = verb === 'assign' ? (v.str('assigneeId', { required: true, max: 64, nullable: true }) ?? null) : undefined;
@@ -210,7 +214,14 @@ export class TicketsController {
       if (verb === 'reply') {
         if (!ACTIVE.includes(t.status as Status)) throw problems.conflict('TICKET_NOT_ACTIVE', 'Mở lại yêu cầu trước khi trả lời khách.');
         if (!t.firstRespondedAt) data.firstRespondedAt = now;
-        if (t.status === 'open') { data.status = 'in_progress'; ev.data = { from: 'open', to: 'in_progress' }; }
+        if (alsoEmail) {
+          const cus = await tx.customer.findUniqueOrThrow({ where: { id: t.customerId } });
+          const pc = cus.primaryContact as { fullName?: string; email?: string | null } | null;
+          if (!pc?.email) { v.fail('email', 'no_contact_email', 'Khách hàng chưa có email liên hệ.'); v.done(); }
+          const m = await enqueueEmail(tx, c, { to: pc!.email!, toName: pc!.fullName ?? null, subject: `[${t.number}] ${t.subject}`, body: text!, entityType: 'ticket', entityId: t.id });
+          emailId = m.id; ev.data = { ...ev.data, emailId: m.id, emailStatus: m.status };
+        }
+        if (t.status === 'open') { data.status = 'in_progress'; ev.data = { ...ev.data, from: 'open', to: 'in_progress' }; }
       } else if (verb === 'transition') {
         if (!NEXT[t.status as Status].includes(to!)) throw problems.conflict('TICKET_TRANSITION_INVALID', `Không chuyển được từ ${t.status} sang ${to}.`);
         const { targets, reopenWindowDays } = await policy(tx, c.tenantId);
@@ -240,6 +251,7 @@ export class TicketsController {
       await audit(tx, { tenantId: c.tenantId, actorUserId: c.userId, action: `ticket.${verb === 'transition' ? to : verb}`, entity: 'ticket', entityId: id, before: b, after: a, requestId: c.requestId });
       return a;
     });
+    if (emailId) await deliver(c.tenantId, emailId);
     res.status(200); res.setHeader('ETag', `"${dto.version}"`);
     return dto;
   }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-25 — Real app: email outbox
+- Send email from the customer page, or with a ticket reply to the customer's main contact. Each message is written to an outbox in the same transaction, handed to the provider right after, and retried with backoff (5 attempts) by a scheduled job.
+- Honest states: waiting to send, provider accepted (with its message id), failed (with the reason, manual retry), blocked by the suppression list, or not allowed in a test environment. Without a configured provider nothing is sent and the screens say so.
+- Suppression list per workspace (owners/admins): blocking an address also withholds queued mail; lifting keeps the history.
+- Provider adapter configured by environment only (`EMAIL_PROVIDER=resend`, key, sender); key never returned or logged. Draft contract `email.yaml`. 77 API tests (against a local provider stand-in); new E2E `qa/e2e-email-slice.mjs` (6 checks).
+
 ## 2026-12-25 — Real app: dashboard and customer care
 - Dashboard on the workspace home: open pipeline, receivables (outstanding, overdue, collected per month for 6 months), quotations awaiting approval, overdue activities, tickets past SLA. Computed from the database on each request; each section appears only when the module is on and the member may read that data.
 - Customer care: tickets (TK- numbers) with first-response and resolution clocks, public replies and internal notes, waiting-for-customer pause, resolve with a note, reopen within the workspace window, close (final), take/release, priority change. Insert-only event log, RLS, audit.

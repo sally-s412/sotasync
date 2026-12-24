@@ -1,0 +1,155 @@
+openapi: 3.1.0
+info:
+  title: SotaSync — email outbox and suppression list
+  version: 0.1.0-draft
+  description: |
+    DRAFT — implemented by `apps/api`. A message is written to the outbox in the same transaction as the request
+    and handed to the configured provider right after commit; the scheduled dispatcher retries with backoff
+    (1 m, 5 m, 30 m, 2 h, 12 h; then `failed`). `sent` means the provider accepted the message (`providerMessageId`);
+    inbox delivery, bounces and complaints are not tracked yet. Without a provider, messages stay `queued`.
+    Suppressed addresses are recorded as `suppressed` and never handed to the provider; with
+    `EMAIL_ALLOWED_DOMAINS` set (Staging), other recipients are `blocked`. Permissions: `email:read` (all members),
+    `email:send` (sales, support, owner, admin), `email:suppress` (owner, admin).
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+paths:
+  /emails:
+    get:
+      operationId: listEmails
+      x-kimkim-permission: email:read
+      parameters:
+        - $ref: './common.yaml#/components/parameters/Cursor'
+        - $ref: './common.yaml#/components/parameters/Limit'
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/EmailStatus' } }
+        - { name: entityType, in: query, schema: { type: string, enum: [customer, ticket, quotation, invoice] } }
+        - { name: entityId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: One page of messages.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, page]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Email' } }
+                  page: { $ref: './common.yaml#/components/schemas/PageInfo' }
+    post:
+      operationId: sendEmail
+      x-kimkim-permission: email:send
+      parameters: [{ $ref: './common.yaml#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [to, subject, body]
+              properties:
+                to: { type: string, format: email }
+                toName: { type: [string, 'null'], maxLength: 120 }
+                subject: { type: string, maxLength: 200, description: No line breaks. }
+                body: { type: string, maxLength: 20000, description: Plain text. }
+                entity:
+                  type: [object, 'null']
+                  description: Related record; must exist in this workspace and be readable by the sender.
+                  properties: { type: { type: string, enum: [customer, ticket, quotation, invoice] }, id: { type: string } }
+      responses:
+        '201': { description: Written to the outbox; status after the first attempt., content: { application/json: { schema: { $ref: '#/components/schemas/Email' } } } }
+        '422': { $ref: './common.yaml#/components/responses/ValidationFailed' }
+  /emails/{emailId}:
+    get:
+      operationId: getEmail
+      x-kimkim-permission: email:read
+      parameters: [{ name: emailId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: The message., content: { application/json: { schema: { $ref: '#/components/schemas/Email' } } } }
+  /emails/{emailId}:retry:
+    post:
+      operationId: retryEmail
+      x-kimkim-permission: email:send
+      description: Only `failed` messages (409 EMAIL_NOT_FAILED); refused while the address is suppressed (409 EMAIL_SUPPRESSED).
+      parameters: [{ name: emailId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Requeued and attempted., content: { application/json: { schema: { $ref: '#/components/schemas/Email' } } } }
+        '409': { $ref: './common.yaml#/components/responses/Conflict' }
+  /email/settings:
+    get:
+      operationId: getEmailSettings
+      x-kimkim-permission: email:read
+      description: Whether a provider is configured, the sender and any Staging restriction. Never returns keys.
+      responses:
+        '200':
+          description: Settings.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [configured, provider, from, restrictedToDomains]
+                properties: { configured: { type: boolean }, provider: { type: [string, 'null'] }, from: { type: [string, 'null'] }, restrictedToDomains: { type: array, items: { type: string } } }
+  /email/suppressions:
+    get:
+      operationId: listSuppressions
+      x-kimkim-permission: email:read
+      responses:
+        '200': { description: Entries (active and lifted)., content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/Suppression' } } } } } } }
+    post:
+      operationId: addSuppression
+      x-kimkim-permission: email:suppress
+      description: Queued mail to the address becomes `suppressed`. 422 EMAIL_ALREADY_SUPPRESSED when already active.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [address, reason]
+              properties: { address: { type: string, format: email }, reason: { type: string, enum: [bounce, complaint, unsubscribe, manual] }, note: { type: [string, 'null'] } }
+      responses:
+        '201': { description: Added., content: { application/json: { schema: { $ref: '#/components/schemas/Suppression' } } } }
+  /email/suppressions/{suppressionId}:lift:
+    post:
+      operationId: liftSuppression
+      x-kimkim-permission: email:suppress
+      parameters: [{ name: suppressionId, in: path, required: true, schema: { type: string } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string, minLength: 3 } } } } } }
+      responses:
+        '200': { description: Lifted; the entry stays as history., content: { application/json: { schema: { $ref: '#/components/schemas/Suppression' } } } }
+components:
+  securitySchemes:
+    bearerAuth: { $ref: './common.yaml#/components/securitySchemes/bearerAuth' }
+  schemas:
+    EmailStatus: { type: string, enum: [queued, sending, sent, failed, suppressed, blocked] }
+    Email:
+      type: object
+      required: [id, to, subject, body, entity, status, attempts, nextAttemptAt, lastError, provider, providerMessageId, sentAt, createdAt, createdBy, version]
+      properties:
+        id: { type: string }
+        to: { type: object, properties: { address: { type: string }, name: { type: [string, 'null'] } } }
+        subject: { type: string }
+        body: { type: string }
+        entity: { type: [object, 'null'] }
+        status: { $ref: '#/components/schemas/EmailStatus' }
+        attempts: { type: integer }
+        nextAttemptAt: { type: [string, 'null'], format: date-time }
+        lastError: { type: [string, 'null'] }
+        provider: { type: [string, 'null'] }
+        providerMessageId: { type: [string, 'null'] }
+        sentAt: { type: [string, 'null'], format: date-time }
+        createdAt: { type: string, format: date-time }
+        createdBy: { $ref: './common.yaml#/components/schemas/EmployeeRef' }
+        version: { type: integer }
+    Suppression:
+      type: object
+      required: [id, address, reason, note, active, createdAt, liftedAt, liftReason]
+      properties:
+        id: { type: string }
+        address: { type: string }
+        reason: { type: string, enum: [bounce, complaint, unsubscribe, manual] }
+        note: { type: [string, 'null'] }
+        active: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        liftedAt: { type: [string, 'null'], format: date-time }
+        liftReason: { type: [string, 'null'] }
