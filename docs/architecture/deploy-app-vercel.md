@@ -25,6 +25,7 @@ One new Vercel project, Root Directory `deploy/app`:
    |---|---|
    | `DATABASE_URL` | Neon **pooled** connection string for `sotasync_app` (host contains `-pooler`), `?sslmode=require` |
    | `DB_POOL_MAX` | `1` |
+   | `NODEJS_HELPERS` | `0` (Express parses bodies itself; needed for signed callbacks) |
    | `ALLOW_WORKSPACE_CREATION` | leave unset (invitation-only); set `true` only on a test deployment |
    | `CRON_SECRET` | long random string; Vercel Cron sends it to `/api/v1/internal/cron/email` (retries of queued email) |
    | `EMAIL_PROVIDER`, `EMAIL_API_KEY`, `EMAIL_FROM` | optional. Unset = email stays **queued, never sent**, and the app says so. `resend` is the only adapter today; the key is a secret, the sender domain must be verified with the provider. Choosing a provider and sending customer data to it needs PO approval |
@@ -59,6 +60,8 @@ AI assistant platform side (runs, signed callbacks, permission-checked tools, hu
 Developer integrations: scoped API keys, signed webhooks with retries, background jobs overview.
 
 ## Not verified yet
+See `vercel-preview-readiness.md` for the full checklist and what to run on the first Preview.
+
 - The function has been run locally behind a plain Node server (health, readiness, 401, 404 checks), not on Vercel.
   The first deploy should be a Preview: check `/api/v1/readyz`, register, and run `qa/e2e-lead-slice.mjs` with
   `BASE=<preview url>` and a read-only `DATABASE_URL`.

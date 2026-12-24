@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-25 — Readiness documents
+- Feature inventory matrix (Demo vs real app, per feature: FE/BE/DB/API/permission/tests/deployment/limits): `docs/product/feature-inventory-matrix.md`.
+- Vercel Preview readiness review with local evidence for the function entry: `docs/architecture/vercel-preview-readiness.md`. Deploy guide adds `NODEJS_HELPERS=0`.
+- Proposals for PO decision: Field Operations (`docs/proposals/field-operations.md`) and Ulearn LMS integration (`docs/proposals/ulearn-lms-integration.md`).
+- Delivery report: `docs/reports/delivery-2026-12-25.md`.
+
 ## 2026-12-25 — Real app: developer integrations (P2)
 - API keys per workspace (owners/admins): scoped, shown once, stored as a hash, optional expiry, last-used time, revocation. A key acts as the member who created it within its scopes; it never gets admin rights and stops working if that member is removed.
 - Outbound webhooks: https only with a private-network guard, signing secret shown once and encrypted at rest, HMAC-signed deliveries with ids-only payloads, retries with backoff, manual retry, "Gửi thử", and auto-disable after 410 or 20 consecutive failures. Events: new lead, opportunity stage change, new ticket, payment recorded.
