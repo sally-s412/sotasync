@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-25 — Fix: Vercel build of the real app
+- `deploy/app/package.json` marks the function as ES modules; without it Vercel transpiled the API to CommonJS and failed on the Prisma client (`export * as`). Reproduced and verified with `vercel build` locally.
+- CI runs `vercel build` for `deploy/app` and smoke-tests the bundled function (`qa/vercel-fn-smoke.mjs`).
+
 ## 2026-12-25 — Vercel deployment without a terminal
 - Build runs migrations with the Neon integration's owner connection (`deploy/app/migrate-on-build.mjs`); skipped when no database is connected.
 - Runtime switches the integration's owner `DATABASE_URL` to the least-privileged `sotasync_app` role (password derived from the owner's unless `APP_DB_PASSWORD` is set).

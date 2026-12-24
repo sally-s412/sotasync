@@ -70,6 +70,14 @@ jobs:
       - run: npm ci
       - name: API integration tests (RLS, RBAC, audit, idempotency, If-Match)
         run: npm test -w @sotasync/api
+      - name: Vercel build of the real app (deploy/app) and smoke test of the bundled function
+        env:
+          DATABASE_URL: postgresql://postgres:ci-only-password@localhost:5432/postgres
+        run: |
+          mkdir -p .vercel && echo '{"projectId":"prj_ci","orgId":"team_ci","settings":{"rootDirectory":"deploy/app","framework":null,"nodeVersion":"22.x"}}' > .vercel/project.json
+          npx --yes vercel@69.10.0 build --yes
+          node qa/vercel-fn-smoke.mjs ".vercel/output/functions/api/[...path].func"
+          rm -rf .vercel
       - name: E2E lead, sales, CRM, care, email, AI and integrations slices (web in api mode against apps/api and PostgreSQL)
         env:
           DIRECT_URL: postgresql://postgres:ci-only-password@localhost:5432/e2e
