@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-25 — Staging on Vercel
+- Nested `/api/v1/...` paths are rewritten to one function (`deploy/app/api/index.mjs`); the catch-all file name only matched one segment, so staging returned NOT_FOUND. The CI smoke test checks the routing table.
+- A first visit to `/app` shows the login page without the "session ended" notice; the notice stays for an expired or revoked session.
+
 ## 2026-12-25 — Fix: Vercel build of the real app
 - `deploy/app/package.json` marks the function as ES modules; without it Vercel transpiled the API to CommonJS and failed on the Prisma client (`export * as`). Reproduced and verified with `vercel build` locally.
 - CI runs `vercel build` for `deploy/app` and smoke-tests the bundled function (`qa/vercel-fn-smoke.mjs`).

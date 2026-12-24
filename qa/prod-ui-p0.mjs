@@ -40,9 +40,13 @@ const wsReady = () => p.waitForSelector('.ws-option, [data-state=no-workspace], 
 const pickWs = async (name) => { await p.getByRole('button', { name: new RegExp(name) }).click(); await p.waitForURL(/\/app/); await p.waitForTimeout(300); };
 
 await fresh();
-await check('Protected route without session → login with session-ended banner and return path', async () => {
+await check('Protected route on a first visit → login with return path, no session-ended banner', async () => {
   await go('/app/crm/leads');
-  ok(/\/login\?next=%2Fapp%2Fcrm%2Fleads.*expired=1/.test(p.url()), 'url ' + p.url());
+  ok(/\/login\?next=%2Fapp%2Fcrm%2Fleads$/.test(p.url()), 'url ' + p.url());
+  ok(!(await p.locator('[data-state=session-expired]').isVisible()), 'banner shown on first visit');
+});
+await check('Ended session → login with session-ended banner', async () => {
+  await go('/login?next=%2Fapp%2Fcrm%2Fleads&expired=1');
   ok(await p.locator('[data-state=session-expired]').isVisible(), 'banner missing');
   await shot('login-expired');
 });
