@@ -7455,7 +7455,7 @@ export const OPENAPI_SPEC: Record<string, unknown> = {
       }
      }
     },
-    "summary": "Tạo workspace (chỉ khi bật ALLOW_WORKSPACE_CREATION)",
+    "summary": "Tạo workspace: tổ chức đầu tiên trên Vercel, hoặc khi bật ALLOW_WORKSPACE_CREATION",
     "description": "Create a workspace as its owner",
     "tags": [
      "Đăng nhập & workspace"

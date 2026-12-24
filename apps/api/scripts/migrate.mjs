@@ -32,9 +32,15 @@ try {
   const { APP_DB_USER: user, APP_DB_PASSWORD: pass } = process.env;
   if (user && pass) {
     if (!/^[a-z_][a-z0-9_]{2,62}$/.test(user)) throw new Error('APP_DB_USER must be a plain lower-case identifier');
-    const exists = (await client.query('SELECT 1 FROM pg_roles WHERE rolname = $1', [user])).rowCount;
+    const found = (await client.query('SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = $1', [user])).rows[0];
     const lit = (await client.query('SELECT quote_literal($1) AS q', [pass])).rows[0].q;
-    await client.query(`${exists ? 'ALTER' : 'CREATE'} ROLE ${user} LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD ${lit}`);
+    if (found) {
+      // Owners that are not superusers (Neon, managed Postgres) may not touch SUPERUSER/BYPASSRLS, so refuse instead.
+      if (found.rolsuper || found.rolbypassrls) throw new Error(`${user} must not be a superuser or bypass RLS`);
+      await client.query(`ALTER ROLE ${user} LOGIN PASSWORD ${lit}`);
+    } else {
+      await client.query(`CREATE ROLE ${user} LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD ${lit}`);
+    }
     await client.query(`GRANT app_rw TO ${user}`);
     console.log('app role ready:', user);
   }

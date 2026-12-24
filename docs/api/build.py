@@ -10,7 +10,7 @@ METHODS = ('get', 'post', 'patch', 'put', 'delete')
 
 VI = {
  'registerAccount': 'Đăng ký tài khoản', 'loginAccount': 'Đăng nhập bằng email và mật khẩu', 'logoutAccount': 'Đăng xuất, thu hồi phiên hiện tại',
- 'listWorkspaces': 'Các workspace mà tài khoản đang là thành viên', 'createWorkspace': 'Tạo workspace (chỉ khi bật ALLOW_WORKSPACE_CREATION)',
+ 'listWorkspaces': 'Các workspace mà tài khoản đang là thành viên', 'createWorkspace': 'Tạo workspace: tổ chức đầu tiên trên Vercel, hoặc khi bật ALLOW_WORKSPACE_CREATION',
  'selectWorkspace': 'Chọn workspace, nhận phiên gắn với workspace đó', 'listWorkspaceMembers': 'Danh sách thành viên (owner/admin)',
  'setWorkspaceMember': 'Thêm hoặc đổi vai trò một tài khoản đã đăng ký (owner/admin)', 'setWorkspaceModules': 'Bật/tắt phân hệ của workspace',
  'getWorkspaceSettings': 'Cài đặt kiểm soát của workspace', 'updateWorkspaceSettings': 'Đổi cài đặt kiểm soát (có ghi audit)',

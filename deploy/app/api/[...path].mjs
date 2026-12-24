@@ -1,6 +1,6 @@
 // Vercel Node function: serves /api/* with the NestJS app from apps/api (same domain as the web app, so the
 // browser calls /api/v1 without CORS). Built by `npm run build -w @sotasync/api` in the project's build command.
-// Migrations are NOT run here; run `npm run db:migrate -w @sotasync/api` with DIRECT_URL before promoting a build.
+// Migrations are NOT run here: the build runs deploy/app/migrate-on-build.mjs (or run npm run db:migrate by hand).
 import { createApp } from '../../../apps/api/dist/app.js';
 
 let ready;

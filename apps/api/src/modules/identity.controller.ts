@@ -12,7 +12,17 @@ import { idempotencyKey, V } from '../platform/validate.js';
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const LOGIN_MAX_FAILURES = 10;
 /** Organisations are created by the operator; self-service creation is a Staging/test switch (PO decision: entry by invitation). */
-const canCreateWorkspace = () => process.env.ALLOW_WORKSPACE_CREATION === 'true';
+/**
+ * Self-service workspaces: on with ALLOW_WORKSPACE_CREATION=true (local, CI, test deployments).
+ * On Vercel, a database with no workspace yet lets the first account create the first one, so a new deployment needs
+ * no terminal; after that it is invitation-only. ALLOW_WORKSPACE_CREATION=false turns that off too.
+ */
+async function canCreateWorkspace(): Promise<boolean> {
+  const flag = process.env.ALLOW_WORKSPACE_CREATION;
+  if (flag === 'true') return true;
+  if (flag === 'false' || process.env.VERCEL !== '1') return false;
+  return (await db().tenant.count()) === 0;
+}
 const DEFAULT_MODULES = ['crm', 'sales'];
 
 const sessionBody = (s: { token: string; expiresAt: Date }, u: { displayName: string; email: string }, extra: object = {}) =>
@@ -84,19 +94,24 @@ export class WorkspacesController {
       selectedId: s.tenantId,
       items: ms.filter((m) => byId.has(m.tenantId)).map((m) => ({ id: m.tenantId, name: byId.get(m.tenantId)!.name, role: m.role, modules: byId.get(m.tenantId)!.modules })),
       invitations: [],
-      canCreateWorkspace: canCreateWorkspace(),
+      canCreateWorkspace: await canCreateWorkspace(),
     };
   }
 
   @Post()
   async create(@Req() req: Request, @Body() body: unknown, @Res({ passthrough: true }) res: Response) {
     const s = await requireSession(req);
-    if (!canCreateWorkspace()) throw problems.forbidden('Tổ chức mới do quản trị hệ thống tạo. Hãy dùng lời mời từ tổ chức của bạn.');
+    if (!(await canCreateWorkspace())) throw problems.forbidden('Tổ chức mới do quản trị hệ thống tạo. Hãy dùng lời mời từ tổ chức của bạn.');
     const key = idempotencyKey(req.header('idempotency-key'), false);
     const v = new V(body);
     const name = v.str('name', { required: true, min: 2, max: 100 });
     v.done();
     const out = await idempotent({ key, scope: 'workspace.create', actorId: s.userId, fingerprint: { name } }, (run) => db().$transaction(run), async (tx) => {
+      if (process.env.ALLOW_WORKSPACE_CREATION !== 'true') {
+        // First-workspace bootstrap: serialise and re-check so two first accounts cannot both create one.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(7314001)`;
+        if ((await tx.tenant.count()) > 0) throw problems.forbidden('Tổ chức mới do quản trị hệ thống tạo. Hãy dùng lời mời từ tổ chức của bạn.');
+      }
       const id = newId('ten'); const memberId = newId('mem');
       await tx.tenant.create({ data: { id, name: name!, modules: DEFAULT_MODULES, createdBy: s.userId } });
       await tx.membership.create({ data: { id: memberId, tenantId: id, userId: s.userId, role: 'owner' } });

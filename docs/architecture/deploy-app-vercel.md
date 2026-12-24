@@ -10,7 +10,21 @@ One new Vercel project, Root Directory `deploy/app`:
   request. Web and API share one domain, so the browser calls `/api/v1` with no CORS and no third-party cookies.
 - PostgreSQL on Neon (free tier approved, PO register Q2).
 
-## One-time setup (PO / operator)
+## Easiest path (no terminal)
+Import the repo with Root Directory `deploy/app`, add Neon from the project's Storage tab, redeploy, then register and
+create the first workspace. Step-by-step in Vietnamese: `docs/huong-dan-deploy-vercel.md`. How it works:
+- `deploy/app/migrate-on-build.mjs` runs in the build and migrates with the owner connection from the Neon integration
+  (`DATABASE_URL_UNPOOLED`; `DIRECT_URL` wins). No database yet: it skips, so the first deploy still succeeds.
+- At runtime, when the Neon integration's owner `DATABASE_URL` is present, the API connects as `sotasync_app` on the
+  same pooled host (`platform/app-role.ts`). Its password is `APP_DB_PASSWORD`, or derived from the owner password.
+- On Vercel (`VERCEL=1`) with no workspace in the database, the first account may create the first workspace; then it is
+  invitation-only. `ALLOW_WORKSPACE_CREATION=false` disables this.
+- `DB_POOL_MAX` defaults to 1 on Vercel.
+
+Trade-off accepted by the PO: the owner connection string sits in the Vercel project's environment (used only by the
+build). The manual path below keeps it off Vercel.
+
+## One-time setup, manual (PO / operator)
 1. **Neon:** create a project (region close to Vietnam, e.g. Singapore). Keep the owner connection string for
    migrations (`DIRECT_URL`, the *direct* host) and never put it in Vercel.
 2. **Migrations and app role** (from any machine with Node 22 and the repo):
