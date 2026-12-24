@@ -272,7 +272,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Updated (url */
+            /** @description Updated (url, events, active). */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -357,7 +357,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Queue counts and recent problems (email */
+            /** @description Queue counts and recent problems (email, webhooks, AI runs). */
             200: {
                 headers: {
                     [name: string]: unknown;
