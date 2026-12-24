@@ -25,6 +25,7 @@ One new Vercel project, Root Directory `deploy/app`:
    |---|---|
    | `DATABASE_URL` | Neon **pooled** connection string for `sotasync_app` (host contains `-pooler`), `?sslmode=require` |
    | `DB_POOL_MAX` | `1` |
+   | `API_DOCS` | optional: `off` hides Swagger UI at `/api/v1/docs` |
    | `NODEJS_HELPERS` | `0` (Express parses bodies itself; needed for signed callbacks) |
    | `ALLOW_WORKSPACE_CREATION` | leave unset (invitation-only); set `true` only on a test deployment |
    | `CRON_SECRET` | long random string; Vercel Cron sends it to `/api/v1/internal/cron/email` (retries of queued email) |

@@ -2483,6 +2483,21 @@
     ]
    }
   },
+  "/docs": {
+   "get": {
+    "tags": [
+     "Hệ thống"
+    ],
+    "summary": "Trang Swagger UI này",
+    "description": "Không cần đăng nhập. Tắt bằng `API_DOCS=off`.",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": []
+   }
+  },
   "/email/settings": {
    "get": {
     "operationId": "getEmailSettings",
@@ -4351,6 +4366,21 @@
     "tags": [
      "Đăng nhập & workspace"
     ]
+   }
+  },
+  "/openapi.json": {
+   "get": {
+    "tags": [
+     "Hệ thống"
+    ],
+    "summary": "Tài liệu OpenAPI 3.1 của API",
+    "description": "Không cần đăng nhập. Tắt bằng `API_DOCS=off`.",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": []
    }
   },
   "/opportunities": {

@@ -16,6 +16,8 @@ jobs:
       - run: npm run typecheck
       - name: Contract types are up to date
         run: npm run check -w @sotasync/contracts
+      - name: API reference and served OpenAPI spec are up to date
+        run: pip install --quiet pyyaml==6.0.2 && python3 docs/api/bundle.py && git diff --exit-code docs/api apps/api/src/docs
       - name: Build Demo (mock mode)
         run: npm run build
       - name: Build api mode
