@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Param, Patch, Post, Query, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import { emit } from '../platform/events.js';
 import { audit } from '../platform/audit.js';
 import { requireTenant, type TenantCtx } from '../platform/auth.js';
 import { withTenant, type Tx } from '../platform/db.js';
@@ -101,6 +102,7 @@ export class LeadsController {
           ownerId: ownerId!, notes, createdById: c.memberId, updatedById: c.memberId } });
         const lead = (await present(tx, [row]))[0];
         await audit(tx, { tenantId: c.tenantId, actorUserId: c.userId, action: 'lead.created', entity: 'lead', entityId: row.id, after: lead, requestId: c.requestId });
+        await emit(tx, c.tenantId, 'lead.created', { leadId: row.id, source: row.source });
         return { status: 201, body: lead };
       });
     res.status(out.status); etag(res, out.body.version); res.setHeader('Location', `/api/v1/leads/${out.body.id}`);

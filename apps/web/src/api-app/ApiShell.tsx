@@ -103,6 +103,7 @@ export function ApiShell() {
   if (!s.tenantId) return <Navigate to="/workspaces" replace />;
   const mods = (s.modules ?? []) as ModuleKey[];
   const admin = s.role !== 'viewer';
+  const manager = s.role === 'owner' || s.role === 'admin';
   const logout = async () => {
     try { await sessionPort.logout(); } catch { /* session is cleared locally either way */ }
     clearCache(); toast(t('Đã đăng xuất'), 'info'); nav('/login', { replace: true });
@@ -119,7 +120,7 @@ export function ApiShell() {
         {SALES_SCREENS && mods.includes('sales') && <><p className="side-label">{t('Bán hàng')}</p>{item('/app/sales/products', 'layers', 'Sản phẩm')}{item('/app/sales/quotations', 'file', 'Báo giá')}{item('/app/sales/orders', 'nav-erp', 'Đơn bán')}{item('/app/sales/invoices', 'chart', 'Công nợ phải thu')}</>}
         {SALES_SCREENS && mods.includes('care') && <><p className="side-label">{t('Chăm sóc khách hàng')}</p>{item('/app/care/tickets', 'mail', 'Yêu cầu hỗ trợ')}</>}
         {SALES_SCREENS && <><p className="side-label">{t('Liên lạc')}</p>{item('/app/emails', 'send-arrow', 'Email đã gửi')}{item('/app/ai/approvals', 'sparkles', 'Duyệt email AI')}</>}
-        {admin && <><p className="side-label">{t('Quản trị')}</p>{item('/app/admin/modules', 'nav-admin', 'Phân hệ')}{SALES_SCREENS && item('/app/admin/email-suppressions', 'shield', 'Danh sách chặn email')}{SALES_SCREENS && item('/app/admin/ai', 'sparkles', 'Cài đặt AI')}</>}
+        {admin && <><p className="side-label">{t('Quản trị')}</p>{item('/app/admin/modules', 'nav-admin', 'Phân hệ')}{SALES_SCREENS && item('/app/admin/email-suppressions', 'shield', 'Danh sách chặn email')}{SALES_SCREENS && item('/app/admin/ai', 'sparkles', 'Cài đặt AI')}{SALES_SCREENS && manager && item('/app/admin/developers', 'layers', 'Nhà phát triển')}{SALES_SCREENS && manager && item('/app/admin/jobs', 'inbox', 'Tác vụ nền')}</>}
         <div className="side-spacer" />
       </aside>
       <div className="side-scrim" onClick={() => setSideOpen(false)} />

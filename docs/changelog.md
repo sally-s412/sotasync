@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-25 — Real app: developer integrations (P2)
+- API keys per workspace (owners/admins): scoped, shown once, stored as a hash, optional expiry, last-used time, revocation. A key acts as the member who created it within its scopes; it never gets admin rights and stops working if that member is removed.
+- Outbound webhooks: https only with a private-network guard, signing secret shown once and encrypted at rest, HMAC-signed deliveries with ids-only payloads, retries with backoff, manual retry, "Gửi thử", and auto-disable after 410 or 20 consecutive failures. Events: new lead, opportunity stage change, new ticket, payment recorded.
+- Background jobs page: email, webhook and AI queues with recent problems.
+- Draft contract `integrations.yaml`; 84 API tests; new E2E `qa/e2e-integrations-slice.mjs` (7 checks).
+
 ## 2026-12-25 — Real app: AI assistant (platform side)
 - Per-workspace switch and daily limit (Cài đặt AI). Assistant panel on the customer page: summary, email draft, follow-up suggestions. Each request is recorded and sent to the separate AI service; status and output appear when it calls back.
 - The AI service reads data only through permission-checked tools, acting for the user who asked. Every read is logged, and contact details are never handed over. Emails it proposes wait on "Duyệt email AI" until that user approves; then they go through the outbox.

@@ -11,6 +11,7 @@ import { LeadApiDetail, LeadsApiPage } from './LeadsApi';
 import { NotFoundState } from './states';
 import { SALES_SCREENS } from './modules';
 import { CustomersApiPage } from './CustomersApi';
+import { DevelopersApiPage, JobsApiPage } from './DevelopersApi';
 import { AiApprovalsApiPage, AiSettingsApiPage } from './AiApi';
 import { OutboxApiPage, SuppressionsApiPage } from './EmailApi';
 import { SlaPolicyApiPage, TicketApiDetail, TicketsApiPage } from './CareApi';
@@ -47,6 +48,8 @@ export default function ApiApp() {
           <Route path="emails" element={<OutboxApiPage />} />
           <Route path="ai/approvals" element={<AiApprovalsApiPage />} />
           <Route path="admin/ai" element={<AiSettingsApiPage />} />
+          <Route path="admin/developers" element={<DevelopersApiPage />} />
+          <Route path="admin/jobs" element={<JobsApiPage />} />
           <Route path="admin/email-suppressions" element={<SuppressionsApiPage />} />
           <Route path="care" element={<Navigate to="/app/care/tickets" replace />} />
           <Route path="care/tickets" element={<RequireModule m="care"><TicketsApiPage /></RequireModule>} />

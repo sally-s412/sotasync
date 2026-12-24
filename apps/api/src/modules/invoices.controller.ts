@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, Post, Query, Req, Res } from '@nestjs/com
 import type { Request, Response } from 'express';
 import type { Invoice as InvoiceRow, Payment as PaymentRow } from '../generated/prisma/client.js';
 import { audit } from '../platform/audit.js';
+import { emit } from '../platform/events.js';
 import { requireTenant, type TenantCtx } from '../platform/auth.js';
 import { isUniqueViolation, withTenant, type Tx } from '../platform/db.js';
 import { idempotent } from '../platform/idempotency.js';
@@ -90,6 +91,7 @@ async function settle(tx: Tx, x: Ctx, inv: InvoiceRow, p: PaymentRow, delta: big
   const payment = invoice.payments!.find((q) => q.id === p.id)!;
   await audit(tx, { tenantId: x.c.tenantId, actorUserId: x.c.userId, action, entity: 'invoice', entityId: inv.id,
     before: { paid: Number(inv.paidAmount), status: invoiceState(inv, x.today) }, after: { paid: invoice.paid.amount, status: invoice.status, payment }, requestId: x.c.requestId });
+  if (action === 'payment.recorded') await emit(tx, x.c.tenantId, 'payment.recorded', { paymentId: p.id, invoiceId: inv.id, customerId: inv.customerId, amount: payment.amount, invoiceStatus: invoice.status });
   return { status: 201, body: { payment, invoice } };
 }
 

@@ -7,6 +7,7 @@
 import { Body, Controller, Get, Param, Patch, Post, Query, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import type { Activity as ActivityRow, Opportunity as OpportunityRow } from '../generated/prisma/client.js';
+import { emit } from '../platform/events.js';
 import { audit } from '../platform/audit.js';
 import { requireTenant } from '../platform/auth.js';
 import { withTenant, type Tx } from '../platform/db.js';
@@ -139,6 +140,7 @@ export class OpportunitiesController {
       const [before, after] = await presentOpportunities(tx, [cur, await tx.opportunity.findUniqueOrThrow({ where: { id } })]);
       await audit(tx, { tenantId: c.tenantId, actorUserId: c.userId, action: data.stage && data.stage !== cur.stage ? `opportunity.stage_${data.stage}` : 'opportunity.updated',
         entity: 'opportunity', entityId: id, before, after, requestId: c.requestId });
+      if (data.stage && data.stage !== cur.stage) await emit(tx, c.tenantId, 'opportunity.stage_changed', { opportunityId: id, customerId: cur.customerId, from: cur.stage, to: data.stage });
       return after;
     });
     res.setHeader('ETag', `"${dto.version}"`);

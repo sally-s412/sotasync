@@ -57,6 +57,8 @@ export async function requireSession(req: Request): Promise<SessionCtx> {
  * immediately) + module entitlement + permission. Order matters: permission before body validation.
  */
 export async function requireTenant(req: Request, o: { permission?: string; module?: ModuleKey } = {}): Promise<TenantCtx> {
+  const token = bearer(req);
+  if (token?.startsWith('ssk_')) return (await import('./integrations.js')).apiKeyContext(req, token, o);
   const s = await requireSession(req);
   if (!s.tenantId) throw problems.workspaceRequired();
   const [m, t] = await Promise.all([
