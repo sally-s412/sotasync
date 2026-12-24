@@ -383,3 +383,76 @@ model EmailDispatch {
   tenantId  String
   dueAt     DateTime?
 }
+
+model AiSettings {
+  tenantId      String   @id
+  enabled       Boolean  @default(false)
+  dailyRunLimit Int      @default(200)
+  version       Int      @default(1)
+  updatedAt     DateTime @default(now())
+  updatedById   String?
+}
+
+model AiRun {
+  id                String    @id
+  tenantId          String
+  capability        String
+  subjectType       String
+  subjectId         String
+  input             Json      @default("{}")
+  status            String
+  externalRunId     String?
+  output            Json?
+  usage             Json?
+  error             String?
+  lastSeq           Int       @default(0)
+  requestedById     String
+  requestedByUserId String
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @default(now())
+  completedAt       DateTime?
+  version           Int       @default(1)
+}
+
+model AiRunEvent {
+  tenantId   String
+  runId      String
+  seq        Int
+  status     String
+  receivedAt DateTime @default(now())
+
+  @@id([runId, seq])
+}
+
+model AiToolCall {
+  id        String   @id
+  tenantId  String
+  runId     String
+  tool      String
+  args      Json     @default("{}")
+  decision  String
+  reason    String?
+  resultRef String?
+  at        DateTime @default(now())
+}
+
+model HumanApproval {
+  id          String    @id
+  tenantId    String
+  runId       String
+  kind        String
+  payload     Json
+  status      String
+  assigneeId  String
+  decidedById String?
+  decidedAt   DateTime?
+  reason      String?
+  resultRef   String?
+  createdAt   DateTime  @default(now())
+  version     Int       @default(1)
+}
+
+model AiRunRef {
+  runId    String @id
+  tenantId String
+}

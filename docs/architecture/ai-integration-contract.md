@@ -69,3 +69,11 @@ Platform outbox events the AI service may subscribe to (webhook, signed): `lead.
 | AI execution UX in the product (run status, review, approval) | consulted | ✅ owns (P2 UI, mock adapter until the AI service exists) |
 
 Platform-side work is limited to contracts, records and UI. **No AI engine code is written on the platform side.** The P2 "AI Execution UX" screens use a mock `AiRunsPort` that returns queued/running/succeeded/failed states; the real adapter is wired when Tùng's `/v1/runs` exists.
+
+## 9. Platform side as implemented (25/12, draft `packages/contracts/openapi/ai.yaml`)
+- `POST /api/v1/ai/runs` records the run, then calls `AI_SERVICE_URL/v1/runs` with `{ runId, capability, subject, input, locale, delegation: { token, tenantId, userId, requestId, permissions }, callbackUrl, toolsUrl }`. It expects `202 { externalRunId }`; anything else marks the run `failed`. Without the AI_* variables it returns 503 `AI_NOT_CONFIGURED`.
+- Callbacks: `X-SotaSync-Signature: t=<unix>,v1=<hex HMAC-SHA256("<t>.<raw body>")>`. Idempotent by `(runId, seq)`. Out-of-order or post-terminal events are recorded but not applied.
+- Tools: `Authorization: Bearer AI_TOOLS_TOKEN` + `X-Delegation` (HMAC token, 15 min, bound to tenant, user, member and run). Membership, role, kill switch and run state are re-checked on every call, and every call is written to `AiToolCall` with redacted arguments. Read tools return minimised fields and **no contact details**. `mail.request_send` resolves the recipient on the platform and creates a `HumanApproval` for the requesting user. The email is queued only after that user approves it.
+- Permission names in this codebase: `crm.view` → `customer:read`/`lead:read`/`activity:read`; `erp.view` → `quotation:read`/`invoice:read`; `ai.use` → `ai:use`; `ai.send` → `ai:use` + `email:send`.
+- Per-workspace kill switch (`AiSettings.enabled`, off by default) and a rolling-24h run limit.
+- **Open with Tùng:** confirm the body shapes above, the output shape `{ text?, draft?, suggestions? }`, the usage fields, and how the AI service authenticates (a static bearer today; OAuth2 client credentials proposed).

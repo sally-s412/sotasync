@@ -21,6 +21,7 @@ export const problems = {
   versionMismatch: () => new Problem(412, 'VERSION_MISMATCH', 'Precondition failed', 'Dữ liệu đã được người khác thay đổi. Tải lại để xem bản mới nhất.'),
   ifMatchRequired: () => new Problem(428, 'IF_MATCH_REQUIRED', 'Precondition required', 'Thiếu phiên bản dữ liệu (If-Match).'),
   validation: (errors: FieldError[]) => new Problem(422, 'VALIDATION_FAILED', 'Validation failed', 'Dữ liệu chưa hợp lệ.', errors),
+  unavailable: (code: string, detail: string) => new Problem(503, code, 'Service unavailable', detail),
   badRequest: (code: string, detail: string) => new Problem(400, code, 'Bad request', detail),
   rateLimited: () => new Problem(429, 'RATE_LIMITED', 'Too many requests', 'Bạn đã thử quá nhiều lần. Vui lòng đợi ít phút rồi thử lại.'),
 };

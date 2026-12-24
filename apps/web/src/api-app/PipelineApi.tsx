@@ -16,6 +16,7 @@ import { salesApi, VND, type Activity, type Opportunity, type OpportunityStage, 
 import { ConflictBanner, ErrorState, LoadingState } from './states';
 import { today } from './QuotationsApi';
 import { ComposeEmailDrawer, EmailList } from './EmailApi';
+import { AiPanel } from './AiApi';
 
 export const STAGE: Record<OpportunityStage, { label: string; tone: Tone }> = {
   new: { label: 'Mới', tone: 'neutral' }, discovery: { label: 'Tìm hiểu nhu cầu', tone: 'info' }, proposal: { label: 'Đề xuất', tone: 'info' },
@@ -311,6 +312,7 @@ export function CustomerApiDetail() {
           {mails.data && mails.data.items.length > 0 && <Card pad={false} title="Email"><EmailList rows={mails.data.items} /></Card>}
         </div>
         <div className="stack">
+          <AiPanel subject={{ type: 'customer', id: x.id }} />
           <Card title="Thông tin"><DL items={[['Mã số thuế', x.taxCode ?? '—'], ['Ngành', x.industry], ['Tỉnh / thành', x.city ?? '—'], ['Người liên hệ', x.primaryContact ? `${x.primaryContact.fullName}${x.primaryContact.jobTitle ? ` · ${x.primaryContact.jobTitle}` : ''}` : '—'],
             ['Email', x.primaryContact?.email ?? '—'], ['Điện thoại', x.primaryContact?.phone ?? '—'], ['Từ lead', x.sourceLeadId ? 'Có' : 'Không'], ['Tạo lúc', dtt(x.audit.createdAt)]]} /></Card>
         </div>
