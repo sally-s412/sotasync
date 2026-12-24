@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-25 — OpenAPI bundle and Swagger UI
+- `docs/api/openapi.json`: all contracts bundled into one valid OpenAPI 3.1 file (import into Swagger Editor or SwaggerHub); `docs/api/swagger.html` renders it with Swagger UI. Regenerate with `python3 docs/api/bundle.py`.
+- Fixed two unquoted descriptions in `integrations.yaml` that YAML parsed as extra keys.
+
 ## 2026-12-25 — API reference page
 - `docs/api/index.html`: browsable API reference generated from the OpenAPI contracts and `rbac.ts` (`python3 docs/api/build.py`). Marks the five contract operations not served yet (contacts, customer timeline).
 

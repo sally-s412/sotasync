@@ -33,7 +33,7 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [url, events], properties: { url: { type: string, format: uri }, events: { type: array, items: { type: string } } } } } } }
       responses: { '201': { description: '{ webhook, secret } — secret returned only here' }, '503': { description: WEBHOOKS_NOT_CONFIGURED } }
   /integrations/webhooks/{webhookId}:
-    patch: { operationId: updateWebhook, x-kimkim-permission: workspace:settings, parameters: [{ name: webhookId, in: path, required: true, schema: { type: string } }, { $ref: './common.yaml#/components/parameters/IfMatch' }], responses: { '200': { description: Updated (url, events, active). } } }
+    patch: { operationId: updateWebhook, x-kimkim-permission: workspace:settings, parameters: [{ name: webhookId, in: path, required: true, schema: { type: string } }, { $ref: './common.yaml#/components/parameters/IfMatch' }], responses: { '200': { description: 'Updated (url, events, active).' } } }
   /integrations/webhooks/{webhookId}:test:
     post: { operationId: testWebhook, x-kimkim-permission: workspace:settings, parameters: [{ name: webhookId, in: path, required: true, schema: { type: string } }], responses: { '200': { description: The delivery after one attempt. } } }
   /integrations/webhooks/{webhookId}/deliveries:
@@ -41,4 +41,4 @@ paths:
   /integrations/deliveries/{deliveryId}:retry:
     post: { operationId: retryWebhookDelivery, x-kimkim-permission: workspace:settings, parameters: [{ name: deliveryId, in: path, required: true, schema: { type: string } }], responses: { '200': { description: Requeued and attempted. }, '409': { description: DELIVERY_NOT_FAILED } } }
   /integrations/jobs:
-    get: { operationId: getJobsOverview, x-kimkim-permission: audit:read, responses: { '200': { description: Queue counts and recent problems (email, webhooks, AI runs). } } }
+    get: { operationId: getJobsOverview, x-kimkim-permission: audit:read, responses: { '200': { description: 'Queue counts and recent problems (email, webhooks, AI runs).' } } }
