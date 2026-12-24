@@ -15,7 +15,7 @@ are run against the Preview URL.
 |---|---|---|---|
 | Separation | Demo untouched; separate project, own URL | Root `vercel.json` unchanged; new project uses `deploy/app/vercel.json`. Demo deploy checks green on every merge (e.g. `dc14b38`) | ✅ |
 | Build | One build: API (`tsc`) + web (`VITE_DATA_MODE=api`) copied to `public/` | `buildCommand` in `deploy/app/vercel.json`; same commands green in CI | ✅ locally, ⏳ on Vercel |
-| Function | `/api/*` served by NestJS in one Node function; app instance reused across warm invocations | `deploy/app/api/[...path].mjs`, run locally behind a plain Node server (table below) | ✅ locally |
+| Function | `/api/*` served by NestJS in one Node function; app instance reused across warm invocations | `deploy/app/api/index.mjs`, run locally behind a plain Node server (table below) | ✅ locally |
 | Raw body | HMAC callbacks need the exact request bytes | `rawBody: true`; signed callback verified through the function entry locally. On Vercel set `NODEJS_HELPERS=0` so the platform does not parse the body before Express | ⏳ verify on Preview |
 | Migrations | Additive, checksum-guarded, run with the owner (`DIRECT_URL`), never on boot | `scripts/migrate.mjs`; 8 migrations (init → integrations) applied in CI and locally from an empty database; no DROP/DELETE | ✅ |
 | Least privilege | App connects as `sotasync_app` (no BYPASSRLS, no DELETE on business data; insert-only for evidence/audit tables) | Created by the migrate script; tests assert `permission denied` on DELETE/UPDATE where required (emails, AI tool calls, webhook deliveries, payments) | ✅ |
@@ -34,7 +34,7 @@ are run against the Preview URL.
 | Production | No promotion without PO approval | `environments.md`; nothing promoted | 🔒 PO |
 
 ### Function entry, checked locally (25/12)
-`deploy/app/api/[...path].mjs` behind `node:http`, database = local PostgreSQL 16 with the app role, `DB_POOL_MAX=1`:
+`deploy/app/api/index.mjs` behind `node:http`, database = local PostgreSQL 16 with the app role, `DB_POOL_MAX=1`:
 
 | Request | Result |
 |---|---|

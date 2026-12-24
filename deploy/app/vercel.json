@@ -5,12 +5,16 @@
   "buildCommand": "cd ../.. && npm run build -w @sotasync/api && node deploy/app/migrate-on-build.mjs && VITE_DATA_MODE=api npm run build -w @sotasync/web && rm -rf deploy/app/public && cp -r apps/web/dist deploy/app/public",
   "outputDirectory": "public",
   "functions": {
-    "api/[...path].mjs": {
+    "api/index.mjs": {
       "maxDuration": 30,
       "includeFiles": "../../apps/api/dist/**"
     }
   },
   "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api"
+    },
     {
       "source": "/((?!api/|assets/|favicon\\.svg|brand/).*)",
       "destination": "/"
