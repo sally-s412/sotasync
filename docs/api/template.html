@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tài liệu API SotaSync</title>
+<meta name="claude:search" content="Tài liệu tham chiếu REST API của SotaSync: mọi endpoint theo phân hệ, quyền cần có, tham số, request và response. Có ô tìm kiếm, lọc theo phân hệ và trạng thái, phần quy ước chung và bảng vai trò. Giống một trang API reference kiểu Swagger hoặc Redoc.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--band:#0b1f4b;--bg:light-dark(#f4f6fb,#070f26);--panel:light-dark(#fff,#0e1a3a);--ink:light-dark(#0d1530,#e8ecf7);--mute:light-dark(#525c78,#a3aec9);--line:light-dark(#dde2ee,#1f2d55);--acc:#e0115f;--acc-ink:light-dark(#c00d51,#ff5c93);--get:light-dark(#1d5bd8,#7aa7ff);--post:light-dark(#c00d51,#ff6b9d);--patch:light-dark(#9a5b00,#f3b14e);--code:light-dark(#eef1f8,#09132e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.1;margin:0}
+code,.mono{font-family:"Red Hat Mono",ui-monospace,monospace;font-size:.9em}
+code{overflow-wrap:anywhere}pre,.scroll{overflow-x:auto}html{scroll-padding-top:72px}
+a{color:var(--acc-ink)}
+header{background:var(--band);color:#fff}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;padding:40px 20px 32px;align-items:end}
+.top h1{font-size:clamp(32px,5vw,50px);line-height:1.05}
+.top p{color:#c9d3ee;max-width:60ch;margin:14px 0 0}
+.base{display:inline-flex;gap:8px;align-items:center;margin-top:18px;background:#ffffff14;border:1px solid #ffffff2e;border-radius:8px;padding:8px 12px;color:#fff}
+.base code{font-size:15px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.stat{background:#ffffff10;border:1px solid #ffffff24;border-radius:10px;padding:14px}
+.stat b{display:block;font:700 clamp(28px,4vw,40px)/1 "Red Hat Display",sans-serif}
+.stat span{color:#c9d3ee;font-size:14px}
+.stat.hot b{color:#ff6b9d}
+.bar{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;gap:12px;align-items:center;padding-block:10px;flex-wrap:wrap}
+.bar input{flex:1 1 260px;font:inherit;font-size:16px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.bar input:focus-visible,button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.chip{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:0 14px;min-height:44px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+.layout{display:grid;grid-template-columns:240px minmax(0,1fr);gap:32px;padding-block:28px 64px}
+nav.side{position:sticky;top:76px;align-self:start;max-height:calc(100vh - 96px);overflow:auto}
+nav.side a{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:6px;color:var(--ink);text-decoration:none;font-size:15px}
+nav.side a:hover{background:var(--panel)}nav.side a.on{background:var(--band);color:#fff}
+nav.side small{color:var(--mute)}nav.side a.on small{color:#c9d3ee}
+nav.side .sep{border-top:1px solid var(--line);margin:10px 0}
+.navrow{display:none}
+section{margin-bottom:40px}
+section>h2{font-size:28px;margin-bottom:4px}
+.lede{color:var(--mute);margin:0 0 14px}
+.op{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
+.op>summary{list-style:none;display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;cursor:pointer;min-height:52px}
+.op>summary::-webkit-details-marker{display:none}
+.m{font:700 12px/1 "Red Hat Mono",monospace;padding:6px 0;border-radius:5px;text-align:center;border:1.5px solid currentColor}
+.m.GET{color:var(--get)}.m.POST{color:var(--post)}.m.PATCH{color:var(--patch)}
+.path{font:500 15px "Red Hat Mono",monospace;overflow-wrap:anywhere}
+.path i{font-style:normal;color:var(--acc-ink)}
+.sum{display:block;color:var(--mute);font-size:14px;margin-top:2px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;justify-content:end}
+.tag{font-size:12px;border-radius:5px;padding:3px 8px;background:var(--code);color:var(--mute);white-space:nowrap}
+.tag.no{background:var(--acc);color:#fff}
+.body{border-top:1px solid var(--line);padding:16px 18px 18px}
+.body h3{font-size:15px;margin:18px 0 8px;color:var(--mute);font-family:"Red Hat Text",sans-serif;font-weight:700}
+.body h3:first-child{margin-top:0}
+.desc{white-space:pre-line;margin:0 0 8px;max-width:80ch}
+.who{margin:0 0 6px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:500}
+.tree{font-size:14px;background:var(--code);border-radius:8px;padding:10px 12px}
+.tree ul{list-style:none;margin:0;padding-left:16px;border-left:1px solid var(--line)}
+.tree>ul{padding-left:0;border:0}
+.tree li{padding:3px 0}
+.f{font-family:"Red Hat Mono",monospace;font-weight:500}
+.req{color:var(--acc-ink);font-size:12px;margin-left:4px}
+.t{color:var(--get);font-family:"Red Hat Mono",monospace;font-size:13px}
+.d{color:var(--mute)}
+.ref>summary{cursor:pointer;display:inline}
+.ref>summary b{color:var(--acc-ink);font-family:"Red Hat Mono",monospace;font-weight:500}
+.code{display:inline-block;min-width:44px;font-family:"Red Hat Mono",monospace;font-weight:500}
+.c2{color:#15803d}.c4{color:var(--patch)}.c5{color:var(--acc-ink)}
+.conv{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.card h3{font-size:18px;margin-bottom:6px}
+.card p{margin:0 0 8px;color:var(--mute);font-size:15px}
+pre{background:var(--code);border-radius:8px;padding:10px 12px;font:13px/1.5 "Red Hat Mono",monospace;margin:0}
+.copy{float:right;font:inherit;font-size:13px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:4px 10px;cursor:pointer;min-height:32px}
+.roles td:not(:first-child),.roles th:not(:first-child){text-align:center}
+.yes{color:var(--acc-ink);font-weight:700}
+.empty{color:var(--mute);padding:24px;text-align:center;background:var(--panel);border-radius:10px}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;padding:20px 0 40px}
+@media(max-width:900px){.top{grid-template-columns:1fr;padding-top:28px}.layout{grid-template-columns:1fr}nav.side{display:none}.navrow{display:flex;gap:6px;overflow-x:auto;padding:0 20px 10px}.navrow a{flex:none;font-size:14px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;background:var(--panel)}.bar{position:static}}
+@media(max-width:600px){table{font-size:13px}.op>summary{grid-template-columns:56px minmax(0,1fr)}.tags{grid-column:2;justify-content:start}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}.scroll .name{position:sticky;inset-inline-start:0;background:var(--panel)}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <div>
+      <h1>Tài liệu API SotaSync</h1>
+      <p>REST API của bản thật: CRM, bán hàng, công nợ, chăm sóc khách hàng, email, AI và tích hợp. Mọi dữ liệu được tách riêng theo workspace; quyền kiểm tra ở máy chủ cho từng lời gọi.</p>
+      <div class="base">Đường dẫn gốc <code>/api/v1</code></div>
+    </div>
+    <div class="stats" id="stats"></div>
+  </div>
+  <div class="navrow" id="navrow"></div>
+</header>
+<div class="bar"><div class="wrap">
+  <input id="q" type="search" placeholder="Tìm theo đường dẫn, mô tả hoặc quyền, ví dụ: quotations, email:send" aria-label="Tìm endpoint">
+  <button class="chip" id="onlyBuilt" aria-pressed="false">Chỉ endpoint đã chạy</button>
+</div></div>
+<div class="wrap layout">
+  <nav class="side" id="side" aria-label="Phân hệ"></nav>
+  <main id="main">
+    <section id="quy-uoc">
+      <h2>Quy ước chung</h2>
+      <p class="lede">Áp dụng cho mọi endpoint, trừ khi ghi khác.</p>
+      <div class="conv">
+        <div class="card"><h3>Xác thực</h3><p>Gửi <code>Authorization: Bearer &lt;token&gt;</code>. Token là phiên đăng nhập (sau <code>/auth/login</code> rồi <code>/workspaces/{id}/select</code>), hoặc khoá API dạng <code>ssk_…</code>. Workspace lấy từ token, không bao giờ gửi trong URL hay body.</p></div>
+        <div class="card"><h3>Quyền</h3><p>Mỗi endpoint ghi quyền cần có, ví dụ <code>lead:write</code>. Thiếu quyền trả 403; bản ghi của workspace khác trả 404. <code>GET /me</code> trả danh sách quyền của người dùng hiện tại.</p></div>
+        <div class="card"><h3>Tạo mới không bị trùng</h3><p>Lời gọi tạo mới gửi <code>Idempotency-Key</code> (UUID). Gửi lại cùng khoá trả đúng kết quả cũ thay vì tạo bản thứ hai.</p></div>
+        <div class="card"><h3>Không ghi đè nhau</h3><p>Sửa và chuyển trạng thái gửi <code>If-Match: "&lt;version&gt;"</code> lấy từ lần đọc gần nhất. Lệch phiên bản trả 412.</p></div>
+        <div class="card"><h3>Chuyển trạng thái</h3><p>Dùng endpoint hành động <code>POST /tài-nguyên/{id}:hành-động</code>, ví dụ <code>/quotations/{id}:approve</code>, để mỗi bước được kiểm quyền và ghi audit riêng.</p></div>
+        <div class="card"><h3>Lỗi</h3><p>Trả <code>application/problem+json</code> (RFC 9457) với <code>code</code> ổn định để đối tác xử lý, và <code>errors[]</code> theo trường khi dữ liệu không hợp lệ (422).</p></div>
+        <div class="card"><h3>Tiền và phân trang</h3><p>Tiền là số nguyên theo đơn vị nhỏ nhất kèm mã tiền tệ; VND không có đơn vị lẻ nên <code>1200000</code> là 1.200.000 ₫. Danh sách phân trang bằng <code>cursor</code> và <code>limit</code> (tối đa 100).</p></div>
+        <div class="card"><h3>Webhook</h3><p>Sự kiện <code>lead.created</code>, <code>opportunity.stage_changed</code>, <code>ticket.created</code>, <code>payment.recorded</code>. Mỗi lần gửi có chữ ký HMAC-SHA256 trong <code>X-SotaSync-Signature</code>; lỗi thì thử lại giãn cách, 410 hoặc lỗi liên tiếp thì tự tắt.</p></div>
+      </div>
+      <h3 style="margin:22px 0 8px;font-size:18px">Ví dụ</h3>
+      <div class="card"><button class="copy" data-copy="ex">Sao chép</button>
+<pre id="ex">curl -X POST https://&lt;máy-chủ&gt;/api/v1/leads \
+  -H "Authorization: Bearer ssk_xxxxxxxxxxxx_..." \
+  -H "Idempotency-Key: 6f1c2a9e-3b7d-4c55-9a8e-1f0d2c3b4a5e" \
+  -H "Content-Type: application/json" \
+  -d '{"companyName":"Công ty Minh An","contact":{"fullName":"Nguyễn Văn An","phone":"0901234567"},
+       "source":"website","ownerId":"usr_..."}'</pre></div>
+    </section>
+    <div id="groups"></div>
+    <section id="vai-tro">
+      <h2>Vai trò và quyền</h2>
+      <p class="lede">Quyền mặc định của từng vai trò. Khoá API chỉ có những phạm vi được chọn khi tạo, và không vượt quá vai trò của người tạo.</p>
+      <div class="card scroll" id="roles"></div>
+    </section>
+  </main>
+</div>
+<footer><div class="wrap">Sinh tự động từ <code>packages/contracts/openapi</code> và <code>apps/api/src/platform/rbac.ts</code> bằng <code>docs/api/build.py</code>. Endpoint gắn nhãn “Chưa có” mới có trong contract, máy chủ chưa phục vụ.</div></footer>
+<script>
+{
+const D=/*DATA*/null;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=i=>document.getElementById(i);
+const roleNames={owner:'Owner',admin:'Admin',sales:'Sales',approver:'Approver',finance:'Finance',support:'Support',viewer:'Viewer'};
+const rolesFor=p=>Object.keys(roleNames).filter(r=>(D.roles[r]||[]).includes(p));
+const short=k=>k.split('#')[1];
+const typeOf=s=>{if(!s)return'';if(s.$ref)return short(s.$ref);let t=Array.isArray(s.type)?s.type.join(' | '):s.type||(s.oneOf?'oneOf':s.anyOf?'anyOf':s.allOf?'allOf':s.properties?'object':'');if(t==='array'||(Array.isArray(s.type)&&s.type.includes('array')))t=t.replace('array','array<'+typeOf(s.items)+'>');if(s.format)t+=' ('+s.format+')';if(s.enum)t+=' · '+s.enum.map(e=>e===null?'null':e).join(' | ');return t};
+const limits=s=>{const a=[];for(const[k,l]of[['minLength','≥'],['maxLength','≤'],['minimum','min '],['maximum','max '],['maxItems','≤']])if(s[k]!=null)a.push(l+s[k]);if(s.default!=null)a.push('mặc định '+JSON.stringify(s.default));return a.length?' <span class="d">('+esc(a.join(', '))+')</span>':''};
+function tree(s,depth=0){
+  if(!s)return'';
+  if(s.$ref){const sc=D.schemas[s.$ref];return`<details class="ref"><summary><b>${esc(short(s.$ref))}</b></summary>${depth>6?'':tree(sc,depth+1)}</details>`}
+  if(s.allOf||s.oneOf||s.anyOf){const k=s.allOf?'allOf':s.oneOf?'oneOf':'anyOf';const lbl={allOf:'gồm tất cả',oneOf:'một trong',anyOf:'bất kỳ'}[k];return`<div class="d">${lbl}:</div><ul>${s[k].map(x=>`<li>${x.$ref?tree(x,depth+1):x.properties?fields(x,depth):esc(typeOf(x))}</li>`).join('')}</ul>`}
+  if(s.properties)return(s.description?`<div class="d">${esc(s.description)}</div>`:'')+fields(s,depth);
+  if(s.items)return`<div><span class="t">array</span> của</div><ul><li>${tree(s.items,depth+1)||esc(typeOf(s.items))}</li></ul>`;
+  return`<span class="t">${esc(typeOf(s))}</span>${s.description?' <span class="d">'+esc(s.description)+'</span>':''}`;
+}
+function fields(s,depth){
+  const req=new Set(s.required||[]);
+  return'<ul>'+Object.entries(s.properties).map(([n,p])=>{
+    p=p||{};const nested=p.$ref||p.properties||(p.items&&(p.items.$ref||p.items.properties))||p.allOf||p.oneOf;
+    let inner='';
+    if(nested&&depth<7){inner=p.$ref?tree(p,depth+1):p.properties?fields(p,depth+1):p.items?(p.items.$ref?tree(p.items,depth+1):fields(p.items,depth+1)):tree(p,depth+1)}
+    return`<li><span class="f">${esc(n)}</span>${req.has(n)?'<span class="req">bắt buộc</span>':''} <span class="t">${esc(p.$ref?'':typeOf(p))}</span>${limits(p)}${p.description?' <span class="d">— '+esc(p.description)+'</span>':''}${inner}</li>`}).join('')+'</ul>';
+}
+const pathHtml=p=>esc(p).replace(/\{([^}]+)\}/g,'<i>{$1}</i>');
+const permHtml=o=>{if(!o.perm)return o.nospec?'':'Chỉ cần đăng nhập.';if(o.perm==='CRON_SECRET')return'';const r=rolesFor(o.perm);return`Quyền <code>${esc(o.perm)}</code>${r.length?' — vai trò: '+r.map(x=>roleNames[x]).join(', '):''}.`};
+function opHtml(o,i){
+  const params=o.params.filter(p=>p.n);
+  return`<details class="op" id="op-${i}"><summary><span class="m ${o.m}">${o.m}</span><span><span class="path">${pathHtml(o.p)}</span><span class="sum">${esc(o.vi||o.en)}</span></span><span class="tags">${o.perm&&o.perm!=='CRON_SECRET'?`<span class="tag mono">${esc(o.perm)}</span>`:''}${o.perm==='CRON_SECRET'?'<span class="tag">CRON_SECRET</span>':''}${o.built?'':'<span class="tag no">Chưa có</span>'}</span></summary><div class="body">
+  ${!o.built?'<p class="who"><b>Chưa có trên máy chủ.</b> Endpoint này mới có trong contract.</p>':''}
+  ${permHtml(o)?`<p class="who">${permHtml(o)}</p>`:''}
+  ${o.en&&o.vi?`<p class="d" style="margin:0 0 6px">${esc(o.en)}</p>`:''}
+  ${o.desc?`<p class="desc">${esc(o.desc.trim())}</p>`:''}
+  ${params.length?`<h3>Tham số</h3><table class="stack"><thead><tr><th>Tên</th><th>Vị trí</th><th>Kiểu</th><th>Mô tả</th></tr></thead><tbody>${params.map(p=>`<tr><td><span class="f">${esc(p.n)}</span>${p.req?'<span class="req">bắt buộc</span>':''}</td><td>${esc({path:'đường dẫn',query:'query',header:'header'}[p.in]||p.in)}</td><td class="t">${esc(typeOf(p.s))}</td><td class="d">${esc(p.d)}</td></tr>`).join('')}</tbody></table>`:''}
+  ${o.body?`<h3>Body (JSON)</h3><div class="tree">${tree(o.body)}</div>`:''}
+  ${o.resps.length?`<h3>Phản hồi</h3><table><tbody>${o.resps.map(r=>`<tr><td style="width:64px"><span class="code c${r.code[0]}">${esc(r.code)}</span></td><td>${esc(r.desc)}${r.schema?`<div class="tree" style="margin-top:6px">${tree(r.schema)}</div>`:''}</td></tr>`).join('')}</tbody></table>`:''}
+  ${o.file?`<p class="d" style="margin:14px 0 0;font-size:13px">${o.id?`<code>${esc(o.id)}</code> · `:''}<code>${esc(o.file)}</code></p>`:''}
+  </div></details>`;
+}
+const built=D.ops.filter(o=>o.built).length;
+$('stats').innerHTML=[[D.ops.length,'endpoint'],[built,'đang chạy',' hot'],[D.groups.length,'phân hệ']].map(([n,l,c=''])=>`<div class="stat${c}"><b>${n}</b><span>${l}</span></div>`).join('');
+const nav=[['quy-uoc','Quy ước chung'],...D.groups.map(g=>[g.id,g.name]),['vai-tro','Vai trò và quyền']];
+function render(){
+  const q=$('q').value.trim().toLowerCase(),only=$('onlyBuilt').getAttribute('aria-pressed')==='true';
+  const match=o=>(!only||o.built)&&(!q||[o.m,o.p,o.vi,o.en,o.perm,o.id].join(' ').toLowerCase().includes(q));
+  let html='',counts={};
+  for(const g of D.groups){
+    const list=D.ops.map((o,i)=>[o,i]).filter(([o])=>o.g===g.id&&match(o));counts[g.id]=list.length;
+    if(!list.length)continue;
+    html+=`<section id="${g.id}"><h2>${esc(g.name)}</h2><p class="lede">${esc(g.lede)}</p>${list.map(([o,i])=>opHtml(o,i)).join('')}</section>`;
+  }
+  $('groups').innerHTML=html||'<div class="empty">Không có endpoint nào khớp. Thử từ khoá khác.</div>';
+  const link=([id,name])=>`<a href="#${id}" data-id="${id}">${esc(name)}${counts[id]!=null?`<small>${counts[id]}</small>`:''}</a>`;
+  $('side').innerHTML=nav.slice(0,1).map(link).join('')+'<div class="sep"></div>'+nav.slice(1,-1).map(link).join('')+'<div class="sep"></div>'+nav.slice(-1).map(link).join('');
+  $('navrow').innerHTML=nav.map(([id,name])=>`<a href="#${id}">${esc(name)}</a>`).join('');
+  for(const id of['quy-uoc','vai-tro'])$(id).hidden=!!q;
+  if(q)document.querySelectorAll('.op').forEach(d=>d.open=document.querySelectorAll('.op').length<=6);
+  spy();
+}
+const perms=[...new Set(Object.values(D.roles).flat())].sort();
+$('roles').innerHTML=`<table><thead><tr><th class="name">Quyền</th>${Object.values(roleNames).map(r=>`<th>${r}</th>`).join('')}</tr></thead><tbody>${perms.map(p=>`<tr><td class="name"><code>${esc(p)}</code></td>${Object.keys(roleNames).map(r=>`<td>${(D.roles[r]||[]).includes(p)?'<span class="yes" aria-label="có">✓</span>':''}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+function spy(){const ids=nav.map(n=>n[0]);let cur=ids[0];for(const id of ids){const el=$(id);if(el&&!el.hidden&&el.getBoundingClientRect().top<120)cur=id}document.querySelectorAll('nav.side a').forEach(a=>a.classList.toggle('on',a.dataset.id===cur))}
+addEventListener('scroll',spy,{passive:true});
+$('q').addEventListener('input',render);
+$('onlyBuilt').addEventListener('click',e=>{const b=e.currentTarget;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true');render()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(!b)return;navigator.clipboard?.writeText($(b.dataset.copy).textContent).then(()=>{b.textContent='Đã sao chép';setTimeout(()=>b.textContent='Sao chép',1500)},()=>{b.textContent='Không sao chép được'})});
+function go(){const id=location.hash.slice(1);const el=id&&$(id);if(el)el.scrollIntoView()}
+addEventListener('hashchange',go);
+render();go();
+}
+</script>
+</body>
+</html>
