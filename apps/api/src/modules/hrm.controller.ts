@@ -91,10 +91,31 @@ const presentLeave = (l: LeaveRequest, n: Names) => ({
 
 // ---------- who am I, who do I manage ----------
 
+/**
+ * Every active member of the workspace is an employee: a profile (name and email from the account) is created the
+ * first time HR is used, so everyone can check in and request leave without waiting for an admin. Profiles are
+ * never removed; someone who leaves is marked `left` and their member account is not given a new profile.
+ */
+async function syncMembers(tx: Tx, tenantId: string) {
+  const [ms, linked] = await Promise.all([
+    tx.membership.findMany({ where: { tenantId, active: true }, select: { id: true, userId: true } }),
+    tx.employee.findMany({ where: { memberId: { not: null } }, select: { memberId: true } }),
+  ]);
+  const have = new Set(linked.map((e) => e.memberId));
+  const missing = ms.filter((m) => !have.has(m.id));
+  if (!missing.length) return;
+  const us = await tx.user.findMany({ where: { id: { in: missing.map((m) => m.userId) } }, select: { id: true, displayName: true, email: true } });
+  const u = new Map(us.map((x) => [x.id, x]));
+  await tx.employee.createMany({
+    data: missing.map((m) => ({ id: newId('emp'), tenantId, memberId: m.id, fullName: u.get(m.userId)?.displayName || u.get(m.userId)?.email || 'Thành viên', email: u.get(m.userId)?.email ?? null })),
+    skipDuplicates: true,
+  });
+}
 const meOf = (tx: Tx, c: TenantCtx) => tx.employee.findFirst({ where: { memberId: c.memberId, status: 'active' } });
 async function requireMe(tx: Tx, c: TenantCtx) {
+  await syncMembers(tx, c.tenantId);
   const me = await meOf(tx, c);
-  if (!me) throw problems.conflict('NOT_AN_EMPLOYEE', 'Bạn chưa có hồ sơ nhân viên. Hãy nhờ quản trị viên thêm bạn ở trang Nhân viên.');
+  if (!me) throw problems.conflict('NOT_AN_EMPLOYEE', 'Hồ sơ nhân viên của bạn đang ở trạng thái đã nghỉ việc. Liên hệ quản trị viên.');
   return me;
 }
 const reportsOf = async (tx: Tx, employeeId: string) => (await tx.employee.findMany({ where: { managerId: employeeId }, select: { id: true } })).map((e) => e.id);
@@ -137,6 +158,7 @@ export class HrController {
     const c = await hr(req);
     if (year !== undefined && !/^20\d\d$/.test(year)) throw problems.validation([{ field: 'year', code: 'year', message: 'Năm dạng YYYY.' }]);
     return withTenant(c.tenantId, async (tx) => {
+      await syncMembers(tx, c.tenantId);
       const [s, me, n] = await Promise.all([settingsOf(tx, c.tenantId), meOf(tx, c), names(tx)]);
       const today = todayIn(c.timeZone);
       const rec = me ? await tx.attendanceRecord.findUnique({ where: { tenantId_employeeId_workDate: { tenantId: c.tenantId, employeeId: me.id, workDate: toDate(today) } } }) : null;
@@ -377,6 +399,10 @@ async function readEmployee(v: V, tx: Tx, c: TenantCtx, selfId: string | null, c
   }
   return data;
 }
+/** A linked account stays linked (it would otherwise get a second profile on the next sync): mark the person as left instead. */
+function keepLink(v: V, cur: Employee, data: Record<string, unknown>) {
+  if (cur.memberId && 'memberId' in data && data.memberId !== cur.memberId) v.fail('memberId', 'linked', 'Hồ sơ đã gắn tài khoản thì không đổi tài khoản. Đánh dấu nghỉ việc nếu người này rời công ty.');
+}
 
 @Controller('hr/employees')
 export class HrEmployeesController {
@@ -386,6 +412,7 @@ export class HrEmployeesController {
     const status = q.status ?? 'active';
     if (!['active', 'left', 'all'].includes(status)) throw problems.validation([{ field: 'status', code: 'enum', message: 'active, left hoặc all.' }]);
     return withTenant(c.tenantId, async (tx) => {
+      await syncMembers(tx, c.tenantId);
       const [rows, n, me] = await Promise.all([tx.employee.findMany({ where: status === 'all' ? {} : { status }, orderBy: { fullName: 'asc' }, take: 2000 }), names(tx), meOf(tx, c)]);
       const full = canManage(c);
       return { items: rows.map((e) => presentEmployee(e, n, full || e.id === me?.id)) };
@@ -417,6 +444,7 @@ export class HrEmployeesController {
       const cur = await tx.employee.findUnique({ where: { id } });
       if (!cur) throw problems.notFound('Nhân viên');
       const data = await readEmployee(v, tx, c, id, false);
+      keepLink(v, cur, data);
       if (!Object.keys(data).length && !v.errors.length) v.fail('', 'empty', 'Không có trường nào để cập nhật.');
       v.done();
       if (cur.version !== version) throw problems.versionMismatch();

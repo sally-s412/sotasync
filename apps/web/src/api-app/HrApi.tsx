@@ -271,7 +271,7 @@ export function EmployeesApiPage() {
   };
   return (
     <>
-      <Header crumbs={['Nhân sự']} title="Nhân viên" sub="Danh bạ nhân viên, phòng ban và quản lý trực tiếp."
+      <Header crumbs={['Nhân sự']} title="Nhân viên" sub="Mọi thành viên trong tổ chức tự có hồ sơ. Quản trị viên bổ sung phòng ban, chức danh, quản lý trực tiếp."
         actions={manage && <Btn kind="primary" icon="users" onClick={() => setEdit('new')}>{t('Thêm nhân viên')}</Btn>} />
       <div className="row" style={{ margin: '0 0 10px' }}>
         <Tabs items={[{ id: 'active', label: 'Đang làm việc' }, { id: 'left', label: 'Đã nghỉ việc' }]} active={status} onChange={(x) => setStatus(x as 'active' | 'left')} />
@@ -290,7 +290,7 @@ export function EmployeesApiPage() {
                 { key: 'act', label: '', render: (e: Employee) => <button className="link" onClick={() => setEdit(e)}>{t('Sửa')}</button> },
               ] : []),
             ]}
-            empty={{ title: status === 'active' ? 'Chưa có nhân viên' : 'Chưa có ai nghỉ việc', body: manage && status === 'active' ? 'Bấm "Thêm nhân viên". Gắn tài khoản thành viên để họ tự chấm công và gửi đơn nghỉ.' : undefined }} />
+            empty={{ title: status === 'active' ? 'Chưa có nhân viên' : 'Chưa có ai nghỉ việc', body: manage && status === 'active' ? 'Mời đồng nghiệp ở Quản trị → Thành viên: họ có hồ sơ ngay khi tham gia.' : undefined }} />
         </Card>
       )}
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', margin: '24px 0 10px' }}>
@@ -308,13 +308,14 @@ export function EmployeesApiPage() {
       </Card>
       {manage && (
         <FormDrawer open={!!edit} onClose={() => setEdit(null)} title={cur ? `${t('Sửa hồ sơ')} · ${cur.fullName}` : 'Thêm nhân viên'} submitLabel={cur ? 'Lưu' : 'Thêm'}
-          sub="Gắn tài khoản thành viên để người này tự chấm công và gửi đơn nghỉ."
+          sub="Thành viên đã tham gia tổ chức tự có hồ sơ; chỉ cần sửa thông tin."
           initial={{ fullName: cur?.fullName ?? '', email: cur?.email ?? '', phone: cur?.phone ?? '', jobTitle: cur?.jobTitle ?? '', departmentId: cur?.departmentId ?? '', managerId: cur?.managerId ?? '',
             memberId: cur?.memberId ?? '', startDate: cur?.startDate ?? '', annualLeaveDays: cur?.annualLeaveDays ?? 12, left: cur?.status === 'left' }}
           fields={[
             { name: 'fullName', label: 'Họ và tên', required: true, full: true },
-            { name: 'memberId', label: 'Tài khoản thành viên', type: 'select', full: true, hint: 'Chưa thấy người cần gắn? Mời họ ở Quản trị → Thành viên trước.',
-              options: (members.data ?? []).filter((m) => m.active && !taken.has(m.memberId)).map((m) => ({ value: m.memberId, label: `${m.displayName || m.email} · ${m.email}` })) },
+            { name: 'memberId', label: 'Tài khoản thành viên', type: 'select', full: true, disabled: !!cur?.memberId,
+              hint: cur?.memberId ? 'Hồ sơ này gắn với tài khoản của người đó.' : 'Thành viên trong tổ chức tự có hồ sơ. Chỉ chọn khi thêm người chưa có tài khoản rồi mời sau.',
+              options: (members.data ?? []).filter((m) => m.memberId === cur?.memberId || (m.active && !taken.has(m.memberId))).map((m) => ({ value: m.memberId, label: `${m.displayName || m.email} · ${m.email}` })) },
             { name: 'email', label: 'Email', type: 'email' }, { name: 'phone', label: 'Điện thoại', type: 'tel' },
             { name: 'jobTitle', label: 'Chức danh' }, { name: 'departmentId', label: 'Phòng ban', type: 'select', options: depOptions },
             { name: 'managerId', label: 'Quản lý trực tiếp', type: 'select', options: (all.data?.items ?? []).filter((e) => e.id !== cur?.id).map((e) => ({ value: e.id, label: e.fullName })) },
@@ -326,7 +327,7 @@ export function EmployeesApiPage() {
                         const body = {
               fullName: String(v.fullName).trim(), email: String(v.email ?? '').trim() || null, phone: String(v.phone ?? '').trim() || null, jobTitle: String(v.jobTitle ?? '').trim() || null,
               departmentId: String(v.departmentId || '') || null, managerId: String(v.managerId || '') || null, startDate: String(v.startDate || '') || null,
-              annualLeaveDays: Number(v.annualLeaveDays === '' ? 12 : v.annualLeaveDays), memberId: String(v.memberId || '') || null,
+              annualLeaveDays: Number(v.annualLeaveDays === '' ? 12 : v.annualLeaveDays), ...(cur?.memberId ? {} : { memberId: String(v.memberId || '') || null }),
             };
             if (cur) await hrApi.updateEmployee(cur, { ...body, status: v.left ? 'left' : 'active' }); else await hrApi.addEmployee(body);
             invalidate('hr:'); toast(t(cur ? 'Đã lưu hồ sơ' : 'Đã thêm nhân viên'));
