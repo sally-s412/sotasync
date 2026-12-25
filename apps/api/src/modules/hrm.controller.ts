@@ -11,6 +11,8 @@ import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query, Req, Res } 
 import type { Request, Response } from 'express';
 import type { AttendanceRecord, Department, Employee, HrSettings, LeaveRequest } from '../generated/prisma/client.js';
 import { audit } from '../platform/audit.js';
+import { deliverAll, mailMembers, membersWith } from '../platform/notify-email.js';
+import { appOrigin } from './sso.controller.js';
 import { requireTenant, type TenantCtx } from '../platform/auth.js';
 import { withTenant, type Tx } from '../platform/db.js';
 import { newId } from '../platform/ids.js';
@@ -463,7 +465,12 @@ export class HrEmployeesController {
 
 // ---------- leave ----------
 
+const dmy = (d: string) => d.split('-').reverse().join('/');
+const leaveSpan = (l: { startDate: string; endDate: string; days: number }) =>
+  `${l.startDate === l.endDate ? `ngày ${dmy(l.startDate)}` : `từ ${dmy(l.startDate)} đến ${dmy(l.endDate)}`} (${l.days} ngày)`;
+
 @Controller('hr/leave-requests')
+
 export class HrLeaveController {
   /** scope=mine (default), team (direct reports; everyone for HR managers), or all (HR managers). */
   @Get()
@@ -499,6 +506,7 @@ export class HrLeaveController {
     if (end < start) throw problems.validation([{ field: 'endDate', code: 'order', message: 'Ngày kết thúc không trước ngày bắt đầu.' }]);
     if (halfDay && sd !== ed) throw problems.validation([{ field: 'halfDay', code: 'single_day', message: 'Nghỉ nửa ngày chỉ áp dụng cho một ngày.' }]);
     if (end.getTime() - start.getTime() > 60 * 86_400_000) throw problems.validation([{ field: 'endDate', code: 'range', message: 'Mỗi đơn tối đa 61 ngày.' }]);
+    let mail: string[] = [];
     const dto = await withTenant(c.tenantId, async (tx) => {
       const me = await requireMe(tx, c);
       const s = await settingsOf(tx, c.tenantId);
@@ -514,8 +522,14 @@ export class HrLeaveController {
       const l = await tx.leaveRequest.create({ data: { id: newId('lv'), tenantId: c.tenantId, employeeId: me.id, type: type!, startDate: start, endDate: end, halfDay: !!halfDay, days, reason } });
       const out = presentLeave(l, await names(tx));
       await audit(tx, { tenantId: c.tenantId, actorUserId: c.userId, action: 'hr.leave_requested', entity: 'leave-request', entityId: l.id, after: out, requestId: c.requestId });
+      // Email whoever decides: the line manager, or the HR managers when there is none.
+      const boss = me.managerId ? await tx.employee.findFirst({ where: { id: me.managerId, status: 'active' } }) : null;
+      const deciders = boss?.memberId ? [boss.memberId] : await membersWith(tx, c.tenantId, 'hr:manage');
+      mail = await mailMembers(tx, c, appOrigin(req), { memberIds: deciders, path: '/app/approvals', entityType: 'leave-request', entityId: l.id,
+        subject: `Đơn nghỉ cần duyệt: ${me.fullName}`, line: `${me.fullName} đã gửi đơn nghỉ ${leaveSpan(out)}.` });
       return out;
     });
+    await deliverAll(c.tenantId, mail);
     res.status(201);
     return dto;
   }
@@ -531,7 +545,8 @@ export class HrLeaveController {
     const note = v.has('note') ? v.str('note', { max: 500, nullable: true })?.trim() || null : null;
     if (verb === 'reject' && !note) v.fail('note', 'required', 'Nhập lý do từ chối.');
     v.done();
-    return withTenant(c.tenantId, async (tx) => {
+    let mail: string[] = [];
+    const dto = await withTenant(c.tenantId, async (tx) => {
       const l = await tx.leaveRequest.findUnique({ where: { id } });
       const me = await meOf(tx, c);
       const ids = await visibleIds(tx, c);
@@ -550,7 +565,15 @@ export class HrLeaveController {
       const nm = await names(tx);
       const after = presentLeave(await tx.leaveRequest.findUniqueOrThrow({ where: { id } }), nm);
       await audit(tx, { tenantId: c.tenantId, actorUserId: c.userId, action: `hr.leave_${status}`, entity: 'leave-request', entityId: id, before: presentLeave(l, nm), after, requestId: c.requestId });
+      if (status !== 'cancelled') {
+        const emp = await tx.employee.findUnique({ where: { id: l.employeeId } });
+        const who = me?.fullName ?? 'Quản trị viên';
+        if (emp?.memberId) mail = await mailMembers(tx, c, appOrigin(req), { memberIds: [emp.memberId], path: '/app/hr/leave', entityType: 'leave-request', entityId: id,
+          subject: status === 'approved' ? 'Đơn nghỉ đã được duyệt' : 'Đơn nghỉ bị từ chối', line: `${who} đã ${status === 'approved' ? 'duyệt' : 'từ chối'} đơn nghỉ ${leaveSpan(after)} của bạn.` });
+      }
       return after;
     });
+    await deliverAll(c.tenantId, mail);
+    return dto;
   }
 }

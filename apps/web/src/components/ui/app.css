@@ -517,3 +517,6 @@ code.secret { font: 500 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
 .nb-item small { color: var(--kk-text-muted); }
 .nb-item.unread { background: var(--kk-primary-soft, rgba(37,99,235,.08)); }
 .nb-empty { margin: 4px 10px 8px; font-size: 13px; color: var(--kk-text-muted); }
+.nb-foot { margin-top: 6px; padding: 10px 10px 6px; border-top: 1px solid var(--kk-border); display: grid; gap: 4px; }
+.nb-mail { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.nb-foot small { color: var(--kk-text-muted); font-size: 12px; line-height: 1.4; }

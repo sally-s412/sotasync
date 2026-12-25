@@ -1055,5 +1055,11 @@
  "đang chờ khách cho yêu cầu": "is waiting on the customer for ticket",
  "đã giao cho bạn lead": "assigned you lead",
  "đã giao cho bạn hoạt động": "assigned you activity",
- "đã cập nhật": "updated"
+ "đã cập nhật": "updated",
+ "Gửi cho tôi qua email": "Also email me",
+ "Email khi có việc cần bạn duyệt, khi báo giá hoặc đơn nghỉ của bạn được xử lý, và khi được giao yêu cầu hỗ trợ.": "Emails when something needs your approval, when your quotation or leave is decided, and when a ticket is assigned to you.",
+ "Hệ thống chưa bật gửi email. Thông báo vẫn hiện ở đây; email sẽ được gửi khi quản trị viên cấu hình.": "Email sending is not set up yet. Notifications still appear here; emails start once an admin sets it up.",
+ "Đã bật email thông báo": "Email notifications on",
+ "Đã tắt email thông báo": "Email notifications off",
+ "Không lưu được. Vui lòng thử lại.": "Could not save. Please try again."
 }

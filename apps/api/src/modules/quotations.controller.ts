@@ -2,6 +2,8 @@ import { Body, Controller, Get, Param, Patch, Post, Query, Req, Res } from '@nes
 import type { Request, Response } from 'express';
 import type { Quotation as QuotationRow, SalesOrder as SalesOrderRow, Tenant } from '../generated/prisma/client.js';
 import { audit } from '../platform/audit.js';
+import { deliverAll, mailMembers, membersWith } from '../platform/notify-email.js';
+import { appOrigin } from './sso.controller.js';
 import { requireTenant, type TenantCtx } from '../platform/auth.js';
 import { Prisma, withTenant, type Tx } from '../platform/db.js';
 import { idempotent } from '../platform/idempotency.js';
@@ -87,7 +89,7 @@ const httpsUrl = (v: V, k: string) => {
 };
 
 
-interface View { c: TenantCtx; tenant: Pick<Tenant, 'allowSelfApproval' | 'acceptanceVerification'>; today: string }
+interface View { c: TenantCtx; tenant: Pick<Tenant, 'allowSelfApproval' | 'acceptanceVerification'>; today: string; origin: string; mail: string[] }
 
 /** What the caller may do now. Mirrors the checks in each action, so the UI never offers a button that would fail. */
 function actionsFor(q: QuotationRow, hasContract: boolean, hasOrder: boolean, x: View) {
@@ -159,7 +161,7 @@ export class QuotationsController {
   private async view(req: Request, permission: string): Promise<View> {
     const c = await requireTenant(req, { permission, module: 'sales' });
     const tenant = await withTenant(c.tenantId, (tx) => tx.tenant.findUniqueOrThrow({ where: { id: c.tenantId }, select: { allowSelfApproval: true, acceptanceVerification: true } }));
-    return { c, tenant, today: todayIn(c.timeZone) };
+    return { c, tenant, today: todayIn(c.timeZone), origin: appOrigin(req), mail: [] };
   }
 
   @Get()
@@ -452,6 +454,7 @@ export class QuotationsController {
       const { data, event } = await decide(tx, q);
       return this.write(tx, x, q, data, event);
     });
+    await deliverAll(x.c.tenantId, x.mail);
     res.setHeader('ETag', `"${dto.version}"`);
     return dto;
   }
@@ -466,7 +469,22 @@ export class QuotationsController {
     const after = await present(tx, row, x);
     await audit(tx, { tenantId: x.c.tenantId, actorUserId: x.c.userId, action: `quotation.${ev.action}`, entity: 'quotation', entityId: q.id,
       before: { status: q.status, deliveryStatus: q.deliveryStatus, version: q.version }, after: { status: row.status, deliveryStatus: row.deliveryStatus, version: row.version, ...(ev.data ?? {}) }, requestId: x.c.requestId });
+    x.mail.push(...await this.mail(tx, x, row, ev));
     return after;
+  }
+
+  /** Email the people who now have to act: approvers when submitted, the owner when decided. */
+  private async mail(tx: Tx, x: View, q: QuotationRow, ev: Ev) {
+    const name = `${q.number} · ${q.title}`; const path = `/app/sales/quotations/${q.id}`;
+    const who = (await tx.user.findUnique({ where: { id: x.c.userId }, select: { displayName: true } }))?.displayName ?? 'Một đồng nghiệp';
+    const base = { path, entityType: 'quotation', entityId: q.id };
+    if (ev.action === 'submit') {
+      const approvers = (await membersWith(tx, x.c.tenantId, 'quotation:approve')).filter((id) => x.tenant.allowSelfApproval || (id !== q.ownerId && id !== q.createdById));
+      return mailMembers(tx, x.c, x.origin, { ...base, memberIds: approvers, subject: `Báo giá cần duyệt: ${q.number}`, line: `${who} đã gửi duyệt báo giá ${name}.` });
+    }
+    if (ev.action === 'approve') return mailMembers(tx, x.c, x.origin, { ...base, memberIds: [q.ownerId], subject: `Báo giá đã được duyệt: ${q.number}`, line: `${who} đã duyệt báo giá ${name}. Bạn có thể gửi cho khách.` });
+    if (ev.action === 'request_changes') return mailMembers(tx, x.c, x.origin, { ...base, memberIds: [q.ownerId], subject: `Báo giá cần sửa: ${q.number}`, line: `${who} yêu cầu sửa báo giá ${name}. Xem lý do trong ứng dụng.` });
+    return [];
   }
 }
 type Ev = { action: string; toStatus: string; note?: string | null; data?: Record<string, unknown> };

@@ -6701,6 +6701,25 @@ export const OPENAPI_SPEC: Record<string, unknown> = {
     ]
    }
   },
+  "/notifications/settings": {
+   "patch": {
+    "tags": [
+     "Đăng nhập & workspace"
+    ],
+    "summary": "Bật / tắt email thông báo của tôi",
+    "description": "Thân: `{ \"email\": true | false }`. Mặc định bật. Chỉ ảnh hưởng tới chính người gọi.",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ]
+   }
+  },
   "/openapi.json": {
    "get": {
     "tags": [

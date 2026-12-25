@@ -17,7 +17,9 @@ import { afterCursor, employeeRefs, page, pageLimit, parseCursor, splitAction } 
 import { problems } from '../platform/problem.js';
 import { idempotencyKey, V } from '../platform/validate.js';
 
-const ENTITY = ['customer', 'ticket', 'quotation', 'invoice'] as const;
+/** Related-record types a person may attach when writing an email; notification emails may also relate to leave requests. */
+const SEND_ENTITY = ['customer', 'ticket', 'quotation', 'invoice'] as const;
+const ENTITY = [...SEND_ENTITY, 'leave-request'] as const;
 const STATUSES = ['queued', 'sending', 'sent', 'failed', 'suppressed', 'blocked'] as const;
 const BACKOFF_MIN = [1, 5, 30, 120, 720];
 export const MAX_ATTEMPTS = BACKOFF_MIN.length;
@@ -137,7 +139,7 @@ export class EmailsController {
     const input = {
       to: v.str('to', { required: true, max: 254, email: true })!, toName: v.str('toName', { max: 120, nullable: true }) ?? null,
       subject: v.str('subject', { required: true, min: 1, max: 200 })!, body: v.str('body', { required: true, min: 1, max: 20000 })!,
-      entityType: ent ? (ENTITY.includes(ent.type as never) ? String(ent.type) : (v.fail('entity.type', 'enum', `Giá trị hợp lệ: ${ENTITY.join(', ')}.`), null)) : null,
+      entityType: ent ? (SEND_ENTITY.includes(ent.type as never) ? String(ent.type) : (v.fail('entity.type', 'enum', `Giá trị hợp lệ: ${SEND_ENTITY.join(', ')}.`), null)) : null,
       entityId: ent ? (typeof ent.id === 'string' && ent.id ? ent.id : (v.fail('entity.id', 'required', 'Bắt buộc nhập.'), null)) : null,
     };
     if (input.subject && /[\r\n]/.test(input.subject)) v.fail('subject', 'newline', 'Tiêu đề không được xuống dòng.');

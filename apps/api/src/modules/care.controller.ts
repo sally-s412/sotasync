@@ -20,6 +20,8 @@ import { problems } from '../platform/problem.js';
 import { nextNumber } from '../platform/sequence.js';
 import { idempotencyKey, ifMatch, V } from '../platform/validate.js';
 import { deliver, enqueueEmail } from './email.controller.js';
+import { deliverAll, mailMembers } from '../platform/notify-email.js';
+import { appOrigin } from './sso.controller.js';
 
 export const PRIORITIES = ['P1', 'P2', 'P3', 'P4'] as const;
 type Priority = (typeof PRIORITIES)[number];
@@ -204,6 +206,7 @@ export class TicketsController {
     const assignee = verb === 'assign' ? (v.str('assigneeId', { required: true, max: 64, nullable: true }) ?? null) : undefined;
     const prio = verb === 'reprioritize' ? v.oneOf('priority', PRIORITIES) : undefined;
     v.done();
+    let notify: string[] = [];
     const dto = await withTenant(c.tenantId, async (tx) => {
       if (!(await tx.ticket.findUnique({ where: { id } }))) throw problems.notFound('Yêu cầu hỗ trợ');
       await lock(tx, id);
@@ -251,9 +254,15 @@ export class TicketsController {
       const after = await tx.ticket.findUniqueOrThrow({ where: { id } });
       const [b, a] = await presentTickets(tx, [t, after]);
       await audit(tx, { tenantId: c.tenantId, actorUserId: c.userId, action: `ticket.${verb === 'transition' ? to : verb}`, entity: 'ticket', entityId: id, before: b, after: a, requestId: c.requestId });
+      if (verb === 'assign' && assignee) {
+        const who = (await tx.user.findUnique({ where: { id: c.userId }, select: { displayName: true } }))?.displayName ?? 'Một đồng nghiệp';
+        notify = await mailMembers(tx, c, appOrigin(req), { memberIds: [assignee], path: `/app/care/tickets/${id}`, entityType: 'ticket', entityId: id,
+          subject: `Yêu cầu hỗ trợ giao cho bạn: ${t.number}`, line: `${who} đã giao cho bạn yêu cầu hỗ trợ ${t.number} · ${t.subject}.` });
+      }
       return a;
     });
     if (emailId) await deliver(c.tenantId, emailId);
+    await deliverAll(c.tenantId, notify);
     res.status(200); res.setHeader('ETag', `"${dto.version}"`);
     return dto;
   }
