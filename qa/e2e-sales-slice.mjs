@@ -98,9 +98,9 @@ await check('Quotation editor: totals preview, then save and submit for approval
   ok(sql(`select status || ':' || "grandTotal" from "Quotation" where id='${qid}'`) === 'pending_approval:90000000', 'DB state');
 });
 const pa = await login(A);
-await check('Approver (another person) approves', async () => {
-  await pa.getByRole('link', { name: 'Báo giá', exact: true }).click();
-  await pa.getByRole('link', { name: /BG-\d{4}-0001/ }).click();
+await check('Approver (another person) finds it in "Chờ duyệt" and approves', async () => {
+  await pa.locator('.side').getByRole('link', { name: 'Chờ duyệt', exact: true }).click();
+  await pa.getByRole('link', { name: 'Xem và duyệt' }).first().click();
   await pa.getByRole('button', { name: 'Duyệt', exact: true }).click();
   await confirm(pa, 'Duyệt', 'Giá phù hợp chính sách');
   await status(pa, 'Đã duyệt');

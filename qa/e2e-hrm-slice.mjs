@@ -99,14 +99,16 @@ await check('Staff requests two days of annual leave', async () => {
   await ps.locator('tr').filter({ hasText: 'Việc gia đình' }).getByText('Chờ duyệt').waitFor();
 });
 const pm = await login(M);
-await check('Manager approves the request from "Đơn nhóm của tôi"', async () => {
-  await side(pm, 'Nghỉ phép').click();
-  await pm.getByRole('tab', { name: 'Đơn nhóm của tôi' }).click();
+await check('Manager sees the request in "Chờ duyệt" and approves it there', async () => {
+  await side(pm, 'Chờ duyệt').click();
   const row = pm.locator('tr').filter({ hasText: 'Lê Nhân Viên' });
   await row.getByRole('button', { name: 'Duyệt' }).click();
   await modal(pm).getByRole('button', { name: 'Duyệt đơn nghỉ' }).click();
-  await row.getByText('Đã duyệt').waitFor();
+  await pm.getByText('Không có đơn nghỉ chờ duyệt').waitFor();
   ok(sql(`SELECT status FROM "LeaveRequest" WHERE reason='Việc gia đình' AND "tenantId"='${ws.id}'`) === 'approved', 'leave not approved');
+  await side(pm, 'Nghỉ phép').click();
+  await pm.getByRole('tab', { name: 'Đơn nhóm của tôi' }).click();
+  await pm.locator('tr').filter({ hasText: 'Lê Nhân Viên' }).getByText('Đã duyệt').waitFor();
 });
 await check('Owner corrects the staff check-in with a reason and exports the timesheet', async () => {
   await side(po, 'Chấm công').click();

@@ -119,8 +119,9 @@ export function ApiShell() {
       <aside className="side" aria-label={t('Điều hướng phân hệ')}>
         <span className="side-logo"><Logo variant="compact" tone={theme === 'dark' ? 'dark' : 'light'} /></span>
         {item('/app', 'nav-home', 'Tổng quan', true)}
+        {SALES_SCREENS && ((mods.includes('sales') && ['owner', 'admin', 'approver'].includes(s.role ?? '')) || mods.includes('hrm')) && item('/app/approvals', 'check', 'Chờ duyệt')}
         {mods.includes('crm') && <><p className="side-label">CRM</p>{item('/app/crm/leads', 'users', 'Lead')}{SALES_SCREENS && <>{item('/app/crm/customers', 'building', 'Khách hàng')}{item('/app/crm/opportunities', 'chart', 'Cơ hội')}{item('/app/crm/activities', 'clock', 'Hoạt động')}</>}</>}
-        {SALES_SCREENS && mods.includes('sales') && <><p className="side-label">{t('Bán hàng')}</p>{item('/app/sales/products', 'layers', 'Sản phẩm')}{item('/app/sales/quotations', 'file', 'Báo giá')}{item('/app/sales/orders', 'nav-erp', 'Đơn bán')}{item('/app/sales/invoices', 'chart', 'Công nợ phải thu')}</>}
+        {SALES_SCREENS && mods.includes('sales') && <><p className="side-label">ERP Lite</p>{item('/app/sales/products', 'layers', 'Sản phẩm')}{item('/app/sales/quotations', 'file', 'Báo giá')}{item('/app/sales/orders', 'nav-erp', 'Đơn bán')}{item('/app/sales/invoices', 'chart', 'Công nợ phải thu')}</>}
         {SALES_SCREENS && mods.includes('care') && <><p className="side-label">{t('Chăm sóc khách hàng')}</p>{item('/app/care/tickets', 'mail', 'Yêu cầu hỗ trợ')}</>}
         {SALES_SCREENS && mods.includes('hrm') && <><p className="side-label">{t('Nhân sự')}</p>{item('/app/hr/attendance', 'clock', 'Chấm công')}{item('/app/hr/leave', 'file', 'Nghỉ phép')}{item('/app/hr/employees', 'nav-hrm', 'Nhân viên')}</>}
         {SALES_SCREENS && <><p className="side-label">{t('Liên lạc')}</p>{item('/app/emails', 'send-arrow', 'Email đã gửi')}{item('/app/ai/approvals', 'sparkles', 'Duyệt email AI')}</>}

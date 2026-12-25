@@ -45,7 +45,7 @@ export function NotFoundState({ title = 'Không tìm thấy trang', body = 'Đư
   );
 }
 
-const MODULE_LABEL: Record<string, string> = { crm: 'CRM', sales: 'Bán hàng', care: 'Chăm sóc khách hàng' };
+const MODULE_LABEL: Record<string, string> = { crm: 'CRM', sales: 'ERP Lite', care: 'Chăm sóc khách hàng', hrm: 'Nhân sự' };
 export function NotEnabledState({ module, canManage }: { module: string; canManage: boolean }) {
   const { t } = useI18n();
   return (

@@ -60,7 +60,7 @@ export function QuotationsApiPage() {
   const canCreate = !!me.data?.permissions.includes('quotation:create');
   return (
     <>
-      <Header crumbs={['Bán hàng']} title="Báo giá" sub="Báo giá → Duyệt nội bộ → Gửi khách → Khách chấp nhận → Đơn bán."
+      <Header crumbs={['ERP Lite']} title="Báo giá" sub="Báo giá → Duyệt nội bộ → Gửi khách → Khách chấp nhận → Đơn bán."
         actions={canCreate && <Btn kind="primary" icon="file" onClick={() => nav('/app/sales/quotations/new')}>Tạo báo giá</Btn>} />
       {list.error ? <ErrorState error={list.error} retry={list.refetch} /> : (
         <DataTable rows={list.data?.items ?? []} loading={list.loading} rowTo={(q) => `/app/sales/quotations/${q.id}`} initialSort={{ key: 'number', dir: 'desc' }}
@@ -153,7 +153,7 @@ function EditorForm({ existing }: { existing?: Quotation }) {
   const custOptions = customers.data?.items ?? [];
   return (
     <>
-      <Header crumbs={['Bán hàng', { label: 'Báo giá', to: '/app/sales/quotations' }]} title={existing ? `Sửa ${existing.number}` : 'Tạo báo giá'}
+      <Header crumbs={['ERP Lite', { label: 'Báo giá', to: '/app/sales/quotations' }]} title={existing ? `Sửa ${existing.number}` : 'Tạo báo giá'}
         status={existing ? <Status m={STATE} v={existing.status} /> : undefined}
         sub="Giá chưa gồm thuế; thuế được xác định khi xuất hoá đơn. Tổng tiền do máy chủ tính lại khi lưu."
         actions={<><Btn onClick={() => nav(-1)}>Huỷ</Btn><Btn onClick={() => save(false)} disabled={busy}>Lưu nháp</Btn><Btn kind="primary" onClick={() => save(true)} disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu & gửi duyệt'}</Btn></>} />
@@ -280,7 +280,7 @@ export function QuotationApiDetail() {
   const rejectedEvidence = st === 'sent' ? lastOf(x, 'verify_response') : undefined;
   return (
     <>
-      <Header crumbs={['Bán hàng', { label: 'Báo giá', to: '/app/sales/quotations' }]} title={`${x.number} · ${x.title}`} status={<Status m={STATE} v={st} />}
+      <Header crumbs={['ERP Lite', { label: 'Báo giá', to: '/app/sales/quotations' }]} title={`${x.number} · ${x.title}`} status={<Status m={STATE} v={st} />}
         sub={<>{x.customer.name} · phụ trách {x.owner.displayName} · lập {dt(x.audit.createdAt)}</>}
         actions={actions.length ? <>{actions}</> : undefined} />
       {conflict && <ConflictBanner onReload={() => { setConflict(false); void q.refetch(); }} onDismiss={() => setConflict(false)} />}

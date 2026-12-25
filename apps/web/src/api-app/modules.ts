@@ -10,7 +10,7 @@ export const MODULE_INFO: Record<ModuleKey, { label: string; desc: string; home:
     uses: ['Thu thập và phân loại lead', 'Giao lead cho nhân viên phụ trách', 'Theo dõi lịch sử liên hệ'],
   },
   sales: {
-    label: 'Bán hàng', desc: 'Báo giá, phê duyệt, đơn bán, công nợ.', home: '/app/sales/quotations',
+    label: 'ERP Lite', desc: 'Sản phẩm, báo giá, phê duyệt, đơn bán, công nợ.', home: '/app/sales/quotations',
     value: 'Từ báo giá đến đơn hàng, có kiểm soát.',
     uses: ['Lập và gửi báo giá', 'Phê duyệt trước khi gửi khách hàng', 'Theo dõi đơn hàng và thanh toán'],
   },

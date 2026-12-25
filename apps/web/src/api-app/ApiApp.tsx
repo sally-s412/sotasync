@@ -8,6 +8,7 @@ import { DATA_MODE } from '../services/data/mode';
 import { mockSsoAuthorize, SSO_IDENTITIES } from '../services/data/mock/platform';
 import { AdminModulesPage } from './AdminModules';
 import { MembersApiPage } from './MembersApi';
+import { ApprovalsApiPage } from './ApprovalsApi';
 import { AttendanceApiPage, EmployeesApiPage, LeaveApiPage } from './HrApi';
 import { LeadApiDetail, LeadsApiPage } from './LeadsApi';
 import { NotFoundState } from './states';
@@ -72,6 +73,7 @@ export default function ApiApp() {
         <Route path="care/*" element={<RequireModule m="care"><NotFoundState /></RequireModule>} />
         <Route path="admin/modules" element={<AdminModulesPage />} />
         <Route path="admin/members" element={<MembersApiPage />} />
+        {SALES_SCREENS && <Route path="approvals" element={<ApprovalsApiPage />} />}
         {SALES_SCREENS && <>
           <Route path="hr/attendance" element={<RequireModule m="hrm"><AttendanceApiPage /></RequireModule>} />
           <Route path="hr/leave" element={<RequireModule m="hrm"><LeaveApiPage /></RequireModule>} />

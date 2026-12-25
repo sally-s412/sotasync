@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 — ERP Lite naming and the "Chờ duyệt" inbox
+- Real app: the sales group (products, quotations, orders, receivables) is named **ERP Lite**, as in the Demo and on the landing page. Routes and permissions are unchanged.
+- New **Chờ duyệt** page under Tổng quan: quotations waiting for internal approval (for members with `quotation:approve`) and pending leave requests of the member's team (line managers and HR managers), with approve / reject for leave and a link to each quotation. Shown in the menu for owners, admins and approvers with ERP Lite, and for everyone when Nhân sự is on.
+- E2E: the approver reaches the quotation through Chờ duyệt (`qa/e2e-sales-slice.mjs`); the manager approves leave there (`qa/e2e-hrm-slice.mjs`).
+
 ## 2026-12-26 — HRM Lite: employees, attendance, leave
 - New module **Nhân sự** (`hrm`), off by default; owners turn it on in **Quản trị → Phân hệ**.
 - **Chấm công**: check-in / check-out once a day on web or phone (only times and the device kind; no location, no photo). Own history by month; line managers see their direct reports; owners/admins see everyone, correct a day or add a missing day with a required reason, set work hours (default 08:30–17:30, Mon–Fri, 5 minutes' grace: a proposal, not an approved policy) and export the timesheet to CSV (opens in Excel). Late / early minutes computed in the workspace time zone.

@@ -65,7 +65,7 @@ export function ProductsApiPage() {
   };
   return (
     <>
-      <Header crumbs={['Bán hàng']} title="Sản phẩm & dịch vụ" sub="Danh mục dùng để lập báo giá. Giá chưa bao gồm thuế. Chỉ chủ sở hữu và quản trị viên sửa được bảng giá."
+      <Header crumbs={['ERP Lite']} title="Sản phẩm & dịch vụ" sub="Danh mục dùng để lập báo giá. Giá chưa bao gồm thuế. Chỉ chủ sở hữu và quản trị viên sửa được bảng giá."
         actions={canWrite && <Btn kind="primary" icon="layers" onClick={() => setEdit('new')}>Thêm sản phẩm</Btn>} />
       {list.error ? <ErrorState error={list.error} retry={list.refetch} /> : (
         <DataTable rows={list.data?.items ?? []} loading={list.loading} initialSort={{ key: 'name', dir: 'asc' }} search={(p) => `${p.name} ${p.sku}`}
