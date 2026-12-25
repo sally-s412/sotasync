@@ -88,7 +88,7 @@ await check('Reset password: weak + mismatch validation, then success → login 
   ok(/a•••@example.com/.test(await body()), 'masked email missing');
   await p.fill('#reset-password', 'short'); await p.fill('#reset-confirm', 'other');
   await p.getByRole('button', { name: 'Lưu mật khẩu mới' }).click();
-  const t = await body(); ok(/ít nhất 10 ký tự/.test(t) && /không khớp/.test(t), 'validation missing');
+  const t = await body(); ok(/ít nhất 12 ký tự/.test(t) && /không khớp/.test(t), 'validation missing');
   await shot('reset-form-errors');
   await p.fill('#reset-password', 'New-Password-2026'); await p.fill('#reset-confirm', 'New-Password-2026');
   await p.getByRole('button', { name: 'Lưu mật khẩu mới' }).click();

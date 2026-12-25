@@ -72,7 +72,7 @@ const endpoint = (p: ProviderKey, kind: 'AUTH' | 'TOKEN') =>
 export const configuredProviders = (): ProviderKey[] => (Object.keys(PROVIDERS) as ProviderKey[]).filter((p) => creds(p));
 
 /** Public origin of the app: APP_URL, else the Vercel production domain, else the request's own host (local dev). */
-function appOrigin(req: Request) {
+export function appOrigin(req: Request) {
   if (process.env.APP_URL) return process.env.APP_URL.replace(/\/+$/, '');
   if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
   return `${req.protocol}://${req.get('host')}`;

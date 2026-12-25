@@ -1,11 +1,14 @@
 import { Body, Controller, Get, HttpCode, Param, Patch, Post, Req, Res } from '@nestjs/common';
+import { randomBytes } from 'node:crypto';
 import type { Request, Response } from 'express';
 import { audit } from '../platform/audit.js';
-import { hashPassword, issueSession, requireSession, requireTenant, verifyPassword } from '../platform/auth.js';
+import { bearer, hashPassword, issueSession, requireSession, requireTenant, verifyPassword } from '../platform/auth.js';
 import { db, isUniqueViolation, withTenant } from '../platform/db.js';
 import { idempotent } from '../platform/idempotency.js';
-import { newId } from '../platform/ids.js';
-import { problems } from '../platform/problem.js';
+import { newId, sha256 } from '../platform/ids.js';
+import { splitAction } from '../platform/present.js';
+import { appOrigin } from './sso.controller.js';
+import { Problem, problems } from '../platform/problem.js';
 import { MODULES, ROLES } from '../platform/rbac.js';
 import { idempotencyKey, V } from '../platform/validate.js';
 
@@ -24,6 +27,28 @@ async function canCreateWorkspace(): Promise<boolean> {
   return (await db().tenant.count()) === 0;
 }
 const DEFAULT_MODULES = ['crm', 'sales'];
+
+
+const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+type InvRow = { id: string; tenantId: string; email: string; role: string; invitedById: string; createdAt: Date; expiresAt: Date; acceptedAt: Date | null; revokedAt: Date | null };
+const invStatus = (i: InvRow) => (i.revokedAt ? 'revoked' : i.acceptedAt ? 'accepted' : i.expiresAt <= new Date() ? 'expired' : 'pending');
+/** Pending invitations to this email, for the workspace picker ("token" is the invitation id: accepting it needs a session with this email). */
+async function pendingFor(email: string) {
+  const rows = await db().invitation.findMany({ where: { email, acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() } }, orderBy: { createdAt: 'desc' } });
+  if (!rows.length) return [];
+  const [ts, us] = await Promise.all([
+    db().tenant.findMany({ where: { id: { in: rows.map((r) => r.tenantId) } } }),
+    db().user.findMany({ where: { id: { in: rows.map((r) => r.invitedById) } } }),
+  ]);
+  const tn = new Map(ts.map((t) => [t.id, t.name])), un = new Map(us.map((u) => [u.id, u.displayName]));
+  return rows.map((r) => ({ token: r.id, workspaceName: tn.get(r.tenantId) ?? '', role: r.role, inviterName: un.get(r.invitedById) ?? '' }));
+}
+/** Raw link token (ssi_…) for anyone holding the link, or the invitation id for its signed-in addressee. */
+async function findInvitation(ref: string) {
+  if (ref.startsWith('ssi_') && ref.length < 200) return db().invitation.findUnique({ where: { tokenHash: sha256(ref) } });
+  if (ref.startsWith('inv_') && ref.length < 100) return db().invitation.findUnique({ where: { id: ref } });
+  return null;
+}
 
 const sessionBody = (s: { token: string; expiresAt: Date }, u: { displayName: string; email: string }, extra: object = {}) =>
   ({ token: s.token, expiresAt: s.expiresAt.toISOString(), displayName: u.displayName, email: u.email, ...extra });
@@ -90,7 +115,7 @@ export class WorkspacesController {
       user: { id: s.userId, email: s.email, displayName: s.displayName },
       selectedId: s.tenantId,
       items: ms.filter((m) => byId.has(m.tenantId)).map((m) => ({ id: m.tenantId, name: byId.get(m.tenantId)!.name, role: m.role, modules: byId.get(m.tenantId)!.modules })),
-      invitations: [],
+      invitations: await pendingFor(s.email),
       canCreateWorkspace: await canCreateWorkspace(),
     };
   }
@@ -172,6 +197,57 @@ export class WorkspacesController {
     return {};
   }
 
+  @Get(':id/invitations')
+  async invitations(@Req() req: Request, @Param('id') id: string) {
+    await this.manager(req, id);
+    const rows = await db().invitation.findMany({ where: { tenantId: id, acceptedAt: null, revokedAt: null }, orderBy: { createdAt: 'desc' }, take: 200 });
+    const us = await db().user.findMany({ where: { id: { in: rows.map((r) => r.invitedById) } } });
+    const un = new Map(us.map((u) => [u.id, u.displayName]));
+    return { items: rows.map((r) => ({ id: r.id, email: r.email, role: r.role, status: invStatus(r), invitedBy: un.get(r.invitedById) ?? '', createdAt: r.createdAt.toISOString(), expiresAt: r.expiresAt.toISOString() })) };
+  }
+
+  /** Creates an invitation link (7 days, single use). The link is returned once; only its hash is stored. */
+  @Post(':id/invitations')
+  async invite(@Req() req: Request, @Param('id') id: string, @Body() body: unknown, @Res({ passthrough: true }) res: Response) {
+    const { s, m: me } = await this.manager(req, id);
+    const v = new V(body);
+    const email = v.str('email', { required: true, max: 254, email: true })?.trim().toLowerCase();
+    const role = v.oneOf('role', ROLES.filter((r) => r !== 'owner'));
+    v.done();
+    if (role === 'admin' && me.role !== 'owner') throw problems.forbidden('Chỉ chủ sở hữu mới mời được quản trị viên.');
+    const u = await db().user.findUnique({ where: { email: email! } });
+    if (u) {
+      const cur = await db().membership.findUnique({ where: { tenantId_userId: { tenantId: id, userId: u.id } } });
+      if (cur?.active) throw problems.conflict('ALREADY_MEMBER', 'Người này đã là thành viên của không gian làm việc.');
+    }
+    const token = `ssi_${randomBytes(32).toString('base64url')}`;
+    const inv = await withTenant(id, async (tx) => {
+      // A new link replaces any earlier pending one for the same email.
+      await tx.invitation.updateMany({ where: { tenantId: id, email: email!, acceptedAt: null, revokedAt: null }, data: { revokedAt: new Date() } });
+      const row = await tx.invitation.create({ data: { id: newId('inv'), tenantId: id, email: email!, role: role!, tokenHash: sha256(token), invitedById: s.userId, expiresAt: new Date(Date.now() + INVITE_TTL_MS) } });
+      await audit(tx, { tenantId: id, actorUserId: s.userId, action: 'member.invited', entity: 'invitation', entityId: row.id, after: { email, role } });
+      return row;
+    });
+    res.status(201);
+    return { id: inv.id, email: inv.email, role: inv.role, status: 'pending', expiresAt: inv.expiresAt.toISOString(), inviteUrl: `${appOrigin(req)}/invite/${token}`, accountExists: !!u };
+  }
+
+  @Post(':id/invitations/:ref')
+  @HttpCode(200)
+  async revoke(@Req() req: Request, @Param('id') id: string, @Param('ref') ref: string) {
+    const [invId, verb] = splitAction(ref);
+    if (verb !== 'revoke') throw problems.notFound('Thao tác');
+    const { s } = await this.manager(req, id);
+    const inv = await db().invitation.findFirst({ where: { id: invId, tenantId: id } });
+    if (!inv) throw problems.notFound('Lời mời');
+    if (inv.acceptedAt || inv.revokedAt) throw problems.conflict('INVITATION_NOT_PENDING', 'Lời mời này không còn hiệu lực.');
+    await withTenant(id, async (tx) => {
+      await tx.invitation.update({ where: { id: invId }, data: { revokedAt: new Date() } });
+      await audit(tx, { tenantId: id, actorUserId: s.userId, action: 'member.invitation_revoked', entity: 'invitation', entityId: invId });
+    });
+    return {};
+  }
+
   @Patch(':id/modules')
   async modules(@Req() req: Request, @Param('id') id: string, @Body() body: unknown) {
     const { s } = await this.manager(req, id);
@@ -215,6 +291,65 @@ export class WorkspaceSettingsController {
       await audit(tx, { tenantId: c.tenantId, actorUserId: c.userId, action: 'workspace.settings_changed', entity: 'workspace', entityId: c.tenantId, before: pick(before), after: pick(t), requestId: c.requestId });
       return pick(t);
     });
+  }
+}
+
+/** Invitation links (/invite/:token in the web app). Reading needs no session; accepting needs the invited email. */
+@Controller('invitations')
+export class InvitationsController {
+  @Get(':ref')
+  async get(@Param('ref') ref: string) {
+    const inv = await findInvitation(ref);
+    if (!inv) throw problems.notFound('Lời mời');
+    const [t, by, u] = await Promise.all([db().tenant.findUnique({ where: { id: inv.tenantId } }), db().user.findUnique({ where: { id: inv.invitedById } }), db().user.findUnique({ where: { email: inv.email } })]);
+    return { workspaceName: t?.name ?? '', inviterName: by?.displayName ?? '', email: inv.email, role: inv.role, status: invStatus(inv), accountExists: !!u };
+  }
+
+  /** POST /invitations/{token}:accept. Existing account: signed in as the invited email. New email: creates the account (name + password) and returns a session. */
+  @Post(':ref')
+  @HttpCode(200)
+  async accept(@Req() req: Request, @Param('ref') ref: string, @Body() body: unknown) {
+    const [token, verb] = splitAction(ref);
+    if (verb !== 'accept') throw problems.notFound('Thao tác');
+    const inv = await findInvitation(token);
+    if (!inv) throw problems.notFound('Lời mời');
+    if (invStatus(inv) !== 'pending') throw problems.conflict('INVITATION_NOT_PENDING', 'Lời mời này không còn hiệu lực.');
+    const session = bearer(req) ? await requireSession(req) : null;
+    if (session && session.email !== inv.email) throw problems.forbidden('Lời mời này dành cho một tài khoản khác.');
+    let user = await db().user.findUnique({ where: { email: inv.email } });
+    let created = false;
+    if (user && !session) throw new Problem(401, 'LOGIN_REQUIRED', 'Unauthorized', 'Vui lòng đăng nhập bằng tài khoản được mời.');
+    if (!user) {
+      if (token.startsWith('inv_')) throw problems.notFound('Lời mời');
+      const v = new V(body ?? {});
+      const displayName = v.str('displayName', { required: true, min: 2, max: 100 });
+      const password = typeof v.obj.password === 'string' ? v.obj.password : v.fail('password', 'required', 'Bắt buộc nhập.');
+      if (typeof password === 'string' && (password.length < 12 || password.length > 128)) v.fail('password', 'too_short', 'Mật khẩu cần 12–128 ký tự.');
+      v.done();
+      const uid = newId('usr');
+      try {
+        await db().$transaction(async (tx) => {
+          await tx.user.create({ data: { id: uid, email: inv.email, displayName: displayName!, passwordHash: await hashPassword(password as string) } });
+          await audit(tx, { tenantId: null, actorUserId: uid, action: 'account.registered', entity: 'user', entityId: uid, after: { via: 'invitation' } });
+        });
+      } catch (e) {
+        if (isUniqueViolation(e)) throw problems.conflict('ACCOUNT_EXISTS', 'Email này đã có tài khoản. Hãy đăng nhập.');
+        throw e;
+      }
+      user = await db().user.findUniqueOrThrow({ where: { id: uid } });
+      created = true;
+    }
+    const u = user;
+    await withTenant(inv.tenantId, async (tx) => {
+      const won = await tx.invitation.updateMany({ where: { id: inv.id, acceptedAt: null, revokedAt: null }, data: { acceptedAt: new Date(), acceptedById: u.id } });
+      if (won.count !== 1) throw problems.conflict('INVITATION_NOT_PENDING', 'Lời mời này không còn hiệu lực.');
+      const cur = await tx.membership.findUnique({ where: { tenantId_userId: { tenantId: inv.tenantId, userId: u.id } } });
+      const m = cur
+        ? cur.role === 'owner' ? cur : await tx.membership.update({ where: { id: cur.id }, data: { role: inv.role, active: true } })
+        : await tx.membership.create({ data: { id: newId('mem'), tenantId: inv.tenantId, userId: u.id, role: inv.role, active: true } });
+      await audit(tx, { tenantId: inv.tenantId, actorUserId: u.id, action: 'member.joined', entity: 'member', entityId: m.id, after: { role: m.role, invitationId: inv.id } });
+    });
+    return created ? sessionBody(await issueSession(u.id, null), u) : {};
   }
 }
 

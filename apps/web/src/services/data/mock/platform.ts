@@ -169,7 +169,7 @@ export const mockAccount: AccountPort = {
   resetPassword: (token, password) => delay(() => {
     const st = load(); const r = st.resets[token];
     if (!r || r.used || r.expired) throw err('not_found', 404, 'RESET_TOKEN_INVALID');
-    if (password.length < 10) throw err('validation', 422, 'WEAK_PASSWORD', 'Mật khẩu cần ít nhất 10 ký tự.', { password: 'Mật khẩu cần ít nhất 10 ký tự.' });
+    if (password.length < 12) throw err('validation', 422, 'WEAK_PASSWORD', 'Mật khẩu cần ít nhất 12 ký tự.', { password: 'Mật khẩu cần ít nhất 12 ký tự.' });
     st.accounts.find((a) => a.id === r.accountId)!.password = password; r.used = true; save(st);
   }),
   getInvitation: (token) => delay((): Invitation => {
@@ -189,7 +189,7 @@ export const mockAccount: AccountPort = {
       if (s.email !== acc.email) throw err('forbidden', 403, 'WRONG_ACCOUNT', 'Lời mời này dành cho một tài khoản khác.');
     } else {
       if (!input.displayName?.trim()) throw err('validation', 422, 'VALIDATION_FAILED', 'Nhập họ tên.', { displayName: 'Nhập họ tên.' });
-      if ((input.password ?? '').length < 10) throw err('validation', 422, 'WEAK_PASSWORD', 'Mật khẩu cần ít nhất 10 ký tự.', { password: 'Mật khẩu cần ít nhất 10 ký tự.' });
+      if ((input.password ?? '').length < 12) throw err('validation', 422, 'WEAK_PASSWORD', 'Mật khẩu cần ít nhất 12 ký tự.', { password: 'Mật khẩu cần ít nhất 12 ký tự.' });
       acc = { id: `acc-${Date.now().toString(36)}`, email: i.email, displayName: input.displayName.trim(), password: input.password! };
       st.accounts.push(acc);
       writeSession({ token: `mock-${acc.id}`, expiresAt: hours(5), displayName: acc.displayName, email: acc.email });
@@ -202,7 +202,7 @@ export const mockAccount: AccountPort = {
     const f: Record<string, string> = {};
     if (!input.displayName.trim()) f.displayName = 'Nhập họ tên.';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email)) f.email = 'Email không hợp lệ.';
-    if (input.password.length < 10) f.password = 'Mật khẩu cần ít nhất 10 ký tự.';
+    if (input.password.length < 12) f.password = 'Mật khẩu cần ít nhất 12 ký tự.';
     if (Object.keys(f).length) throw err('validation', 422, 'VALIDATION_FAILED', Object.values(f)[0], f);
     // Neutral: an existing email gets a "you already have an account" email instead; the response is identical.
     if (!st.accounts.some((a) => a.email.toLowerCase() === input.email.toLowerCase())) {

@@ -553,3 +553,17 @@ model Contact {
   updatedAt   DateTime @default(now())
   updatedById String
 }
+
+model Invitation {
+  id           String    @id
+  tenantId     String
+  email        String
+  role         String
+  tokenHash    String    @unique
+  invitedById  String
+  createdAt    DateTime  @default(now())
+  expiresAt    DateTime
+  acceptedAt   DateTime?
+  acceptedById String?
+  revokedAt    DateTime?
+}
