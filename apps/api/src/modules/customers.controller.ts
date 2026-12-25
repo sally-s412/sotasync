@@ -22,7 +22,7 @@ export async function presentCustomers(tx: Tx, rows: CustomerRow[]) {
 }
 export const presentCustomer = async (tx: Tx, c: CustomerRow) => (await presentCustomers(tx, [c]))[0];
 
-function readContact(v: V) {
+export function readContact(v: V) {
   const c = v.object('primaryContact', false);
   if (!c) return c;
   const fullName = v.str('fullName', { from: c, path: 'primaryContact.fullName', required: true, min: 1, max: 200 });
@@ -32,7 +32,7 @@ function readContact(v: V) {
   const jobTitle = v.str('jobTitle', { from: c, path: 'primaryContact.jobTitle', max: 100, nullable: true });
   return { fullName: fullName ?? '', email: email?.toLowerCase() ?? null, phone: phone ?? null, jobTitle: jobTitle ?? null };
 }
-function readTax(v: V) {
+export function readTax(v: V) {
   const t = v.str('taxCode', { max: 13, nullable: true });
   if (typeof t === 'string' && !TAX.test(t)) v.fail('taxCode', 'pattern', 'Mã số thuế gồm 10 hoặc 13 chữ số.');
   return t;

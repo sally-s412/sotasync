@@ -8,6 +8,7 @@ import { DocsController } from './modules/docs.controller.js';
 import { CustomersController } from './modules/customers.controller.js';
 import { ContactsController, CustomerTimelineController } from './modules/contacts.controller.js';
 import { NotificationsController } from './modules/notifications.controller.js';
+import { ImportsController } from './modules/imports.controller.js';
 import { HrController, HrDepartmentsController, HrEmployeesController, HrLeaveController } from './modules/hrm.controller.js';
 import { SsoController } from './modules/sso.controller.js';
 import { AuthController, InvitationsController, MeController, WorkspaceSettingsController, WorkspacesController } from './modules/identity.controller.js';
@@ -23,7 +24,7 @@ import { DashboardController } from './modules/dashboard.controller.js';
 import { CronController, EmailSettingsController, EmailsController } from './modules/email.controller.js';
 import { AiCallbackController, AiController, AiToolsController } from './modules/ai.controller.js';
 import { IntegrationsController, WebhookCronController } from './modules/integrations.controller.js';
-@Module({ controllers: [HealthController, DocsController, AuthController, SsoController, InvitationsController, WorkspacesController, WorkspaceSettingsController, MeController, LeadsController, CustomersController, CustomerTimelineController, ContactsController, QuotationsController, SalesOrdersController, InvoicesController, PaymentsController, ProductsController, OpportunitiesController, ActivitiesController, TicketsController, SlaPolicyController, DashboardController, EmailsController, EmailSettingsController, CronController, AiController, AiCallbackController, AiToolsController, IntegrationsController, WebhookCronController, HrDepartmentsController, HrEmployeesController, HrLeaveController, HrController, NotificationsController] })
+@Module({ controllers: [HealthController, DocsController, AuthController, SsoController, InvitationsController, WorkspacesController, WorkspaceSettingsController, MeController, LeadsController, CustomersController, CustomerTimelineController, ContactsController, QuotationsController, SalesOrdersController, InvoicesController, PaymentsController, ProductsController, OpportunitiesController, ActivitiesController, TicketsController, SlaPolicyController, DashboardController, EmailsController, EmailSettingsController, CronController, AiController, AiCallbackController, AiToolsController, IntegrationsController, WebhookCronController, HrDepartmentsController, HrEmployeesController, HrLeaveController, HrController, NotificationsController, ImportsController] })
 class AppModule {}
 
 export async function createApp(): Promise<INestApplication> {

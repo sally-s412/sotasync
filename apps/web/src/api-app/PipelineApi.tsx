@@ -17,6 +17,7 @@ import { ConflictBanner, ErrorState, LoadingState } from './states';
 import { today } from './QuotationsApi';
 import { ComposeEmailDrawer, EmailList } from './EmailApi';
 import { AiPanel } from './AiApi';
+import { ImportDrawer } from './ImportApi';
 
 export const STAGE: Record<OpportunityStage, { label: string; tone: Tone }> = {
   new: { label: 'Mới', tone: 'neutral' }, discovery: { label: 'Tìm hiểu nhu cầu', tone: 'info' }, proposal: { label: 'Đề xuất', tone: 'info' },
@@ -60,6 +61,7 @@ export function ProductsApiPage() {
   const perms = usePerms();
   const list = useQuery('sales:products', () => salesApi.products());
   const [edit, setEdit] = useState<Product | 'new' | null>(null);
+  const [imp, setImp] = useState(false);
   const [key, setKey] = useState(newRequestKey);
   const canWrite = perms.includes('product:write');
   const init = useMemo(() => (edit && edit !== 'new'
@@ -71,7 +73,8 @@ export function ProductsApiPage() {
   return (
     <>
       <Header crumbs={['ERP Lite']} title="Sản phẩm & dịch vụ" sub="Danh mục dùng để lập báo giá. Giá chưa bao gồm thuế. Chỉ chủ sở hữu và quản trị viên sửa được bảng giá."
-        actions={canWrite && <Btn kind="primary" icon="layers" onClick={() => setEdit('new')}>Thêm sản phẩm</Btn>} />
+        actions={canWrite && <><Btn icon="file" onClick={() => setImp(true)}>Nhập Excel</Btn><Btn kind="primary" icon="layers" onClick={() => setEdit('new')}>Thêm sản phẩm</Btn></>} />
+      <ImportDrawer kind="products" open={imp} onClose={() => setImp(false)} />
       {list.error ? <ErrorState error={list.error} retry={list.refetch} /> : (
         <DataTable rows={list.data?.items ?? []} loading={list.loading} initialSort={{ key: 'name', dir: 'asc' }} search={(p) => `${p.name} ${p.sku}`}
           exportAs={{ file: 'san-pham', cols: [{ label: 'SKU', value: (p) => p.sku }, { label: 'Tên', value: (p) => p.name }, { label: 'Loại', value: (p) => PRODUCT_TYPE[p.type] },
