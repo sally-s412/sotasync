@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useI18n } from '../i18n';
+import { toast } from '../components/kit/kit';
 import { invalidate, useQuery } from '../services/data/hooks';
 import { notificationsApi, type NotifGroup } from '../services/data/http/notifications';
 
@@ -47,6 +48,14 @@ export function NotificationBell() {
     if (next && data?.unread) void notificationsApi.seen().then(() => invalidate(KEY)).catch(() => undefined);
   };
   const go = (to: string) => { setOpen(false); nav(to); };
+  const [saving, setSaving] = useState(false);
+  const [mailOn, setMailOn] = useState<boolean | null>(null); // optimistic until the saved value comes back
+  const setEmail = async (on: boolean) => {
+    setSaving(true); setMailOn(on);
+    try { await notificationsApi.setEmail(on); invalidate(KEY); toast(t(on ? 'Đã bật email thông báo' : 'Đã tắt email thông báo')); }
+    catch { setMailOn(null); toast(t('Không lưu được. Vui lòng thử lại.'), 'danger'); }
+    finally { setSaving(false); }
+  };
   const badge = (data?.pending ?? 0) + (data?.unread ?? 0);
   const groups = (data?.groups ?? []).filter((g) => g.late + g.today + g.future > 0);
   const cell = (g: NotifGroup, k: 'late' | 'today' | 'future', label: string) => (
@@ -73,6 +82,17 @@ export function NotificationBell() {
               <small>{ago(f.at, t)}</small>
             </button>
           )) : <p className="nb-empty">{t('Chưa có cập nhật nào trong 30 ngày qua.')}</p>}
+          {data && (
+            <div className="nb-foot">
+              <label className="nb-mail">
+                <input type="checkbox" checked={mailOn ?? data.email.enabled} disabled={saving} onChange={(e) => void setEmail(e.target.checked)} />
+                <span>{t('Gửi cho tôi qua email')}</span>
+              </label>
+              <small>{data.email.configured
+                ? t('Email khi có việc cần bạn duyệt, khi báo giá hoặc đơn nghỉ của bạn được xử lý, và khi được giao yêu cầu hỗ trợ.')
+                : t('Hệ thống chưa bật gửi email. Thông báo vẫn hiện ở đây; email sẽ được gửi khi quản trị viên cấu hình.')}</small>
+            </div>
+          )}
         </div>
       )}
     </div>

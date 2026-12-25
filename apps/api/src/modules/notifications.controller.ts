@@ -7,11 +7,13 @@
  *   tickets, leave requests), from the audit log. `unread` counts feed items newer than the last time they opened it.
  * Each part only covers modules that are on and records the member may see.
  */
-import { Controller, Get, HttpCode, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Patch, Post, Req } from '@nestjs/common';
 import type { Request } from 'express';
 import { requireTenant, type TenantCtx } from '../platform/auth.js';
 import { withTenant, type Tx } from '../platform/db.js';
+import { mailConfig } from '../platform/mailer.js';
 import { todayIn } from '../platform/present.js';
+import { V } from '../platform/validate.js';
 
 type Bucket = 'late' | 'today' | 'future';
 type Group = { key: string; label: string; link: string; late: number; today: number; future: number };
@@ -105,8 +107,21 @@ export class NotificationsController {
       }));
       // Approvals are waiting on this member now, whatever their dates; own work counts once it is due.
       const pending = groups.reduce((n, g) => n + g.late + g.today + (g.link === '/app/approvals' ? g.future : 0), 0);
-      return { groups, feed, unread: feed.filter((f) => f.unread).length, pending, seenAt: st?.seenAt.toISOString() ?? null };
+      return { groups, feed, unread: feed.filter((f) => f.unread).length, pending, seenAt: st?.seenAt.toISOString() ?? null,
+        email: { enabled: st?.emailEnabled ?? true, configured: mailConfig().configured } };
     });
+  }
+
+  /** The member's own choice: email notifications on or off (on by default). */
+  @Patch('settings')
+  async settings(@Req() req: Request, @Body() body: unknown) {
+    const c = await requireTenant(req);
+    const v = new V(body ?? {}); const email = v.bool('email'); v.done();
+    const row = await withTenant(c.tenantId, (tx) => tx.notificationState.upsert({
+      where: { tenantId_memberId: { tenantId: c.tenantId, memberId: c.memberId } },
+      create: { tenantId: c.tenantId, memberId: c.memberId, seenAt: new Date(0), emailEnabled: email! }, update: { emailEnabled: email! },
+    }));
+    return { email: { enabled: row.emailEnabled, configured: mailConfig().configured } };
   }
 
   @Post('seen')

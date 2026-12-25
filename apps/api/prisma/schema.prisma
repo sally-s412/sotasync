@@ -650,9 +650,10 @@ model HrSettings {
 }
 
 model NotificationState {
-  tenantId String
-  memberId String
-  seenAt   DateTime @default(now())
+  tenantId     String
+  memberId     String
+  seenAt       DateTime @default(now())
+  emailEnabled Boolean  @default(true)
 
   @@id([tenantId, memberId])
 }

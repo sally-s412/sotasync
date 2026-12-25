@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-26 — Email notifications
+- Members are emailed when they have to act or their item was decided: approvers when a quotation is submitted (never the submitter), the owner when it is approved or sent back, the line manager (or HR managers when there is none) when leave is requested, the requester when leave is approved or rejected, and the assignee when a ticket is assigned. Emails carry the item and a link only; amounts, leave reasons and notes stay in the app.
+- Each member can turn emails off under the bell ("Gửi cho tôi qua email"); on by default. The bell keeps working either way.
+- Emails go through the existing outbox (suppressions, Staging allowlist, retries). Nothing is sent until an email provider is configured on the environment (`EMAIL_PROVIDER`, `EMAIL_API_KEY`, `EMAIL_FROM`); until then they wait as queued.
+- API: `PATCH /notifications/settings`; `GET /notifications` adds `email: { enabled, configured }`. Migration `202612260006_notification_email`: `NotificationState.emailEnabled` and the outbox may relate a message to a leave request (check widened, no data change).
+
 ## 2026-12-26 — Notification bell
 - Real app: a bell in the top bar. **Việc cần làm** groups what is waiting on the member — quotations to approve, leave to approve, their planned activities, tickets assigned to them — as Quá hạn / Hôm nay / Sắp tới; each row opens the right page. **Cập nhật gần đây** lists what others changed on the member's records in the last 30 days (quotation approved or sent back, leave approved or rejected, ticket assigned or replied…), with unread highlighted.
 - The badge counts approvals waiting, own work due today or overdue, and unread updates. Opening the bell marks updates read. It refreshes every minute and when the tab regains focus. No email or push yet.

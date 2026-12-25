@@ -109,6 +109,11 @@ await check('Staff gets an unread notification about the approval; opening the b
   await ps.reload();
   await ps.getByRole('button', { name: /^Thông báo \(1\)$/ }).click();
   await ps.locator('.nb-item.unread').filter({ hasText: 'đã duyệt đơn nghỉ' }).waitFor();
+  const mail = ps.getByRole('checkbox', { name: 'Gửi cho tôi qua email' });
+  ok(await mail.isChecked(), 'email notifications should be on by default');
+  await mail.uncheck();
+  await ps.getByText('Đã tắt email thông báo').waitFor();
+  ok(sql(`SELECT count(*) FROM "NotificationState" WHERE "tenantId"='${ws.id}' AND "emailEnabled"=false`) === '1', 'email preference not saved');
   await ps.keyboard.press('Escape');
   await ps.getByRole('button', { name: 'Thông báo', exact: true }).waitFor();
 });
