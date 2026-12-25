@@ -46,6 +46,9 @@ build). The manual path below keeps it off Vercel.
    | `EMAIL_PROVIDER`, `EMAIL_API_KEY`, `EMAIL_FROM` | optional. Unset = email stays **queued, never sent**, and the app says so. `resend` is the only adapter today; the key is a secret, the sender domain must be verified with the provider. Choosing a provider and sending customer data to it needs PO approval |
    | `AI_SERVICE_URL`, `AI_SERVICE_KEY`, `AI_TOOLS_TOKEN`, `AI_CALLBACK_SECRET`, `AI_DELEGATION_SECRET` | optional; all five or the assistant shows "Chưa kết nối dịch vụ AI". Values agreed with the AI service owner per environment (Staging AI for Preview). `PUBLIC_API_URL` = this link, used for callbacks |
    | `INTEGRATIONS_SECRET` | long random string; encrypts webhook signing secrets at rest. Unset = webhooks cannot be created (the page says so). Never set `WEBHOOK_ALLOW_PRIVATE` outside tests |
+   | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | optional; Google sign-in. Redirect URI `https://<domain>/api/v1/auth/sso/google/callback`. See `docs/huong-dan-dang-nhap-google-microsoft.md` |
+   | `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET` | optional; Microsoft sign-in (personal and work accounts; add optional ID claims `email`, `xms_edov`). Redirect URI `.../auth/sso/microsoft/callback` |
+   | `APP_URL` | optional; public origin used for sign-in redirects. Default: the project's Vercel production domain |
    | `EMAIL_ALLOWED_DOMAINS` | Preview/Staging only: comma list of recipient domains; anything else is recorded as `blocked` |
 5. **Deploy**, then check `https://<new-link>/api/v1/readyz` returns `{"status":"ok"}`.
 6. **First organisation:** the customer's owner registers on the new link, then the operator runs

@@ -76,9 +76,6 @@ export class AuthController {
     return {};
   }
 
-  /** No identity provider is configured yet: an empty list hides third-party sign-in in the web app. */
-  @Get('sso/providers')
-  providers() { return { providers: [] as string[] }; }
 }
 
 @Controller('workspaces')

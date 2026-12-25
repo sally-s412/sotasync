@@ -138,7 +138,10 @@ for f, d in sorted(DOCS.items()):
                         'body': body, 'resps': resps})
 
 extra = [
- ('GET', '/auth/sso/providers', 'Các nhà cung cấp đăng nhập một lần đang bật (chưa nối nhà cung cấp thật)', '', 'nen-tang', 'Không cần đăng nhập.'),
+ ('GET', '/auth/sso/providers', 'Các nhà cung cấp đăng nhập một lần đang bật (Google, Microsoft)', '', 'nen-tang', 'Không cần đăng nhập. Chỉ liệt kê nhà cung cấp đã cấu hình GOOGLE_* / MICROSOFT_* CLIENT_ID và CLIENT_SECRET.'),
+ ('GET', '/auth/sso/{provider}/start', 'Bắt đầu đăng nhập với Google hoặc Microsoft (chuyển hướng)', '', 'nen-tang', 'Trình duyệt mở trực tiếp; trả 302 tới trang đăng nhập của nhà cung cấp (OIDC, PKCE S256, state, nonce).'),
+ ('GET', '/auth/sso/{provider}/callback', 'Nhà cung cấp quay về sau khi đăng nhập (chuyển hướng)', '', 'nen-tang', 'Đổi code lấy ID token, yêu cầu email đã xác minh, tìm / liên kết / tạo tài khoản, rồi 302 về /auth/callback?code=… (mã dùng một lần).'),
+ ('POST', '/auth/sso/exchange', 'Đổi mã dùng một lần lấy phiên đăng nhập', '', 'nen-tang', 'Body {"code"}. Lỗi: SSO_CODE_INVALID, SSO_EMAIL_UNVERIFIED (403), SSO_FAILED. Không tạo hay tham gia workspace.'),
  ('GET', '/healthz', 'Tiến trình đang chạy', '', 'he-thong', 'Không cần đăng nhập. Trả 200 khi hàm chạy được.'),
  ('GET', '/readyz', 'Kết nối được cơ sở dữ liệu', '', 'he-thong', 'Không cần đăng nhập. Chạy SELECT 1; 503 khi DB không sẵn sàng.'),
  ('GET', '/docs', 'Swagger UI của API (có nút Try it out)', '', 'he-thong', 'Không cần đăng nhập. Tắt bằng API_DOCS=off.'),

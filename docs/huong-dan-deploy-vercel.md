@@ -36,6 +36,7 @@ Bản Demo `sotasync.vercel.app` **không bị ảnh hưởng**: bản thật l�
 Gửi link cho Claude để kiểm tra tự động trên bản thật.
 
 ## Chưa bật (cần quyết định thêm)
+- **Đăng nhập Google / Microsoft:** cần tạo mã ứng dụng, làm theo `docs/huong-dan-dang-nhap-google-microsoft.md`.
 - **Gửi email thật:** cần chọn nhà cung cấp email. Chưa bật thì email nằm ở trạng thái chờ, ứng dụng nói rõ là chưa gửi.
 - **Trợ lý AI:** cần dịch vụ AI (phần của Tùng).
 - **Webhook:** cần thêm biến `INTEGRATIONS_SECRET`.
