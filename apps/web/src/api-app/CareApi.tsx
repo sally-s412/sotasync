@@ -3,6 +3,7 @@
  * SLA figures come from the server (`ticket.sla`); the screen only formats them.
  */
 import { useMemo, useState } from 'react';
+import { CommentsCard } from './CommentsApi';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Btn, Card, Field, Pill, type Tone } from '../components/ui/primitives';
 import { BarList, ColumnChart, DL, DataTable, FormDrawer, Kpi, confirmDialog, toast } from '../components/kit/kit';
@@ -181,6 +182,7 @@ export function TicketApiDetail() {
               {!internal && alsoEmail && <ProviderBanner />}
             </Card>
           )}
+          <CommentsCard entityType="ticket" entityId={id} />
         </div>
         <div className="stack">
           <Card title="SLA"><DL items={[

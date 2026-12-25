@@ -1594,6 +1594,80 @@ export const OPENAPI_SPEC: Record<string, unknown> = {
     ]
    }
   },
+  "/comments": {
+   "get": {
+    "tags": [
+     "Đăng nhập & workspace"
+    ],
+    "summary": "Bình luận của một bản ghi",
+    "description": "Query: `entityType` (quotation, customer, opportunity, ticket), `entityId`. Cần quyền xem bản ghi đó. Bình luận đã xoá trả `deleted: true`, `body: null`.",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Đăng nhập & workspace"
+    ],
+    "summary": "Viết bình luận, có thể @nhắc tên",
+    "description": "Thân: `{ \"entityType\", \"entityId\", \"body\" (≤ 4.000 ký tự), \"mentions\": [memberId…] (≤ 20) }`. Người được nhắc phải là thành viên đang hoạt động có quyền xem bản ghi; họ được báo trên chuông và qua email (chỉ tên bản ghi và liên kết, không kèm nội dung).",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ]
+   }
+  },
+  "/comments/people": {
+   "get": {
+    "tags": [
+     "Đăng nhập & workspace"
+    ],
+    "summary": "Danh sách đồng nghiệp để @nhắc",
+    "description": "Thành viên đang hoạt động của workspace: `id`, `displayName`.",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ]
+   }
+  },
+  "/comments/{id}": {
+   "delete": {
+    "tags": [
+     "Đăng nhập & workspace"
+    ],
+    "summary": "Xoá bình luận của chính mình",
+    "description": "Chỉ tác giả. Bình luận được giữ lại dưới dạng \"đã xoá\" (nội dung bị xoá), không xoá hẳn.",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ]
+   }
+  },
   "/contacts": {
    "get": {
     "operationId": "listContacts",

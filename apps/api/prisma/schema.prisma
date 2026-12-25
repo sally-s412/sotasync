@@ -660,3 +660,17 @@ model NotificationState {
 
   @@id([tenantId, memberId])
 }
+
+model Comment {
+  id         String    @id
+  tenantId   String
+  entityType String
+  entityId   String
+  authorId   String
+  body       String
+  mentions   String[]  @default([])
+  createdAt  DateTime  @default(now())
+  deletedAt  DateTime?
+
+  @@index([tenantId, entityType, entityId, createdAt])
+}

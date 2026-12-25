@@ -3,6 +3,7 @@
  * Response shapes follow crm-workspace.yaml, which carries customer ids only, so names come from /customers.
  */
 import { useMemo, useState } from 'react';
+import { CommentsCard } from './CommentsApi';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Btn, Card, Pill, type Tone } from '../components/ui/primitives';
 import { DL, DataTable, FormDrawer, Kanban, Kpi, Seg, confirmDialog, toast, type FieldDef } from '../components/kit/kit';
@@ -270,6 +271,7 @@ export function OpportunityApiDetail() {
           <Card pad={false} title="Hoạt động" extra={perms.includes('activity:write') && <Btn kind="ghost" onClick={() => setAddAct(true)}>Thêm hoạt động</Btn>}>
             <ActivityTable rows={mine} loading={acts.loading} />
           </Card>
+          <CommentsCard entityType="opportunity" entityId={id} />
         </div>
         <div className="stack">
           <Card title="Chi tiết" extra={canWrite && <Btn kind="ghost" onClick={() => setProbOpen(true)}>Sửa xác suất</Btn>}><DL items={[['Giá trị dự kiến', vnd(o.amount)],
@@ -402,6 +404,7 @@ export function CustomerApiDetail() {
             )}
           </Card>}
           {mails.data && mails.data.items.length > 0 && <Card pad={false} title="Email"><EmailList rows={mails.data.items} /></Card>}
+          <CommentsCard entityType="customer" entityId={id} />
         </div>
         <div className="stack">
           <AiPanel subject={{ type: 'customer', id: x.id }} />

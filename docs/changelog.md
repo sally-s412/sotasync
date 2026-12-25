@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-27 — Comments and @mentions
+- **Bình luận** on quotations, customers, opportunities and tickets. Type **@** to pick a colleague (arrow keys + Enter, or click); Ctrl + Enter sends. Anyone who can see the record can read and add comments; authors can withdraw theirs (shown as "Bình luận đã được xoá", never removed silently).
+- Mentioned colleagues see "… đã nhắc đến bạn ở …" in the bell and get an email (item + link only, not the comment text; they can turn emails off). Only members who can see the record can be mentioned. The record's owner also sees new comments in the bell feed; the feed now covers the member's own customers and opportunities too.
+- API: `GET/POST /comments`, `DELETE /comments/{id}`, `GET /comments/people`. Migration `202612270002_comments`: new `Comment` table (RLS) and the outbox may relate a message to an opportunity (check widened, no data change).
+
 ## 2026-12-27 — Excel import
 - **Nhập Excel** on Khách hàng, Sản phẩm and Nhân sự → Nhân viên: download the template, fill one record per row, choose the file (.xlsx or .csv, up to 1,000 rows). Every row is checked with the same rules as adding one by hand; problems are listed by row and column, and nothing is saved until every row is valid (no half-imported files).
 - Columns are matched by name (Vietnamese labels, common synonyms, any order); unknown columns are ignored and listed. Product types can be written in Vietnamese; prices like "50.000.000" are understood; dates may be dd/mm/yyyy.
