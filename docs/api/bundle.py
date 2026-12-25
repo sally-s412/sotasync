@@ -107,6 +107,8 @@ simple('post', '/hr/holidays', 'Thêm ngày lễ', 'Chỉ quản lý nhân sự.
 simple('post', '/hr/holidays/{year}/preset', 'Thêm các ngày lễ cố định của năm', 'Chỉ quản lý nhân sự. Thêm 1/1, 30/4, 1/5, 2/9 nếu chưa có; trả `{ added, items }`. Ngày lễ âm lịch và ngày nghỉ bù cần thêm tay.', auth=True)
 simple('delete', '/hr/holidays/{id}', 'Xoá ngày lễ', 'Chỉ quản lý nhân sự.', auth=True)
 simple('get', '/hr/calendar', 'Lịch nghỉ của nhóm theo tháng', 'Query: `month` = YYYY-MM. Trả ngày lễ, danh sách người và các đơn nghỉ đang chờ hoặc đã duyệt trong tháng. Quản lý nhân sự thấy mọi người; người khác thấy phòng ban của mình và cấp dưới trực tiếp. Loại nghỉ chỉ hiện với chính người đó, quản lý trực tiếp và quản lý nhân sự (`type: null` với người khác); lý do nghỉ không bao giờ trả ở đây.', auth=True)
+simple('get', '/quotations/{id}/pdf', 'Tải báo giá dạng PDF', 'Cần quyền xem báo giá. Trả `application/pdf` (A4, phông tiếng Việt). Báo giá chưa duyệt được đóng dấu "Bản nháp".', auth=True)
+simple('get', '/invoices/{id}/pdf', 'Tải đề nghị thanh toán dạng PDF', 'Cần quyền xem hoá đơn. Chứng từ nội bộ theo hoá đơn, ghi rõ không thay thế hoá đơn GTGT / hoá đơn điện tử.', auth=True)
 simple('get', '/workspaces/{id}/invitations', 'Lời mời đang chờ của workspace', 'Chỉ Chủ sở hữu / Quản trị viên. Lời mời đã chấp nhận hoặc thu hồi không hiện.', auth=True)
 paths['/workspaces/{id}/invitations']['get'].update(parameters=ws_p, responses={'200': {'description': 'Danh sách', **J({'type': 'object', 'properties': {'items': {'type': 'array', 'items': inv_row}}})}, '403': {'description': 'Không phải chủ sở hữu / quản trị'}, '404': {'description': 'Không phải thành viên'}})
 simple('post', '/workspaces/{id}/invitations', 'Tạo liên kết mời thành viên',

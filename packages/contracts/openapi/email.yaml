@@ -56,6 +56,9 @@ paths:
                   type: [object, 'null']
                   description: Related record; must exist in this workspace and be readable by the sender.
                   properties: { type: { type: string, enum: [customer, ticket, quotation, invoice] }, id: { type: string } }
+                attachPdf:
+                  type: boolean
+                  description: Attach the related quotation (or the invoice's payment request) as a PDF, snapshotted when the email is queued. Only with entity type quotation or invoice.
       responses:
         '201': { description: Written to the outbox; status after the first attempt., content: { application/json: { schema: { $ref: '#/components/schemas/Email' } } } }
         '422': { $ref: './common.yaml#/components/responses/ValidationFailed' }
@@ -138,6 +141,10 @@ components:
         provider: { type: [string, 'null'] }
         providerMessageId: { type: [string, 'null'] }
         sentAt: { type: [string, 'null'], format: date-time }
+        attachment:
+          type: [object, 'null']
+          description: The PDF attached to this email, if any (file name and size in bytes).
+          properties: { name: { type: string }, size: { type: integer } }
         createdAt: { type: string, format: date-time }
         createdBy: { $ref: './common.yaml#/components/schemas/EmployeeRef' }
         version: { type: integer }

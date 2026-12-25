@@ -16,6 +16,7 @@ import { salesApi, VND, type Invoice, type Payment } from '../services/data/http
 import { ConflictBanner, ErrorState, LoadingState } from './states';
 import type { Tone } from '../components/ui/primitives';
 import { today } from './QuotationsApi';
+import { DocumentActions } from './DocumentActions';
 
 const ORDER_STATE: Record<string, { label: string; tone: Tone }> = { draft: { label: 'Nháp', tone: 'neutral' }, confirmed: { label: 'Đã xác nhận', tone: 'success' } };
 const INV_STATE: Record<string, { label: string; tone: Tone }> = {
@@ -188,6 +189,8 @@ export function InvoiceApiDetail() {
       <Header crumbs={['ERP Lite', { label: 'Công nợ phải thu', to: '/app/sales/invoices' }]} title={`${x.number} · ${x.customer.name}`} status={<Status m={INV_STATE} v={x.status} />}
         sub={<>{x.description} · đơn <Link className="rl" to={`/app/sales/orders/${x.salesOrder.id}`}>{x.salesOrder.number}</Link></>}
         actions={<>
+          <DocumentActions kind="invoice" id={x.id} number={x.number} customerId={x.customer.id} subject={`Đề nghị thanh toán ${x.number}`}
+            body={`Chúng tôi gửi kèm đề nghị thanh toán ${x.number} (${x.description}), số tiền ${vnd(x.remaining.amount)}, hạn thanh toán ${dt(x.dueDate)}.\n\nTrân trọng.`} />
           {x.allowedActions.includes('cancel') && perms.includes('invoice:create') && <Btn kind="danger" onClick={cancel}>Huỷ hoá đơn</Btn>}
           {x.allowedActions.includes('record_payment') && perms.includes('payment:record') && <Btn kind="primary" icon="check" onClick={() => setPay(true)}>Ghi nhận thanh toán</Btn>}
         </>} />

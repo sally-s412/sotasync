@@ -3072,6 +3072,10 @@ export const OPENAPI_SPEC: Record<string, unknown> = {
             "type": "string"
            }
           }
+         },
+         "attachPdf": {
+          "type": "boolean",
+          "description": "Attach the related quotation (or the invoice's payment request) as a PDF, snapshotted when the email is queued. Only with entity type quotation or invoice."
          }
         }
        }
@@ -6002,6 +6006,25 @@ export const OPENAPI_SPEC: Record<string, unknown> = {
     "description": "Quyền: `invoice:create`\n\nRaise an invoice against a sales order"
    }
   },
+  "/invoices/{id}/pdf": {
+   "get": {
+    "tags": [
+     "Hoá đơn & thanh toán"
+    ],
+    "summary": "Tải đề nghị thanh toán dạng PDF",
+    "description": "Cần quyền xem hoá đơn. Chứng từ nội bộ theo hoá đơn, ghi rõ không thay thế hoá đơn GTGT / hoá đơn điện tử.",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ]
+   }
+  },
   "/invoices/{invoiceId}": {
    "get": {
     "tags": [
@@ -7960,6 +7983,25 @@ export const OPENAPI_SPEC: Record<string, unknown> = {
     },
     "summary": "Tạo báo giá nháp",
     "description": "Quyền: `quotation:create`\n\nCreate a draft quotation"
+   }
+  },
+  "/quotations/{id}/pdf": {
+   "get": {
+    "tags": [
+     "Báo giá & đơn hàng"
+    ],
+    "summary": "Tải báo giá dạng PDF",
+    "description": "Cần quyền xem báo giá. Trả `application/pdf` (A4, phông tiếng Việt). Báo giá chưa duyệt được đóng dấu \"Bản nháp\".",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ]
    }
   },
   "/quotations/{quotationId}": {
@@ -11437,6 +11479,21 @@ export const OPENAPI_SPEC: Record<string, unknown> = {
        "null"
       ],
       "format": "date-time"
+     },
+     "attachment": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "The PDF attached to this email, if any (file name and size in bytes).",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "size": {
+        "type": "integer"
+       }
+      }
      },
      "createdAt": {
       "type": "string",

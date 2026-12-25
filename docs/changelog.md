@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-27 — PDF quotations and payment requests, sent as email attachments
+- **Tải PDF** on a quotation and on an invoice: A4, Vietnamese font (Noto Sans, SIL Open Font License, subset to Latin + Vietnamese), lines, discounts, totals, payment terms and validity. A quotation that is not approved yet is stamped "Bản nháp".
+- The invoice document is titled **Đề nghị thanh toán** and states that it does not replace a VAT invoice / e-invoice (hoá đơn điện tử). Issuing legal e-invoices needs a certified provider and is not part of this change.
+- **Gửi email** from a quotation or invoice: the customer's contact and a greeting are prefilled; "Đính kèm … (PDF)" is ticked by default. The PDF is snapshotted when the email is queued (a later edit does not change what is sent) and delivered as an attachment through the existing outbox; the outbox list shows the attachment name.
+- API: `GET /quotations/{id}/pdf`, `GET /invoices/{id}/pdf`; `POST /emails` accepts `attachPdf` (quotation or invoice only); emails carry `attachment {name, size}`. Migration `202612270004_email_attachment` (two nullable columns, 5 MB cap). The compose button now reads "Gửi email" instead of "Lưu".
+
 ## 2026-12-27 — Public holidays and team leave calendar
 - **Nghỉ phép → Lịch nghỉ** (every HR member): a month grid with one row per colleague — approved leave solid, pending dashed, weekends and holidays shaded, today marked, plus "Hôm nay nghỉ: …". HR managers see everyone; others see their department and direct reports. The leave type shows only to the person, their manager and HR managers; reasons never show here.
 - **Ngày lễ**: HR managers add or remove holidays; one click adds the four fixed-date national holidays of a year (1/1, 30/4, 1/5, 2/9). Tết, Giỗ Tổ, the day next to 2/9 and make-up days change every year and are added by hand from the official notice — the preset is a convenience, not legal advice.

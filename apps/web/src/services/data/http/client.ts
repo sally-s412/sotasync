@@ -41,3 +41,21 @@ export async function request<T>(path: string, o: RequestOptions = {}): Promise<
 }
 
 export const newRequestKey = () => crypto.randomUUID();
+
+/** Downloads a file (e.g. a PDF) with the session's credentials and saves it under the server's file name. */
+export async function download(path: string, fallbackName: string): Promise<void> {
+  const s = readSession();
+  let res: Response;
+  try { res = await fetch(`${API_BASE}${path}`, { headers: s ? { Authorization: `Bearer ${s.token}` } : {}, credentials: 'same-origin' }); }
+  catch { throw new ApiError('network', defaultMessage('network'), 0, undefined, {}, false); }
+  if (!res.ok) {
+    const kind = kindOf(res.status);
+    if (kind === 'unauthorized') writeSession(null);
+    throw new ApiError(kind, defaultMessage(kind), res.status, undefined, {}, false);
+  }
+  const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? fallbackName;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(await res.blob());
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}

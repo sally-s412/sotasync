@@ -8,7 +8,7 @@
  * Without EMAIL_PROVIDER + key + from, nothing is sent and messages stay queued: the product never pretends.
  */
 export type SendResult = { ok: true; id: string } | { ok: false; retryable: boolean; error: string };
-export interface OutgoingMail { id: string; to: string; toName: string | null; subject: string; text: string }
+export interface OutgoingMail { id: string; to: string; toName: string | null; subject: string; text: string; attachment?: { filename: string; content: Uint8Array } | null }
 
 export function mailConfig() {
   const provider = process.env.EMAIL_PROVIDER?.trim() || null;
@@ -27,7 +27,8 @@ export async function sendMail(m: OutgoingMail): Promise<SendResult> {
     const r = await fetch(url, {
       method: 'POST', signal: AbortSignal.timeout(10_000),
       headers: { Authorization: `Bearer ${process.env.EMAIL_API_KEY}`, 'Content-Type': 'application/json', 'Idempotency-Key': m.id },
-      body: JSON.stringify({ from: cfg.from, to: [m.toName ? `${m.toName.replace(/[<>"]/g, '')} <${m.to}>` : m.to], subject: m.subject, text: m.text }),
+      body: JSON.stringify({ from: cfg.from, to: [m.toName ? `${m.toName.replace(/[<>"]/g, '')} <${m.to}>` : m.to], subject: m.subject, text: m.text,
+        ...(m.attachment ? { attachments: [{ filename: m.attachment.filename, content: Buffer.from(m.attachment.content).toString('base64') }] } : {}) }),
     });
     const body = await r.json().catch(() => ({})) as { id?: string; message?: string; name?: string };
     if (r.ok && body.id) return { ok: true, id: String(body.id) };

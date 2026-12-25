@@ -384,6 +384,8 @@ model EmailMessage {
   provider          String?
   providerMessageId String?
   sentAt            DateTime?
+  attachmentName    String?
+  attachment        Bytes?
   version           Int       @default(1)
   createdAt         DateTime  @default(now())
   createdById       String
