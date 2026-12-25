@@ -6,6 +6,7 @@
  */
 import { useMemo, useState } from 'react';
 import { ImportDrawer } from './ImportApi';
+import { LeaveCalendar } from './HrCalendarApi';
 import { Link } from 'react-router-dom';
 import { Btn, Card, Pill, Tabs, type Tone } from '../components/ui/primitives';
 import { DataTable, FormDrawer, Kpi, confirmDialog, toast } from '../components/kit/kit';
@@ -174,9 +175,9 @@ export function LeaveApiPage() {
   const { t } = useI18n();
   const me = useHrMe();
   const d = me.data;
-  const [tab, setTab] = useState<'mine' | 'team'>('mine');
+  const [tab, setTab] = useState<'mine' | 'team' | 'calendar'>(() => (new URLSearchParams(location.search).get('view') === 'calendar' ? 'calendar' : 'mine'));
   const [open, setOpen] = useState(false);
-  const list = useQuery(d ? `hr:leave:${tab}` : null, () => hrApi.leave(tab));
+  const list = useQuery(d && tab !== 'calendar' ? `hr:leave:${tab}` : null, () => hrApi.leave(tab as 'mine' | 'team'));
   if (me.error) return <ErrorState error={me.error} retry={me.refetch} />;
   if (!d) return <LoadingState />;
   const showTeam = d.canManage || d.reports > 0;
@@ -201,9 +202,9 @@ export function LeaveApiPage() {
         </div>
       )}
       <div style={{ margin: '20px 0 10px' }}>
-        {showTeam ? <Tabs items={[{ id: 'mine', label: 'Đơn của tôi' }, { id: 'team', label: d.canManage ? 'Đơn của nhân viên' : 'Đơn nhóm của tôi' }]} active={tab} onChange={(x) => setTab(x as 'mine' | 'team')} /> : <h3 style={{ margin: 0 }}>{t('Đơn của tôi')}</h3>}
+        <Tabs items={[{ id: 'mine', label: 'Đơn của tôi' }, ...(showTeam ? [{ id: 'team', label: d.canManage ? 'Đơn của nhân viên' : 'Đơn nhóm của tôi' }] : []), { id: 'calendar', label: 'Lịch nghỉ' }]} active={tab} onChange={(x) => setTab(x as 'mine' | 'team' | 'calendar')} />
       </div>
-      {list.error ? <ErrorState error={list.error} retry={list.refetch} /> : (
+      {tab === 'calendar' ? <LeaveCalendar today={d.today} workDays={d.settings.workDays} canManage={d.canManage} /> : list.error ? <ErrorState error={list.error} retry={list.refetch} /> : (
         <Card pad={false}>
           <DataTable rows={list.data?.items ?? []} loading={list.loading} initialSort={{ key: 'created', dir: 'desc' }}
             exportAs={{ file: 'don-nghi', cols: [{ label: 'Nhân viên', value: (l) => l.employeeName }, { label: 'Loại', value: (l) => t(LEAVE_TYPE[l.type]) }, { label: 'Từ ngày', value: (l) => l.startDate },
