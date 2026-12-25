@@ -19,4 +19,9 @@ export const MODULE_INFO: Record<ModuleKey, { label: string; desc: string; home:
     value: 'Phản hồi khách hàng đúng hẹn.',
     uses: ['Tiếp nhận yêu cầu hỗ trợ', 'Giao việc và theo dõi tiến độ', 'Cam kết thời gian xử lý'],
   },
+  hrm: {
+    label: 'Nhân sự', desc: 'Nhân viên, phòng ban, chấm công, nghỉ phép.', home: '/app/hr/attendance',
+    value: 'Quản lý đội ngũ gọn trong một nơi.',
+    uses: ['Hồ sơ nhân viên và sơ đồ quản lý', 'Chấm công vào, ra trên web và điện thoại', 'Gửi và duyệt đơn nghỉ phép'],
+  },
 };

@@ -111,3 +111,4 @@ jobs:
           BASE=http://localhost:4175 DATABASE_URL="$DIRECT_URL" node qa/e2e-ai-slice.mjs
           BASE=http://localhost:4175 DATABASE_URL="$DIRECT_URL" node qa/e2e-integrations-slice.mjs
           BASE=http://localhost:4175 DATABASE_URL="$DIRECT_URL" node qa/e2e-members-slice.mjs
+          BASE=http://localhost:4175 DATABASE_URL="$DIRECT_URL" node qa/e2e-hrm-slice.mjs

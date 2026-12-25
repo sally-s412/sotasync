@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-26 — HRM Lite: employees, attendance, leave
+- New module **Nhân sự** (`hrm`), off by default; owners turn it on in **Quản trị → Phân hệ**.
+- **Chấm công**: check-in / check-out once a day on web or phone (only times and the device kind; no location, no photo). Own history by month; line managers see their direct reports; owners/admins see everyone, correct a day or add a missing day with a required reason, set work hours (default 08:30–17:30, Mon–Fri, 5 minutes' grace: a proposal, not an approved policy) and export the timesheet to CSV (opens in Excel). Late / early minutes computed in the workspace time zone.
+- **Nghỉ phép**: annual / sick / unpaid / other, whole or half day, counted in working days; annual leave cannot exceed the remaining allowance (default 12 days, per employee); no overlapping requests. The line manager or an owner/admin approves or rejects (reason required); nobody decides their own request; the requester can cancel while pending.
+- **Nhân viên**: directory with departments and line managers (no cycles); profiles linked to member accounts; phone, start date and leave allowance visible only to HR managers and the person; leavers are marked, never deleted.
+- `apps/api`: `/hr/*` endpoints (24 operations in Swagger), permissions `hr:self` (every role) and `hr:manage` (owner, admin). Additive migration `202612260004_hrm` with RLS. `GET /workspaces/{id}/members` also returns `memberId`.
+- Tests: `test/hrm.test.mjs` (3), E2E `qa/e2e-hrm-slice.mjs` (7 checks). Guide: `docs/huong-dan-nhan-su.md`.
+
 ## 2026-12-26 — Members page and invitation links
 - Web (real app): **Quản trị → Thành viên** for owners and admins: member list, change role, deactivate / reactivate, invite by email + role (creates a copyable link), pending invitations with "re-create link" and "revoke". Only the owner grants the admin role.
 - `apps/api`: `GET/POST /workspaces/{id}/invitations`, `POST /workspaces/{id}/invitations/{id}:revoke`, public `GET /invitations/{token}` and `POST /invitations/{token}:accept` (new email: creates the account and a session; existing account: must be signed in as the invited email). Link valid 7 days, single use, only its SHA-256 stored; a new link for the same email revokes the old one. `GET /workspaces` now returns pending invitations for the signed-in email. Additive migration `202612260003_invitations`.

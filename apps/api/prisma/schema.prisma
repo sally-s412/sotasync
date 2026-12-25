@@ -567,3 +567,84 @@ model Invitation {
   acceptedById String?
   revokedAt    DateTime?
 }
+
+model Department {
+  id        String   @id
+  tenantId  String
+  name      String
+  archived  Boolean  @default(false)
+  version   Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+
+  @@unique([tenantId, id])
+}
+
+model Employee {
+  id              String    @id
+  tenantId        String
+  memberId        String?
+  fullName        String
+  email           String?
+  phone           String?
+  jobTitle        String?
+  departmentId    String?
+  managerId       String?
+  startDate       DateTime? @db.Date
+  annualLeaveDays Decimal   @default(12) @db.Decimal(5, 1)
+  status          String    @default("active")
+  version         Int       @default(1)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @default(now())
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, memberId])
+}
+
+model AttendanceRecord {
+  id             String    @id
+  tenantId       String
+  employeeId     String
+  workDate       DateTime  @db.Date
+  checkInAt      DateTime?
+  checkOutAt     DateTime?
+  checkInDevice  String?
+  checkOutDevice String?
+  note           String?
+  adjustedById   String?
+  adjustReason   String?
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @default(now())
+
+  @@unique([tenantId, employeeId, workDate])
+}
+
+model LeaveRequest {
+  id           String    @id
+  tenantId     String
+  employeeId   String
+  type         String
+  startDate    DateTime  @db.Date
+  endDate      DateTime  @db.Date
+  halfDay      Boolean   @default(false)
+  days         Decimal   @db.Decimal(5, 1)
+  reason       String?
+  status       String    @default("pending")
+  decidedById  String?
+  decidedAt    DateTime?
+  decisionNote String?
+  version      Int       @default(1)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @default(now())
+}
+
+model HrSettings {
+  tenantId     String   @id
+  workStart    String   @default("08:30")
+  workEnd      String   @default("17:30")
+  workDays     Int[]    @default([1, 2, 3, 4, 5])
+  graceMinutes Int      @default(5)
+  version      Int      @default(1)
+  updatedAt    DateTime @default(now())
+}

@@ -169,7 +169,7 @@ export class WorkspacesController {
     const ms = await db().membership.findMany({ where: { tenantId: id }, orderBy: { createdAt: 'asc' } });
     const us = await db().user.findMany({ where: { id: { in: ms.map((m) => m.userId) } } });
     const u = new Map(us.map((x) => [x.id, x]));
-    return ms.map((m) => ({ userId: m.userId, email: u.get(m.userId)?.email ?? '', displayName: u.get(m.userId)?.displayName ?? '', role: m.role, active: m.active }));
+    return ms.map((m) => ({ memberId: m.id, userId: m.userId, email: u.get(m.userId)?.email ?? '', displayName: u.get(m.userId)?.displayName ?? '', role: m.role, active: m.active }));
   }
 
   @Post(':id/members')

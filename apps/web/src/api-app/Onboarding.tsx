@@ -26,7 +26,7 @@ const fresh = (): Draft => ({ step: 1, name: '', requestKey: newRequestKey(), mo
 const read = (): Draft => { try { return (JSON.parse(session.get(KEY) ?? 'null') as Draft | null) ?? fresh(); } catch { return fresh(); } };
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const INVITE_ROLES: MemberRole[] = ['admin', 'sales', 'approver', 'finance', 'support', 'viewer'];
-const MOD_ICON: Record<ModuleKey, IconName> = { crm: 'nav-crm', sales: 'nav-erp', care: 'inbox' };
+const MOD_ICON: Record<ModuleKey, IconName> = { crm: 'nav-crm', sales: 'nav-erp', care: 'inbox', hrm: 'nav-hrm' };
 const STEPS = [
   ['Không gian làm việc', 'Đặt tên cho doanh nghiệp của bạn'],
   ['Phân hệ', 'Chọn công cụ đội ngũ cần dùng'],

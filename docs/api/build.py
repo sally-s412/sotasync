@@ -60,6 +60,7 @@ GROUPS = [
  ('ai', 'AI', 'Phía nền tảng: lượt chạy, công cụ, callback, duyệt email.'),
  ('tich-hop', 'Tích hợp', 'Khoá API, webhook, tác vụ nền.'),
  ('dashboard', 'Dashboard', 'Số liệu tổng quan.'),
+ ('nhan-su', 'Nhân sự', 'Nhân viên, phòng ban, chấm công, nghỉ phép (phân hệ hrm).'),
  ('he-thong', 'Hệ thống', 'Kiểm tra sức khoẻ và tác vụ định kỳ.'),
 ]
 def group_of(path):
@@ -68,7 +69,7 @@ def group_of(path):
             'customers': 'crm', 'leads': 'crm', 'opportunities': 'crm', 'activities': 'crm', 'contacts': 'crm',
             'products': 'san-pham', 'quotations': 'bao-gia', 'sales-orders': 'bao-gia', 'invoices': 'hoa-don', 'payments': 'hoa-don',
             'tickets': 'cskh', 'care': 'cskh', 'emails': 'email', 'email': 'email', 'ai': 'ai', 'integrations': 'tich-hop',
-            'dashboard': 'dashboard'}.get(p, 'he-thong')
+            'dashboard': 'dashboard', 'hr': 'nhan-su'}.get(p, 'he-thong')
 
 schemas, ops = {}, []
 

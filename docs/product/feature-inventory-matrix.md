@@ -48,7 +48,7 @@ Quyền dùng tên trong mã (`lead:read`, `email:send`…). Vai trò: owner, ad
 | Tích hợp | Khoá API theo phạm vi | API | ✅ | ✅ | ✅ | owner/admin | API + E2E 7/7 | Mock (không truy cập dữ liệu) | Sẵn sàng Preview | Không có quyền quản trị qua khoá |
 | Tích hợp | Webhook có chữ ký, thử lại, tự tắt | API | ✅ | ✅ | ✅ | owner/admin | API + E2E | Mock (không gửi ra ngoài) | Sẵn sàng Preview | Gói Vercel Hobby: webhook có thể trễ tới 1 ngày; chưa chống DNS rebinding |
 | Tích hợp | Tác vụ nền (hàng đợi email, webhook, AI) | API | ✅ | ✅ | ✅ | `audit:read` | API + E2E | — | Sẵn sàng Preview | — |
-| Nhân sự | Hồ sơ, phòng ban, sơ đồ, nghỉ phép | — | — | — | — | — | QA Demo | Mock | — | Chỉ có ở Demo |
+| Nhân sự | Nhân viên, phòng ban, chấm công vào/ra, nghỉ phép | API | ✅ | ✅ | ✅ | `hr:self`, `hr:manage`, quản lý trực tiếp | API + E2E | Mock | Sẵn sàng Preview | Không lấy vị trí / ảnh; chưa có ngày lễ, ca, tính lương |
 | Giáo dục | Tư vấn tuyển sinh, hồ sơ, pipeline, chương trình | — | — | — | — | — | QA Demo | Mock | — | Chỉ có ở Demo; tích hợp Ulearn ở dạng đề xuất (`docs/proposals/ulearn-lms-integration.md`) |
 | Field Ops | Nhân viên/CTV làm việc ngoài hiện trường | — | — | — | — | — | — | — | — | Chỉ có phân tích và đề xuất (`docs/proposals/field-operations.md`), chờ PO xác nhận |
 | Landing | Trang giới thiệu, đặt lịch tư vấn | UI | — | — | — | — | QA Demo | Đã triển khai | — | Form đặt lịch chưa có nơi nhận (hiện rõ "chưa gửi") |
