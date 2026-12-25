@@ -6662,6 +6662,44 @@
     ]
    }
   },
+  "/notifications": {
+   "get": {
+    "tags": [
+     "Đăng nhập & workspace"
+    ],
+    "summary": "Thông báo của tôi (chuông)",
+    "description": "Việc đang chờ tôi theo nhóm (duyệt báo giá, duyệt nghỉ phép, hoạt động, yêu cầu hỗ trợ) chia Quá hạn / Hôm nay / Sắp tới, và các thay đổi người khác làm trên hồ sơ của tôi trong 30 ngày. `pending` + `unread` là số trên chuông.",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ]
+   }
+  },
+  "/notifications/seen": {
+   "post": {
+    "tags": [
+     "Đăng nhập & workspace"
+    ],
+    "summary": "Đánh dấu đã xem thông báo",
+    "description": "Gọi khi mở chuông: các cập nhật trước thời điểm này không còn tính là chưa đọc.",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ]
+   }
+  },
   "/openapi.json": {
    "get": {
     "tags": [

@@ -18,6 +18,7 @@ import { PrefsToggles, ROLE_LABEL } from './AuthPages';
 import { NotEnabledState } from './states';
 import { MODULE_INFO, SALES_SCREENS } from './modules';
 import { DashboardPanel } from './CareApi';
+import { NotificationBell } from './NotificationBell';
 import { Header } from '../features/shared';
 
 export function useSession() {
@@ -135,6 +136,7 @@ export function ApiShell() {
           <WorkspaceSwitcher />
           <div className="top-right">
             <PrefsToggles />
+            {SALES_SCREENS && <NotificationBell />}
             <span className="note top-user">{s.displayName}</span>
             <button className="btn secondary" onClick={logout}>{t('Đăng xuất')}</button>
           </div>
