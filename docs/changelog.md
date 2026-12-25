@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 — Sign in with Google and Microsoft
+- `apps/api`: OpenID Connect sign-in (authorization code + PKCE, state, nonce in an httpOnly cookie), verified email only (Microsoft work accounts need `xms_edov`), link to an existing account by email or create one, single-use code traded for a session at `POST /auth/sso/exchange`. Providers appear when `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` or `MICROSOFT_CLIENT_ID`/`MICROSOFT_CLIENT_SECRET` are set. Additive migration `202612260001_sso` (`UserIdentity`, `SsoLoginCode`).
+- The web app's existing provider buttons and callback screen are used unchanged. Apple is not offered (paid developer account needs PO approval).
+- Guide: `docs/huong-dan-dang-nhap-google-microsoft.md`.
+
 ## 2026-12-25 — Staging on Vercel
 - Nested `/api/v1/...` paths are rewritten to one function (`deploy/app/api/index.mjs`); the catch-all file name only matched one segment, so staging returned NOT_FOUND. The CI smoke test checks the routing table.
 - A first visit to `/app` shows the login page without the "session ended" notice; the notice stays for an expired or revoked session.

@@ -28,6 +28,29 @@ model Session {
   revokedAt DateTime?
 }
 
+model UserIdentity {
+  id         String   @id
+  provider   String
+  subject    String
+  userId     String
+  email      String
+  createdAt  DateTime @default(now())
+  lastUsedAt DateTime @default(now())
+
+  @@unique([provider, subject])
+}
+
+model SsoLoginCode {
+  codeHash  String    @id
+  provider  String
+  userId    String?
+  failure   String?
+  linked    Boolean   @default(false)
+  created   Boolean   @default(false)
+  expiresAt DateTime
+  usedAt    DateTime?
+}
+
 model LoginAttempt {
   id    String   @id
   email String
