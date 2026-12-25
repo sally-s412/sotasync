@@ -19,7 +19,7 @@ import { idempotencyKey, V } from '../platform/validate.js';
 
 /** Related-record types a person may attach when writing an email; notification emails may also relate to leave requests. */
 const SEND_ENTITY = ['customer', 'ticket', 'quotation', 'invoice'] as const;
-const ENTITY = [...SEND_ENTITY, 'leave-request'] as const;
+const ENTITY = [...SEND_ENTITY, 'leave-request', 'opportunity'] as const;
 const STATUSES = ['queued', 'sending', 'sent', 'failed', 'suppressed', 'blocked'] as const;
 const BACKOFF_MIN = [1, 5, 30, 120, 720];
 export const MAX_ATTEMPTS = BACKOFF_MIN.length;

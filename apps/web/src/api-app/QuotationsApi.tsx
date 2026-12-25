@@ -5,6 +5,7 @@
  * never offers an action the backend would refuse. Every write sends If-Match; a 412 shows the conflict banner.
  */
 import { useMemo, useState, type ReactNode } from 'react';
+import { CommentsCard } from './CommentsApi';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Btn, Card, Field } from '../components/ui/primitives';
 import { DL, DataTable, FormDrawer, confirmDialog, toast } from '../components/kit/kit';
@@ -309,6 +310,7 @@ export function QuotationApiDetail() {
               <li key={i}><b>{ACTION_LABEL[h.action] ?? h.action}</b><span>{h.by.displayName} · {dtt(h.at)}</span>{h.note && <small>“{h.note}”</small>}</li>
             ))}</ol>
           </Card>
+          <CommentsCard entityType="quotation" entityId={id} />
         </div>
         <div className="stack">
           <Card title="Chi tiết"><DL items={[

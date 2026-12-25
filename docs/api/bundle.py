@@ -98,6 +98,10 @@ simple('post', '/imports/{kind}', 'Nhập dữ liệu hàng loạt (khách hàng
        'products (product:write): sku, name, type, unit, unitPrice (số hoặc "50.000.000"), description. '
        'employees (hr:manage): fullName, email, phone, jobTitle, department (tên; chưa có thì tạo), managerEmail, startDate, annualLeaveDays.', auth=True)
 paths['/imports/{kind}']['post'].update(parameters=[{'in': 'path', 'name': 'kind', 'required': True, 'schema': {'type': 'string', 'enum': ['customers', 'products', 'employees']}}])
+simple('get', '/comments', 'Bình luận của một bản ghi', 'Query: `entityType` (quotation, customer, opportunity, ticket), `entityId`. Cần quyền xem bản ghi đó. Bình luận đã xoá trả `deleted: true`, `body: null`.', auth=True)
+simple('post', '/comments', 'Viết bình luận, có thể @nhắc tên', 'Thân: `{ "entityType", "entityId", "body" (≤ 4.000 ký tự), "mentions": [memberId…] (≤ 20) }`. Người được nhắc phải là thành viên đang hoạt động có quyền xem bản ghi; họ được báo trên chuông và qua email (chỉ tên bản ghi và liên kết, không kèm nội dung).', auth=True)
+simple('delete', '/comments/{id}', 'Xoá bình luận của chính mình', 'Chỉ tác giả. Bình luận được giữ lại dưới dạng "đã xoá" (nội dung bị xoá), không xoá hẳn.', auth=True)
+simple('get', '/comments/people', 'Danh sách đồng nghiệp để @nhắc', 'Thành viên đang hoạt động của workspace: `id`, `displayName`.', auth=True)
 simple('get', '/workspaces/{id}/invitations', 'Lời mời đang chờ của workspace', 'Chỉ Chủ sở hữu / Quản trị viên. Lời mời đã chấp nhận hoặc thu hồi không hiện.', auth=True)
 paths['/workspaces/{id}/invitations']['get'].update(parameters=ws_p, responses={'200': {'description': 'Danh sách', **J({'type': 'object', 'properties': {'items': {'type': 'array', 'items': inv_row}}})}, '403': {'description': 'Không phải chủ sở hữu / quản trị'}, '404': {'description': 'Không phải thành viên'}})
 simple('post', '/workspaces/{id}/invitations', 'Tạo liên kết mời thành viên',
