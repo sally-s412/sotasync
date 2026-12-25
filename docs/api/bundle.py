@@ -107,6 +107,50 @@ simple('post', '/invitations/{token}:accept', 'Chấp nhận lời mời',
 paths['/invitations/{token}:accept']['post'].update(parameters=tok_p,
   requestBody={'required': False, **J({'type': 'object', 'properties': {'displayName': {'type': 'string', 'minLength': 2, 'maxLength': 100}, 'password': {'type': 'string', 'minLength': 12, 'maxLength': 128}}})},
   responses={'200': {'description': 'Đã tham gia; với tài khoản mới kèm phiên đăng nhập (token, expiresAt, displayName, email)'}, '401': {'description': 'LOGIN_REQUIRED'}, '403': {'description': 'Lời mời dành cho tài khoản khác'}, '404': {'description': 'Không có lời mời'}, '409': {'description': 'INVITATION_NOT_PENDING'}, '422': {'description': 'Thiếu họ tên hoặc mật khẩu yếu'}})
+# HRM Lite (module hrm). hr:self = every member; hr:manage = owner/admin; line managers decide their direct reports' leave.
+idp = lambda n='id': [{'in': 'path', 'name': n, 'required': True, 'schema': {'type': 'string'}}]
+obj = lambda props, req=None: {'type': 'object', 'properties': props, **({'required': req} if req else {})}
+S, D, DT, I, B, N = {'type': 'string'}, {'type': 'string', 'format': 'date'}, {'type': 'string', 'format': 'date-time'}, {'type': 'integer'}, {'type': 'boolean'}, {'type': 'number'}
+att = obj({'id': S, 'employeeId': S, 'employeeName': S, 'workDate': D, 'checkInAt': DT, 'checkOutAt': DT, 'checkInDevice': {'type': 'string', 'enum': ['web', 'mobile']}, 'checkOutDevice': S, 'note': S,
+  'lateMinutes': I, 'earlyLeaveMinutes': I, 'workedMinutes': I, 'adjusted': B, 'adjustReason': S, 'version': I})
+emp = obj({'id': S, 'memberId': S, 'fullName': S, 'email': S, 'jobTitle': S, 'departmentId': S, 'departmentName': S, 'managerId': S, 'managerName': S, 'status': {'type': 'string', 'enum': ['active', 'left']}, 'version': I,
+  'phone': S, 'startDate': D, 'annualLeaveDays': N})
+lv = obj({'id': S, 'employeeId': S, 'employeeName': S, 'type': {'type': 'string', 'enum': ['annual', 'sick', 'unpaid', 'other']}, 'startDate': D, 'endDate': D, 'halfDay': B, 'days': N, 'reason': S,
+  'status': {'type': 'string', 'enum': ['pending', 'approved', 'rejected', 'cancelled']}, 'decidedBy': S, 'decidedAt': DT, 'decisionNote': S, 'createdAt': DT, 'version': I})
+sett = obj({'workStart': {'type': 'string', 'pattern': '^\\d{2}:\\d{2}$'}, 'workEnd': S, 'workDays': {'type': 'array', 'items': {'type': 'integer', 'minimum': 1, 'maximum': 7}}, 'graceMinutes': I, 'version': I})
+dep = obj({'id': S, 'name': S, 'archived': B, 'headcount': I, 'version': I})
+items = lambda x: obj({'items': {'type': 'array', 'items': x}})
+def hr(method, path, vi, desc, res=None, body=None, params=None, code='200'):
+    simple(method, path, vi, desc, auth=True)
+    op = paths[path][method]
+    if params: op['parameters'] = params
+    if body: op['requestBody'] = {'required': True, **J(body)}
+    op['responses'] = {code: {'description': 'OK', **(J(res) if res else {})}, '403': {'description': 'MODULE_DISABLED hoặc không có quyền'}}
+hr('get', '/hr/me', 'Chấm công hôm nay, phép năm và cài đặt của tôi', 'Quyền: `hr:self`. `?year=` đổi năm tính phép.',
+   obj({'employee': emp, 'today': D, 'timeZone': S, 'settings': sett, 'attendance': att, 'leave': obj({'year': I, 'allowance': N, 'used': N, 'pending': N, 'remaining': N}), 'reports': I, 'canManage': B}),
+   params=[{'in': 'query', 'name': 'year', 'schema': {'type': 'string'}}])
+hr('post', '/hr/attendance:check-in', 'Chấm công vào', 'Quyền: `hr:self`, cần hồ sơ nhân viên gắn với tài khoản (`NOT_AN_EMPLOYEE` 409). Mỗi ngày một lần (`ALREADY_CHECKED_IN`). Chỉ ghi giờ và loại thiết bị, không lấy vị trí hay ảnh.', att, body=obj({'note': S}))
+hr('post', '/hr/attendance:check-out', 'Chấm công ra', 'Quyền: `hr:self`. Lỗi: `NOT_CHECKED_IN`, `ALREADY_CHECKED_OUT` (409).', att, body=obj({'note': S}))
+hr('get', '/hr/attendance', 'Bảng chấm công', 'Quyền: `hr:self`. Thấy của mình và nhân viên trực tiếp; `hr:manage` thấy tất cả. Mặc định tháng hiện tại, tối đa 93 ngày.',
+   obj({'from': D, 'to': D, 'items': {'type': 'array', 'items': att}}), params=[{'in': 'query', 'name': n, 'schema': {'type': 'string'}} for n in ('from', 'to', 'employeeId')])
+hr('post', '/hr/attendance', 'Bổ sung công cho một ngày', 'Quyền: `hr:manage`. Bắt buộc lý do. `ATTENDANCE_EXISTS` (409) nếu ngày đó đã có.', att, body=obj({'employeeId': S, 'workDate': D, 'checkInAt': DT, 'checkOutAt': DT, 'reason': S}, ['employeeId', 'workDate', 'reason']), code='201')
+hr('patch', '/hr/attendance/{id}', 'Sửa chấm công', 'Quyền: `hr:manage`. Cần `If-Match`. Bắt buộc lý do; lý do và người sửa được lưu.', att, body=obj({'checkInAt': DT, 'checkOutAt': DT, 'reason': S}, ['reason']), params=idp())
+hr('get', '/hr/settings', 'Giờ làm việc', 'Quyền: `hr:self`.', sett)
+hr('patch', '/hr/settings', 'Đổi giờ làm việc', 'Quyền: `hr:manage`. Mặc định 08:30–17:30, thứ Hai đến thứ Sáu, cho phép muộn 5 phút (đề xuất, chưa phải chính sách đã duyệt).', sett, body=sett)
+hr('get', '/hr/employees', 'Danh bạ nhân viên', 'Quyền: `hr:self`. Điện thoại, ngày vào làm, số ngày phép chỉ hiện cho `hr:manage` và chính người đó. `?status=active|left|all`.', items(emp), params=[{'in': 'query', 'name': 'status', 'schema': {'type': 'string'}}])
+emp_in = obj({'fullName': S, 'memberId': S, 'email': S, 'phone': S, 'jobTitle': S, 'departmentId': S, 'managerId': S, 'startDate': D, 'annualLeaveDays': N, 'status': S})
+hr('post', '/hr/employees', 'Thêm nhân viên', 'Quyền: `hr:manage`. `memberId` gắn với tài khoản thành viên để họ tự chấm công.', emp, body=emp_in, code='201')
+hr('patch', '/hr/employees/{id}', 'Sửa hồ sơ nhân viên', 'Quyền: `hr:manage`. Cần `If-Match`. Không xoá: đặt `status: left`. Chặn vòng lặp quản lý.', emp, body=emp_in, params=idp())
+hr('get', '/hr/departments', 'Phòng ban', 'Quyền: `hr:self`.', items(dep))
+hr('post', '/hr/departments', 'Thêm phòng ban', 'Quyền: `hr:manage`. `DEPARTMENT_EXISTS` (409).', dep, body=obj({'name': S}, ['name']), code='201')
+hr('patch', '/hr/departments/{id}', 'Đổi tên / ẩn phòng ban', 'Quyền: `hr:manage`. Chỉ ẩn được khi không còn nhân viên (`DEPARTMENT_NOT_EMPTY`).', dep, body=obj({'name': S, 'archived': B}), params=idp())
+hr('get', '/hr/leave-requests', 'Đơn nghỉ', 'Quyền: `hr:self`. `scope=mine` (mặc định), `team` (nhân viên trực tiếp; `hr:manage` thấy mọi người), `all` (chỉ `hr:manage`).', items(lv),
+   params=[{'in': 'query', 'name': n, 'schema': {'type': 'string'}} for n in ('scope', 'status')])
+hr('post', '/hr/leave-requests', 'Gửi đơn nghỉ', 'Quyền: `hr:self`. Số ngày tính theo ngày làm việc. Phép năm không vượt số còn lại. Không trùng đơn khác (`LEAVE_OVERLAP`).', lv,
+   body=obj({'type': S, 'startDate': D, 'endDate': D, 'halfDay': B, 'reason': S}, ['type', 'startDate', 'endDate']), code='201')
+hr('post', '/hr/leave-requests/{id}:approve', 'Duyệt đơn nghỉ', 'Quản lý trực tiếp hoặc `hr:manage`; không ai tự duyệt đơn của mình. `LEAVE_NOT_PENDING` (409).', lv, body=obj({'note': S}), params=idp())
+hr('post', '/hr/leave-requests/{id}:reject', 'Từ chối đơn nghỉ', 'Như duyệt; bắt buộc `note`.', lv, body=obj({'note': S}, ['note']), params=idp())
+hr('post', '/hr/leave-requests/{id}:cancel', 'Huỷ đơn nghỉ', 'Chỉ người gửi, khi đơn còn chờ duyệt.', lv, params=idp())
 simple('get', '/healthz', 'Tiến trình đang chạy', 'Không cần đăng nhập.')
 simple('get', '/readyz', 'Kết nối được cơ sở dữ liệu', 'Không cần đăng nhập. 503 khi DB không sẵn sàng.')
 simple('get', '/docs', 'Trang Swagger UI này', 'Không cần đăng nhập. Tắt bằng `API_DOCS=off`.', sec=[])

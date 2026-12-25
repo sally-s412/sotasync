@@ -201,7 +201,7 @@ export function DataTable<T extends { id: string }>({ rows, cols, search, filter
 
 /* ------------------------------------------------------------------ Forms */
 export type FieldDef = {
-  name: string; label: string; type?: 'text' | 'email' | 'tel' | 'number' | 'money' | 'date' | 'select' | 'textarea' | 'checkbox' | 'multicheck';
+  name: string; label: string; type?: 'text' | 'email' | 'tel' | 'number' | 'money' | 'date' | 'time' | 'select' | 'textarea' | 'checkbox' | 'multicheck';
   options?: { value: string; label: string }[]; required?: boolean; full?: boolean; hint?: string; placeholder?: string; min?: number; max?: number; disabled?: boolean;
 };
 type Vals = Record<string, unknown>;

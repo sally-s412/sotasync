@@ -1,7 +1,7 @@
 /** Workspace members and invitation links (real API only). */
 import { request } from './client';
 
-export interface Member { userId: string; email: string; displayName: string; role: string; active: boolean }
+export interface Member { memberId: string; userId: string; email: string; displayName: string; role: string; active: boolean }
 export interface InvitationRow { id: string; email: string; role: string; status: 'pending' | 'expired'; invitedBy: string; createdAt: string; expiresAt: string }
 export interface CreatedInvitation { id: string; email: string; role: string; expiresAt: string; inviteUrl: string; accountExists: boolean }
 

@@ -14,7 +14,7 @@ if (name.length < 2 || name.length > 100 || !email.includes('@')) {
   console.error('usage: --name "<2-100 chars>" --owner <email of a registered account> [--modules crm,sales,care]');
   process.exit(2);
 }
-if (modules.some((m) => !['crm', 'sales', 'care'].includes(m))) { console.error('modules: crm, sales, care'); process.exit(2); }
+if (modules.some((m) => !['crm', 'sales', 'care', 'hrm'].includes(m))) { console.error('modules: crm, sales, care, hrm'); process.exit(2); }
 if (!process.env.DIRECT_URL) { console.error('DIRECT_URL is required (owner connection)'); process.exit(2); }
 
 const id = (p) => `${p}_${randomBytes(12).toString('hex')}`;

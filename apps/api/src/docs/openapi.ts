@@ -59,6 +59,10 @@ export const OPENAPI_SPEC: Record<string, unknown> = {
    "description": "Số liệu tổng quan."
   },
   {
+   "name": "Nhân sự",
+   "description": "Nhân viên, phòng ban, chấm công, nghỉ phép (phân hệ hrm)."
+  },
+  {
    "name": "Hệ thống",
    "description": "Kiểm tra sức khoẻ và tác vụ định kỳ."
   }
@@ -3118,6 +3122,2016 @@ export const OPENAPI_SPEC: Record<string, unknown> = {
      }
     },
     "security": []
+   }
+  },
+  "/hr/attendance": {
+   "get": {
+    "tags": [
+     "Nhân sự"
+    ],
+    "summary": "Bảng chấm công",
+    "description": "Quyền: `hr:self`. Thấy của mình và nhân viên trực tiếp; `hr:manage` thấy tất cả. Mặc định tháng hiện tại, tối đa 93 ngày.",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "from": {
+           "type": "string",
+           "format": "date"
+          },
+          "to": {
+           "type": "string",
+           "format": "date"
+          },
+          "items": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "id": {
+              "type": "string"
+             },
+             "employeeId": {
+              "type": "string"
+             },
+             "employeeName": {
+              "type": "string"
+             },
+             "workDate": {
+              "type": "string",
+              "format": "date"
+             },
+             "checkInAt": {
+              "type": "string",
+              "format": "date-time"
+             },
+             "checkOutAt": {
+              "type": "string",
+              "format": "date-time"
+             },
+             "checkInDevice": {
+              "type": "string",
+              "enum": [
+               "web",
+               "mobile"
+              ]
+             },
+             "checkOutDevice": {
+              "type": "string"
+             },
+             "note": {
+              "type": "string"
+             },
+             "lateMinutes": {
+              "type": "integer"
+             },
+             "earlyLeaveMinutes": {
+              "type": "integer"
+             },
+             "workedMinutes": {
+              "type": "integer"
+             },
+             "adjusted": {
+              "type": "boolean"
+             },
+             "adjustReason": {
+              "type": "string"
+             },
+             "version": {
+              "type": "integer"
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "MODULE_DISABLED hoặc không có quyền"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "query",
+      "name": "from",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "to",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "employeeId",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Nhân sự"
+    ],
+    "summary": "Bổ sung công cho một ngày",
+    "description": "Quyền: `hr:manage`. Bắt buộc lý do. `ATTENDANCE_EXISTS` (409) nếu ngày đó đã có.",
+    "responses": {
+     "201": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "employeeId": {
+           "type": "string"
+          },
+          "employeeName": {
+           "type": "string"
+          },
+          "workDate": {
+           "type": "string",
+           "format": "date"
+          },
+          "checkInAt": {
+           "type": "string",
+           "format": "date-time"
+          },
+          "checkOutAt": {
+           "type": "string",
+           "format": "date-time"
+          },
+          "checkInDevice": {
+           "type": "string",
+           "enum": [
+            "web",
+            "mobile"
+           ]
+          },
+          "checkOutDevice": {
+           "type": "string"
+          },
+          "note": {
+           "type": "string"
+          },
+          "lateMinutes": {
+           "type": "integer"
+          },
+          "earlyLeaveMinutes": {
+           "type": "integer"
+          },
+          "workedMinutes": {
+           "type": "integer"
+          },
+          "adjusted": {
+           "type": "boolean"
+          },
+          "adjustReason": {
+           "type": "string"
+          },
+          "version": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "MODULE_DISABLED hoặc không có quyền"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "employeeId": {
+          "type": "string"
+         },
+         "workDate": {
+          "type": "string",
+          "format": "date"
+         },
+         "checkInAt": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "checkOutAt": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "reason": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "employeeId",
+         "workDate",
+         "reason"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "/hr/attendance/{id}": {
+   "patch": {
+    "tags": [
+     "Nhân sự"
+    ],
+    "summary": "Sửa chấm công",
+    "description": "Quyền: `hr:manage`. Cần `If-Match`. Bắt buộc lý do; lý do và người sửa được lưu.",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "employeeId": {
+           "type": "string"
+          },
+          "employeeName": {
+           "type": "string"
+          },
+          "workDate": {
+           "type": "string",
+           "format": "date"
+          },
+          "checkInAt": {
+           "type": "string",
+           "format": "date-time"
+          },
+          "checkOutAt": {
+           "type": "string",
+           "format": "date-time"
+          },
+          "checkInDevice": {
+           "type": "string",
+           "enum": [
+            "web",
+            "mobile"
+           ]
+          },
+          "checkOutDevice": {
+           "type": "string"
+          },
+          "note": {
+           "type": "string"
+          },
+          "lateMinutes": {
+           "type": "integer"
+          },
+          "earlyLeaveMinutes": {
+           "type": "integer"
+          },
+          "workedMinutes": {
+           "type": "integer"
+          },
+          "adjusted": {
+           "type": "boolean"
+          },
+          "adjustReason": {
+           "type": "string"
+          },
+          "version": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "MODULE_DISABLED hoặc không có quyền"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "checkInAt": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "checkOutAt": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "reason": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "reason"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "/hr/attendance:check-in": {
+   "post": {
+    "tags": [
+     "Nhân sự"
+    ],
+    "summary": "Chấm công vào",
+    "description": "Quyền: `hr:self`, cần hồ sơ nhân viên gắn với tài khoản (`NOT_AN_EMPLOYEE` 409). Mỗi ngày một lần (`ALREADY_CHECKED_IN`). Chỉ ghi giờ và loại thiết bị, không lấy vị trí hay ảnh.",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "employeeId": {
+           "type": "string"
+          },
+          "employeeName": {
+           "type": "string"
+          },
+          "workDate": {
+           "type": "string",
+           "format": "date"
+          },
+          "checkInAt": {
+           "type": "string",
+           "format": "date-time"
+          },
+          "checkOutAt": {
+           "type": "string",
+           "format": "date-time"
+          },
+          "checkInDevice": {
+           "type": "string",
+           "enum": [
+            "web",
+            "mobile"
+           ]
+          },
+          "checkOutDevice": {
+           "type": "string"
+          },
+          "note": {
+           "type": "string"
+          },
+          "lateMinutes": {
+           "type": "integer"
+          },
+          "earlyLeaveMinutes": {
+           "type": "integer"
+          },
+          "workedMinutes": {
+           "type": "integer"
+          },
+          "adjusted": {
+           "type": "boolean"
+          },
+          "adjustReason": {
+           "type": "string"
+          },
+          "version": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "MODULE_DISABLED hoặc không có quyền"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "note": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/hr/attendance:check-out": {
+   "post": {
+    "tags": [
+     "Nhân sự"
+    ],
+    "summary": "Chấm công ra",
+    "description": "Quyền: `hr:self`. Lỗi: `NOT_CHECKED_IN`, `ALREADY_CHECKED_OUT` (409).",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "employeeId": {
+           "type": "string"
+          },
+          "employeeName": {
+           "type": "string"
+          },
+          "workDate": {
+           "type": "string",
+           "format": "date"
+          },
+          "checkInAt": {
+           "type": "string",
+           "format": "date-time"
+          },
+          "checkOutAt": {
+           "type": "string",
+           "format": "date-time"
+          },
+          "checkInDevice": {
+           "type": "string",
+           "enum": [
+            "web",
+            "mobile"
+           ]
+          },
+          "checkOutDevice": {
+           "type": "string"
+          },
+          "note": {
+           "type": "string"
+          },
+          "lateMinutes": {
+           "type": "integer"
+          },
+          "earlyLeaveMinutes": {
+           "type": "integer"
+          },
+          "workedMinutes": {
+           "type": "integer"
+          },
+          "adjusted": {
+           "type": "boolean"
+          },
+          "adjustReason": {
+           "type": "string"
+          },
+          "version": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "MODULE_DISABLED hoặc không có quyền"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "note": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/hr/departments": {
+   "get": {
+    "tags": [
+     "Nhân sự"
+    ],
+    "summary": "Phòng ban",
+    "description": "Quyền: `hr:self`.",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "id": {
+              "type": "string"
+             },
+             "name": {
+              "type": "string"
+             },
+             "archived": {
+              "type": "boolean"
+             },
+             "headcount": {
+              "type": "integer"
+             },
+             "version": {
+              "type": "integer"
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "MODULE_DISABLED hoặc không có quyền"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Nhân sự"
+    ],
+    "summary": "Thêm phòng ban",
+    "description": "Quyền: `hr:manage`. `DEPARTMENT_EXISTS` (409).",
+    "responses": {
+     "201": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "name": {
+           "type": "string"
+          },
+          "archived": {
+           "type": "boolean"
+          },
+          "headcount": {
+           "type": "integer"
+          },
+          "version": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "MODULE_DISABLED hoặc không có quyền"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "name"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "/hr/departments/{id}": {
+   "patch": {
+    "tags": [
+     "Nhân sự"
+    ],
+    "summary": "Đổi tên / ẩn phòng ban",
+    "description": "Quyền: `hr:manage`. Chỉ ẩn được khi không còn nhân viên (`DEPARTMENT_NOT_EMPTY`).",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "name": {
+           "type": "string"
+          },
+          "archived": {
+           "type": "boolean"
+          },
+          "headcount": {
+           "type": "integer"
+          },
+          "version": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "MODULE_DISABLED hoặc không có quyền"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "archived": {
+          "type": "boolean"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/hr/employees": {
+   "get": {
+    "tags": [
+     "Nhân sự"
+    ],
+    "summary": "Danh bạ nhân viên",
+    "description": "Quyền: `hr:self`. Điện thoại, ngày vào làm, số ngày phép chỉ hiện cho `hr:manage` và chính người đó. `?status=active|left|all`.",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "id": {
+              "type": "string"
+             },
+             "memberId": {
+              "type": "string"
+             },
+             "fullName": {
+              "type": "string"
+             },
+             "email": {
+              "type": "string"
+             },
+             "jobTitle": {
+              "type": "string"
+             },
+             "departmentId": {
+              "type": "string"
+             },
+             "departmentName": {
+              "type": "string"
+             },
+             "managerId": {
+              "type": "string"
+             },
+             "managerName": {
+              "type": "string"
+             },
+             "status": {
+              "type": "string",
+              "enum": [
+               "active",
+               "left"
+              ]
+             },
+             "version": {
+              "type": "integer"
+             },
+             "phone": {
+              "type": "string"
+             },
+             "startDate": {
+              "type": "string",
+              "format": "date"
+             },
+             "annualLeaveDays": {
+              "type": "number"
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "MODULE_DISABLED hoặc không có quyền"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "query",
+      "name": "status",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Nhân sự"
+    ],
+    "summary": "Thêm nhân viên",
+    "description": "Quyền: `hr:manage`. `memberId` gắn với tài khoản thành viên để họ tự chấm công.",
+    "responses": {
+     "201": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "memberId": {
+           "type": "string"
+          },
+          "fullName": {
+           "type": "string"
+          },
+          "email": {
+           "type": "string"
+          },
+          "jobTitle": {
+           "type": "string"
+          },
+          "departmentId": {
+           "type": "string"
+          },
+          "departmentName": {
+           "type": "string"
+          },
+          "managerId": {
+           "type": "string"
+          },
+          "managerName": {
+           "type": "string"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "active",
+            "left"
+           ]
+          },
+          "version": {
+           "type": "integer"
+          },
+          "phone": {
+           "type": "string"
+          },
+          "startDate": {
+           "type": "string",
+           "format": "date"
+          },
+          "annualLeaveDays": {
+           "type": "number"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "MODULE_DISABLED hoặc không có quyền"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "fullName": {
+          "type": "string"
+         },
+         "memberId": {
+          "type": "string"
+         },
+         "email": {
+          "type": "string"
+         },
+         "phone": {
+          "type": "string"
+         },
+         "jobTitle": {
+          "type": "string"
+         },
+         "departmentId": {
+          "type": "string"
+         },
+         "managerId": {
+          "type": "string"
+         },
+         "startDate": {
+          "type": "string",
+          "format": "date"
+         },
+         "annualLeaveDays": {
+          "type": "number"
+         },
+         "status": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/hr/employees/{id}": {
+   "patch": {
+    "tags": [
+     "Nhân sự"
+    ],
+    "summary": "Sửa hồ sơ nhân viên",
+    "description": "Quyền: `hr:manage`. Cần `If-Match`. Không xoá: đặt `status: left`. Chặn vòng lặp quản lý.",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "memberId": {
+           "type": "string"
+          },
+          "fullName": {
+           "type": "string"
+          },
+          "email": {
+           "type": "string"
+          },
+          "jobTitle": {
+           "type": "string"
+          },
+          "departmentId": {
+           "type": "string"
+          },
+          "departmentName": {
+           "type": "string"
+          },
+          "managerId": {
+           "type": "string"
+          },
+          "managerName": {
+           "type": "string"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "active",
+            "left"
+           ]
+          },
+          "version": {
+           "type": "integer"
+          },
+          "phone": {
+           "type": "string"
+          },
+          "startDate": {
+           "type": "string",
+           "format": "date"
+          },
+          "annualLeaveDays": {
+           "type": "number"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "MODULE_DISABLED hoặc không có quyền"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "fullName": {
+          "type": "string"
+         },
+         "memberId": {
+          "type": "string"
+         },
+         "email": {
+          "type": "string"
+         },
+         "phone": {
+          "type": "string"
+         },
+         "jobTitle": {
+          "type": "string"
+         },
+         "departmentId": {
+          "type": "string"
+         },
+         "managerId": {
+          "type": "string"
+         },
+         "startDate": {
+          "type": "string",
+          "format": "date"
+         },
+         "annualLeaveDays": {
+          "type": "number"
+         },
+         "status": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/hr/leave-requests": {
+   "get": {
+    "tags": [
+     "Nhân sự"
+    ],
+    "summary": "Đơn nghỉ",
+    "description": "Quyền: `hr:self`. `scope=mine` (mặc định), `team` (nhân viên trực tiếp; `hr:manage` thấy mọi người), `all` (chỉ `hr:manage`).",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "id": {
+              "type": "string"
+             },
+             "employeeId": {
+              "type": "string"
+             },
+             "employeeName": {
+              "type": "string"
+             },
+             "type": {
+              "type": "string",
+              "enum": [
+               "annual",
+               "sick",
+               "unpaid",
+               "other"
+              ]
+             },
+             "startDate": {
+              "type": "string",
+              "format": "date"
+             },
+             "endDate": {
+              "type": "string",
+              "format": "date"
+             },
+             "halfDay": {
+              "type": "boolean"
+             },
+             "days": {
+              "type": "number"
+             },
+             "reason": {
+              "type": "string"
+             },
+             "status": {
+              "type": "string",
+              "enum": [
+               "pending",
+               "approved",
+               "rejected",
+               "cancelled"
+              ]
+             },
+             "decidedBy": {
+              "type": "string"
+             },
+             "decidedAt": {
+              "type": "string",
+              "format": "date-time"
+             },
+             "decisionNote": {
+              "type": "string"
+             },
+             "createdAt": {
+              "type": "string",
+              "format": "date-time"
+             },
+             "version": {
+              "type": "integer"
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "MODULE_DISABLED hoặc không có quyền"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "query",
+      "name": "scope",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "status",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Nhân sự"
+    ],
+    "summary": "Gửi đơn nghỉ",
+    "description": "Quyền: `hr:self`. Số ngày tính theo ngày làm việc. Phép năm không vượt số còn lại. Không trùng đơn khác (`LEAVE_OVERLAP`).",
+    "responses": {
+     "201": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "employeeId": {
+           "type": "string"
+          },
+          "employeeName": {
+           "type": "string"
+          },
+          "type": {
+           "type": "string",
+           "enum": [
+            "annual",
+            "sick",
+            "unpaid",
+            "other"
+           ]
+          },
+          "startDate": {
+           "type": "string",
+           "format": "date"
+          },
+          "endDate": {
+           "type": "string",
+           "format": "date"
+          },
+          "halfDay": {
+           "type": "boolean"
+          },
+          "days": {
+           "type": "number"
+          },
+          "reason": {
+           "type": "string"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "pending",
+            "approved",
+            "rejected",
+            "cancelled"
+           ]
+          },
+          "decidedBy": {
+           "type": "string"
+          },
+          "decidedAt": {
+           "type": "string",
+           "format": "date-time"
+          },
+          "decisionNote": {
+           "type": "string"
+          },
+          "createdAt": {
+           "type": "string",
+           "format": "date-time"
+          },
+          "version": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "MODULE_DISABLED hoặc không có quyền"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "type": {
+          "type": "string"
+         },
+         "startDate": {
+          "type": "string",
+          "format": "date"
+         },
+         "endDate": {
+          "type": "string",
+          "format": "date"
+         },
+         "halfDay": {
+          "type": "boolean"
+         },
+         "reason": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "type",
+         "startDate",
+         "endDate"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "/hr/leave-requests/{id}:approve": {
+   "post": {
+    "tags": [
+     "Nhân sự"
+    ],
+    "summary": "Duyệt đơn nghỉ",
+    "description": "Quản lý trực tiếp hoặc `hr:manage`; không ai tự duyệt đơn của mình. `LEAVE_NOT_PENDING` (409).",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "employeeId": {
+           "type": "string"
+          },
+          "employeeName": {
+           "type": "string"
+          },
+          "type": {
+           "type": "string",
+           "enum": [
+            "annual",
+            "sick",
+            "unpaid",
+            "other"
+           ]
+          },
+          "startDate": {
+           "type": "string",
+           "format": "date"
+          },
+          "endDate": {
+           "type": "string",
+           "format": "date"
+          },
+          "halfDay": {
+           "type": "boolean"
+          },
+          "days": {
+           "type": "number"
+          },
+          "reason": {
+           "type": "string"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "pending",
+            "approved",
+            "rejected",
+            "cancelled"
+           ]
+          },
+          "decidedBy": {
+           "type": "string"
+          },
+          "decidedAt": {
+           "type": "string",
+           "format": "date-time"
+          },
+          "decisionNote": {
+           "type": "string"
+          },
+          "createdAt": {
+           "type": "string",
+           "format": "date-time"
+          },
+          "version": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "MODULE_DISABLED hoặc không có quyền"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "note": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/hr/leave-requests/{id}:cancel": {
+   "post": {
+    "tags": [
+     "Nhân sự"
+    ],
+    "summary": "Huỷ đơn nghỉ",
+    "description": "Chỉ người gửi, khi đơn còn chờ duyệt.",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "employeeId": {
+           "type": "string"
+          },
+          "employeeName": {
+           "type": "string"
+          },
+          "type": {
+           "type": "string",
+           "enum": [
+            "annual",
+            "sick",
+            "unpaid",
+            "other"
+           ]
+          },
+          "startDate": {
+           "type": "string",
+           "format": "date"
+          },
+          "endDate": {
+           "type": "string",
+           "format": "date"
+          },
+          "halfDay": {
+           "type": "boolean"
+          },
+          "days": {
+           "type": "number"
+          },
+          "reason": {
+           "type": "string"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "pending",
+            "approved",
+            "rejected",
+            "cancelled"
+           ]
+          },
+          "decidedBy": {
+           "type": "string"
+          },
+          "decidedAt": {
+           "type": "string",
+           "format": "date-time"
+          },
+          "decisionNote": {
+           "type": "string"
+          },
+          "createdAt": {
+           "type": "string",
+           "format": "date-time"
+          },
+          "version": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "MODULE_DISABLED hoặc không có quyền"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/hr/leave-requests/{id}:reject": {
+   "post": {
+    "tags": [
+     "Nhân sự"
+    ],
+    "summary": "Từ chối đơn nghỉ",
+    "description": "Như duyệt; bắt buộc `note`.",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "employeeId": {
+           "type": "string"
+          },
+          "employeeName": {
+           "type": "string"
+          },
+          "type": {
+           "type": "string",
+           "enum": [
+            "annual",
+            "sick",
+            "unpaid",
+            "other"
+           ]
+          },
+          "startDate": {
+           "type": "string",
+           "format": "date"
+          },
+          "endDate": {
+           "type": "string",
+           "format": "date"
+          },
+          "halfDay": {
+           "type": "boolean"
+          },
+          "days": {
+           "type": "number"
+          },
+          "reason": {
+           "type": "string"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "pending",
+            "approved",
+            "rejected",
+            "cancelled"
+           ]
+          },
+          "decidedBy": {
+           "type": "string"
+          },
+          "decidedAt": {
+           "type": "string",
+           "format": "date-time"
+          },
+          "decisionNote": {
+           "type": "string"
+          },
+          "createdAt": {
+           "type": "string",
+           "format": "date-time"
+          },
+          "version": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "MODULE_DISABLED hoặc không có quyền"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "note": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "note"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "/hr/me": {
+   "get": {
+    "tags": [
+     "Nhân sự"
+    ],
+    "summary": "Chấm công hôm nay, phép năm và cài đặt của tôi",
+    "description": "Quyền: `hr:self`. `?year=` đổi năm tính phép.",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "employee": {
+           "type": "object",
+           "properties": {
+            "id": {
+             "type": "string"
+            },
+            "memberId": {
+             "type": "string"
+            },
+            "fullName": {
+             "type": "string"
+            },
+            "email": {
+             "type": "string"
+            },
+            "jobTitle": {
+             "type": "string"
+            },
+            "departmentId": {
+             "type": "string"
+            },
+            "departmentName": {
+             "type": "string"
+            },
+            "managerId": {
+             "type": "string"
+            },
+            "managerName": {
+             "type": "string"
+            },
+            "status": {
+             "type": "string",
+             "enum": [
+              "active",
+              "left"
+             ]
+            },
+            "version": {
+             "type": "integer"
+            },
+            "phone": {
+             "type": "string"
+            },
+            "startDate": {
+             "type": "string",
+             "format": "date"
+            },
+            "annualLeaveDays": {
+             "type": "number"
+            }
+           }
+          },
+          "today": {
+           "type": "string",
+           "format": "date"
+          },
+          "timeZone": {
+           "type": "string"
+          },
+          "settings": {
+           "type": "object",
+           "properties": {
+            "workStart": {
+             "type": "string",
+             "pattern": "^\\d{2}:\\d{2}$"
+            },
+            "workEnd": {
+             "type": "string"
+            },
+            "workDays": {
+             "type": "array",
+             "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+             }
+            },
+            "graceMinutes": {
+             "type": "integer"
+            },
+            "version": {
+             "type": "integer"
+            }
+           }
+          },
+          "attendance": {
+           "type": "object",
+           "properties": {
+            "id": {
+             "type": "string"
+            },
+            "employeeId": {
+             "type": "string"
+            },
+            "employeeName": {
+             "type": "string"
+            },
+            "workDate": {
+             "type": "string",
+             "format": "date"
+            },
+            "checkInAt": {
+             "type": "string",
+             "format": "date-time"
+            },
+            "checkOutAt": {
+             "type": "string",
+             "format": "date-time"
+            },
+            "checkInDevice": {
+             "type": "string",
+             "enum": [
+              "web",
+              "mobile"
+             ]
+            },
+            "checkOutDevice": {
+             "type": "string"
+            },
+            "note": {
+             "type": "string"
+            },
+            "lateMinutes": {
+             "type": "integer"
+            },
+            "earlyLeaveMinutes": {
+             "type": "integer"
+            },
+            "workedMinutes": {
+             "type": "integer"
+            },
+            "adjusted": {
+             "type": "boolean"
+            },
+            "adjustReason": {
+             "type": "string"
+            },
+            "version": {
+             "type": "integer"
+            }
+           }
+          },
+          "leave": {
+           "type": "object",
+           "properties": {
+            "year": {
+             "type": "integer"
+            },
+            "allowance": {
+             "type": "number"
+            },
+            "used": {
+             "type": "number"
+            },
+            "pending": {
+             "type": "number"
+            },
+            "remaining": {
+             "type": "number"
+            }
+           }
+          },
+          "reports": {
+           "type": "integer"
+          },
+          "canManage": {
+           "type": "boolean"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "MODULE_DISABLED hoặc không có quyền"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "query",
+      "name": "year",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/hr/settings": {
+   "get": {
+    "tags": [
+     "Nhân sự"
+    ],
+    "summary": "Giờ làm việc",
+    "description": "Quyền: `hr:self`.",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "workStart": {
+           "type": "string",
+           "pattern": "^\\d{2}:\\d{2}$"
+          },
+          "workEnd": {
+           "type": "string"
+          },
+          "workDays": {
+           "type": "array",
+           "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
+           }
+          },
+          "graceMinutes": {
+           "type": "integer"
+          },
+          "version": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "MODULE_DISABLED hoặc không có quyền"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ]
+   },
+   "patch": {
+    "tags": [
+     "Nhân sự"
+    ],
+    "summary": "Đổi giờ làm việc",
+    "description": "Quyền: `hr:manage`. Mặc định 08:30–17:30, thứ Hai đến thứ Sáu, cho phép muộn 5 phút (đề xuất, chưa phải chính sách đã duyệt).",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "workStart": {
+           "type": "string",
+           "pattern": "^\\d{2}:\\d{2}$"
+          },
+          "workEnd": {
+           "type": "string"
+          },
+          "workDays": {
+           "type": "array",
+           "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
+           }
+          },
+          "graceMinutes": {
+           "type": "integer"
+          },
+          "version": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "MODULE_DISABLED hoặc không có quyền"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "workStart": {
+          "type": "string",
+          "pattern": "^\\d{2}:\\d{2}$"
+         },
+         "workEnd": {
+          "type": "string"
+         },
+         "workDays": {
+          "type": "array",
+          "items": {
+           "type": "integer",
+           "minimum": 1,
+           "maximum": 7
+          }
+         },
+         "graceMinutes": {
+          "type": "integer"
+         },
+         "version": {
+          "type": "integer"
+         }
+        }
+       }
+      }
+     }
+    }
    }
   },
   "/integrations/api-keys": {

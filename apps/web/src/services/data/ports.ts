@@ -41,8 +41,9 @@ export interface Account { email: string; displayName: string }
 export interface WorkspaceSummary { id: string; name: string; role: string; modules: string[] }
 export interface Actor { id: string; tenantId: string; displayName: string; permissions: string[]; timeZone: string }
 
-export type ModuleKey = 'crm' | 'sales' | 'care';
-export const MODULE_KEYS: ModuleKey[] = ['crm', 'sales', 'care'];
+export type ModuleKey = 'crm' | 'sales' | 'care' | 'hrm';
+/** HRM Lite exists only on the real backend (no mock adapter), so api-mock builds do not offer it. */
+export const MODULE_KEYS: ModuleKey[] = import.meta.env.VITE_DATA_MODE === 'api' ? ['crm', 'sales', 'care', 'hrm'] : ['crm', 'sales', 'care'];
 export type MemberRole = 'admin' | 'sales' | 'approver' | 'viewer' | 'finance' | 'support';
 
 /** Third-party sign-in. OAuth (state, PKCE, token exchange with the provider) runs on the server; contract gap P0-G8. */
