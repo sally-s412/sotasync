@@ -47,7 +47,7 @@ VI = {
  'getJobsOverview': 'Tình trạng tác vụ nền: hàng đợi email, webhook, AI', 'getDashboard': 'Số liệu tổng quan theo quyền của người xem',
 }
 # Contract operations with no route in apps/api yet.
-NOT_BUILT = {'listContacts', 'createContact', 'getContact', 'updateContact', 'getCustomerTimeline'}
+NOT_BUILT: set = set()
 
 GROUPS = [
  ('nen-tang', 'Đăng nhập & workspace', 'Tài khoản, phiên, workspace, thành viên, phân hệ, cài đặt.'),
