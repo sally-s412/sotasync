@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-26 — HR open to every member
+- Every active member of a workspace with Nhân sự turned on has an employee profile automatically (name and email from the account), including members who join later. Everyone can check in, check out and request leave straight away; admins only add department, job title and line manager.
+- A profile linked to an account stays linked; someone who leaves is marked "Đã nghỉ việc" and does not get a new profile.
+
 ## 2026-12-26 — ERP Lite naming and the "Chờ duyệt" inbox
 - Real app: the sales group (products, quotations, orders, receivables) is named **ERP Lite**, as in the Demo and on the landing page. Routes and permissions are unchanged.
 - New **Chờ duyệt** page under Tổng quan: quotations waiting for internal approval (for members with `quotation:approve`) and pending leave requests of the member's team (line managers and HR managers), with approve / reject for leave and a link to each quotation. Shown in the menu for owners, admins and approvers with ERP Lite, and for everyone when Nhân sự is on.

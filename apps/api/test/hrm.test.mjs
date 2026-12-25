@@ -45,8 +45,9 @@ describe('HRM Lite', () => {
 
   test('check-in / check-out once a day; managers see reports, others only themselves; HR corrects with a reason', async () => {
     const w = await hrWorkspace('hr2');
-    const noProfile = await call('/hr/attendance:check-in', { method: 'POST', token: w.o.token, body: {} });
-    assert.equal(noProfile.body.code, 'NOT_AN_EMPLOYEE');
+    // Every member is an employee: the owner never added a profile for themself and can still check in.
+    const ownerIn = await call('/hr/attendance:check-in', { method: 'POST', token: w.o.token, body: {} });
+    assert.equal(ownerIn.status, 200, JSON.stringify(ownerIn.body));
     assert.equal((await w.post('/hr/attendance:check-out', {}, w.staff.token)).body.code, 'NOT_CHECKED_IN');
     const cin = await call('/hr/attendance:check-in', { method: 'POST', token: w.staff.token, body: {}, headers: { 'User-Agent': 'Mozilla/5.0 (iPhone)' } });
     assert.equal(cin.status, 200, JSON.stringify(cin.body));
@@ -64,7 +65,7 @@ describe('HRM Lite', () => {
     assert.deepEqual(bossView.body.items.map((r) => r.employeeName), ['Lê Nhân']);
     assert.deepEqual((await call('/hr/attendance', { token: w.other.token })).body.items.map((r) => r.employeeName), ['Phạm Khác']);
     assert.equal((await call(`/hr/attendance?employeeId=${w.eStaff.id}`, { token: w.other.token })).status, 404);
-    assert.equal((await call('/hr/attendance', { token: w.o.token })).body.items.length, 2);
+    assert.equal((await call('/hr/attendance', { token: w.o.token })).body.items.length, 3);
     // Correction by HR: reason required, kept on the record.
     const r = cin.body.id;
     const v = cout.body.version;
@@ -83,6 +84,27 @@ describe('HRM Lite', () => {
     const s = await call('/hr/settings', { method: 'PATCH', token: w.o.token, body: { workStart: '09:00', graceMinutes: 0 } });
     assert.equal(s.status, 200); assert.equal(s.body.workStart, '09:00');
     assert.equal((await call('/hr/settings', { method: 'PATCH', token: w.o.token, body: { workEnd: '08:00' } })).status, 422);
+  });
+
+  test('every member gets a profile automatically, a new member included; links cannot be moved', async () => {
+    const o = await workspace('hr4');
+    await call(`/workspaces/${o.tenantId}/modules`, { method: 'PATCH', token: o.userToken, body: { modules: ['hrm'] } });
+    const a = await join(o, 'hr4-a', 'viewer');
+    const me = await call('/hr/me', { token: a.token });
+    assert.equal(me.status, 200); assert.ok(me.body.employee.fullName);
+    assert.ok(me.body.employee.memberId === a.memberId);
+    const leave = await call('/hr/leave-requests', { method: 'POST', token: a.token, body: { type: 'unpaid', startDate: '2027-05-03', endDate: '2027-05-03' } });
+    assert.equal(leave.status, 201);
+    const b = await join(o, 'hr4-b', 'sales');
+    const dir = await call('/hr/employees', { token: o.token });
+    assert.deepEqual(dir.body.items.map((e) => e.memberId).sort(), [o.memberId, a.memberId, b.memberId].sort());
+    const ea = dir.body.items.find((e) => e.memberId === a.memberId);
+    const move = await call(`/hr/employees/${ea.id}`, { method: 'PATCH', token: o.token, headers: { 'If-Match': `"${ea.version}"` }, body: { memberId: null } });
+    assert.equal(move.status, 422); assert.equal(move.body.errors[0].code, 'linked');
+    const left = await call(`/hr/employees/${ea.id}`, { method: 'PATCH', token: o.token, headers: { 'If-Match': `"${ea.version}"` }, body: { status: 'left' } });
+    assert.equal(left.status, 200);
+    assert.equal((await call('/hr/employees?status=all', { token: o.token })).body.items.length, 3);
+    assert.equal((await call('/hr/attendance:check-in', { method: 'POST', token: a.token, body: {} })).body.code, 'NOT_AN_EMPLOYEE');
   });
 
   test('leave: working days only, balance, no overlap, manager decides, nobody decides their own', async () => {

@@ -6,15 +6,17 @@
 
 **Quản trị → Phân hệ** → bật **Nhân sự** → **Lưu thay đổi**. Menu trái hiện nhóm **Nhân sự** gồm Chấm công, Nghỉ phép, Nhân viên.
 
-## 2. Thêm nhân viên
+## 2. Hồ sơ nhân viên
 
-1. Mời người đó vào tổ chức trước (**Quản trị → Thành viên**, xem `docs/huong-dan-moi-thanh-vien.md`).
-2. Vào **Nhân sự → Nhân viên**. Bấm **Thêm phòng ban** nếu cần.
-3. Bấm **Thêm nhân viên**, nhập họ tên, chọn **Tài khoản thành viên**, phòng ban và **Quản lý trực tiếp**, rồi bấm **Thêm**.
+**Mọi thành viên trong tổ chức tự có hồ sơ nhân viên** (họ tên và email lấy từ tài khoản), kể cả người mới được mời. Ai cũng chấm công và gửi đơn nghỉ được ngay, không cần chờ quản trị viên.
 
-Gắn tài khoản thành viên thì người đó mới tự chấm công và gửi đơn nghỉ được. Chủ sở hữu muốn tự chấm công cũng cần thêm hồ sơ cho chính mình.
+Chủ sở hữu hoặc Quản trị viên vào **Nhân sự → Nhân viên** để bổ sung:
+- **Phòng ban** (bấm **Thêm phòng ban** nếu chưa có), **chức danh**, **ngày vào làm**, **số ngày phép năm**;
+- **Quản lý trực tiếp**: người này sẽ thấy bảng công và duyệt đơn nghỉ của nhân viên mình. Chưa đặt quản lý thì Chủ sở hữu hoặc Quản trị viên duyệt.
 
-Không xoá nhân viên. Khi ai nghỉ việc, bấm **Sửa** và tick **Đã nghỉ việc**; lịch sử vẫn được giữ.
+Muốn có nhân viên mới: mời họ ở **Quản trị → Thành viên**; hồ sơ tự có khi họ tham gia. Nút **Thêm nhân viên** chỉ dùng cho người chưa có tài khoản.
+
+Không xoá nhân viên. Khi ai nghỉ việc, bấm **Sửa** và tick **Đã nghỉ việc**; lịch sử vẫn được giữ. Hồ sơ đã gắn tài khoản thì không đổi sang tài khoản khác.
 
 ## 3. Chấm công
 

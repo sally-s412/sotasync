@@ -1,5 +1,5 @@
-// E2E for HRM Lite in api mode: owner enables the module, adds a department and two employees linked to member
-// accounts (manager + staff) → staff checks in and out → staff requests leave → manager approves → owner corrects
+// E2E for HRM Lite in api mode: owner enables the module; every member already has a profile; owner adds a
+// department and sets the line manager → staff checks in and out → staff requests leave → manager approves → owner corrects
 // a day with a reason and exports the timesheet.
 //   BASE=http://localhost:4175 DATABASE_URL=postgresql://... node qa/e2e-hrm-slice.mjs
 // All data is synthetic.
@@ -54,29 +54,24 @@ await check('Owner enables the HR module; the HR menu appears', async () => {
   await side(po, 'Chấm công').waitFor();
   await side(po, 'Nghỉ phép').waitFor();
 });
-await check('Owner adds a department and two employees linked to member accounts', async () => {
+await check('Every member already has a profile; owner adds a department, sets job title and line manager', async () => {
   await side(po, 'Nhân viên').click();
-  await po.getByText('Chưa có nhân viên').waitFor();
+  for (const n of ['Chủ QA', 'Trần Quản Lý', 'Lê Nhân Viên']) await po.locator('tr').filter({ hasText: n }).first().waitFor();
+  ok(sql(`SELECT count(*) FROM "Employee" WHERE "tenantId"='${ws.id}' AND "memberId" IS NOT NULL`) === '3', 'profiles not auto-created');
   await po.getByRole('button', { name: 'Thêm phòng ban' }).click();
   await modal(po).locator('input').fill('Kinh doanh');
   await modal(po).getByRole('button', { name: 'Thêm' }).click();
   await po.getByRole('cell', { name: 'Kinh doanh', exact: true }).waitFor();
-  await po.getByRole('button', { name: 'Thêm nhân viên' }).click();
-  await po.fill('#f-fullName', 'Trần Quản Lý');
-  await po.locator('#f-memberId').selectOption({ label: `Trần Quản Lý · ${M.email}` });
+  await po.locator('tr').filter({ hasText: 'Trần Quản Lý' }).getByRole('button', { name: 'Sửa' }).click();
   await po.locator('#f-departmentId').selectOption({ label: 'Kinh doanh' });
   await po.fill('#f-jobTitle', 'Trưởng nhóm');
-  await submit(po, 'Thêm');
-  await po.getByRole('cell', { name: /Trần Quản Lý/ }).waitFor();
-  await po.getByRole('button', { name: 'Thêm nhân viên' }).click();
-  await po.fill('#f-fullName', 'Lê Nhân Viên');
-  await po.locator('#f-memberId').selectOption({ label: `Lê Nhân Viên · ${S.email}` });
+  await submit(po, 'Lưu');
+  await po.locator('tr').filter({ hasText: 'Trần Quản Lý' }).getByText('Trưởng nhóm').waitFor();
+  await po.locator('tr').filter({ hasText: 'Lê Nhân Viên' }).getByRole('button', { name: 'Sửa' }).click();
   await po.locator('#f-departmentId').selectOption({ label: 'Kinh doanh' });
   await po.locator('#f-managerId').selectOption({ label: 'Trần Quản Lý' });
-  await po.fill('#f-annualLeaveDays', '12');
-  await submit(po, 'Thêm');
+  await submit(po, 'Lưu');
   await po.locator('tr').filter({ hasText: 'Lê Nhân Viên' }).getByText('Trần Quản Lý').waitFor();
-  ok(sql(`SELECT count(*) FROM "Employee" WHERE "tenantId"='${ws.id}' AND "memberId" IS NOT NULL`) === '2', 'employees not linked');
 });
 const ps = await login(S);
 await check('Staff checks in and then out; the day shows both times', async () => {
