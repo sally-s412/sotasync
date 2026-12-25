@@ -6,6 +6,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { HealthController } from './modules/health.controller.js';
 import { DocsController } from './modules/docs.controller.js';
 import { CustomersController } from './modules/customers.controller.js';
+import { ContactsController, CustomerTimelineController } from './modules/contacts.controller.js';
 import { SsoController } from './modules/sso.controller.js';
 import { AuthController, MeController, WorkspaceSettingsController, WorkspacesController } from './modules/identity.controller.js';
 import { InvoicesController, PaymentsController } from './modules/invoices.controller.js';
@@ -20,7 +21,7 @@ import { DashboardController } from './modules/dashboard.controller.js';
 import { CronController, EmailSettingsController, EmailsController } from './modules/email.controller.js';
 import { AiCallbackController, AiController, AiToolsController } from './modules/ai.controller.js';
 import { IntegrationsController, WebhookCronController } from './modules/integrations.controller.js';
-@Module({ controllers: [HealthController, DocsController, AuthController, SsoController, WorkspacesController, WorkspaceSettingsController, MeController, LeadsController, CustomersController, QuotationsController, SalesOrdersController, InvoicesController, PaymentsController, ProductsController, OpportunitiesController, ActivitiesController, TicketsController, SlaPolicyController, DashboardController, EmailsController, EmailSettingsController, CronController, AiController, AiCallbackController, AiToolsController, IntegrationsController, WebhookCronController] })
+@Module({ controllers: [HealthController, DocsController, AuthController, SsoController, WorkspacesController, WorkspaceSettingsController, MeController, LeadsController, CustomersController, CustomerTimelineController, ContactsController, QuotationsController, SalesOrdersController, InvoicesController, PaymentsController, ProductsController, OpportunitiesController, ActivitiesController, TicketsController, SlaPolicyController, DashboardController, EmailsController, EmailSettingsController, CronController, AiController, AiCallbackController, AiToolsController, IntegrationsController, WebhookCronController] })
 class AppModule {}
 
 export async function createApp(): Promise<INestApplication> {

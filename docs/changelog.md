@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-26 — Contacts and Customer 360 timeline (API complete against the contracts)
+- `apps/api`: `GET/POST /contacts`, `GET/PATCH /contacts/{id}` (archive instead of delete, Idempotency-Key, If-Match, RLS) and `GET /customers/{id}/timeline` (audit events of the customer and its contacts, opportunities, activities, quotations, orders, invoices and tickets; newest first; status transitions). Permissions `customer:read` / `customer:write`, module CRM. Additive migration `202612260002_contacts`.
+- API reference and Swagger: all 107 operations implemented; Google/Microsoft sign-in endpoints (`start`, `callback`, `exchange`) documented in Swagger.
+
 ## 2026-12-26 — Sign in with Google and Microsoft
 - `apps/api`: OpenID Connect sign-in (authorization code + PKCE, state, nonce in an httpOnly cookie), verified email only (Microsoft work accounts need `xms_edov`), link to an existing account by email or create one, single-use code traded for a session at `POST /auth/sso/exchange`. Providers appear when `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` or `MICROSOFT_CLIENT_ID`/`MICROSOFT_CLIENT_SECRET` are set. Additive migration `202612260001_sso` (`UserIdentity`, `SsoLoginCode`).
 - The web app's existing provider buttons and callback screen are used unchanged. Apple is not offered (paid developer account needs PO approval).

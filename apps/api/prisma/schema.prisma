@@ -537,3 +537,19 @@ model WebhookDispatch {
   tenantId   String
   dueAt      DateTime?
 }
+
+model Contact {
+  id          String   @id
+  tenantId    String
+  customerId  String
+  fullName    String
+  jobTitle    String?
+  email       String?
+  phone       String?
+  archived    Boolean  @default(false)
+  version     Int      @default(1)
+  createdAt   DateTime @default(now())
+  createdById String
+  updatedAt   DateTime @default(now())
+  updatedById String
+}

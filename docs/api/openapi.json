@@ -1336,6 +1336,77 @@
     ]
    }
   },
+  "/auth/sso/exchange": {
+   "post": {
+    "tags": [
+     "Đăng nhập & workspace"
+    ],
+    "summary": "Đổi mã dùng một lần lấy phiên đăng nhập",
+    "description": "Body `{\"code\"}` từ /auth/callback. Mã dùng một lần. Không tạo hay tham gia workspace. Lỗi: `SSO_CODE_INVALID` (400), `SSO_EMAIL_UNVERIFIED` (403), `SSO_FAILED` (400).",
+    "responses": {
+     "200": {
+      "description": "Phiên đăng nhập",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "token": {
+           "type": "string"
+          },
+          "expiresAt": {
+           "type": "string",
+           "format": "date-time"
+          },
+          "displayName": {
+           "type": "string"
+          },
+          "email": {
+           "type": "string"
+          },
+          "linked": {
+           "type": "boolean",
+           "description": "Vừa liên kết với tài khoản mật khẩu cùng email"
+          },
+          "created": {
+           "type": "boolean",
+           "description": "Vừa tạo tài khoản mới"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "SSO_CODE_INVALID hoặc SSO_FAILED"
+     },
+     "403": {
+      "description": "SSO_EMAIL_UNVERIFIED"
+     }
+    },
+    "security": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "code"
+        ],
+        "properties": {
+         "code": {
+          "type": "string",
+          "maxLength": 200
+         }
+        },
+        "additionalProperties": false
+       }
+      }
+     }
+    }
+   }
+  },
   "/auth/sso/providers": {
    "get": {
     "tags": [
@@ -1349,6 +1420,85 @@
      }
     },
     "security": []
+   }
+  },
+  "/auth/sso/{provider}/callback": {
+   "get": {
+    "tags": [
+     "Đăng nhập & workspace"
+    ],
+    "summary": "Nhà cung cấp quay về sau khi đăng nhập (chuyển hướng)",
+    "description": "Do Google / Microsoft gọi. Đổi code lấy ID token, kiểm issuer, audience, hạn, nonce; chỉ nhận email đã xác minh; tìm, liên kết theo email hoặc tạo tài khoản; rồi 302 về /auth/callback?code=… (mã dùng một lần, 2 phút).",
+    "responses": {
+     "302": {
+      "description": "/auth/callback?code=… hoặc ?error=access_denied | failed"
+     }
+    },
+    "security": [],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "provider",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "google",
+        "microsoft"
+       ]
+      }
+     },
+     {
+      "in": "query",
+      "name": "code",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "state",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "error",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/auth/sso/{provider}/start": {
+   "get": {
+    "tags": [
+     "Đăng nhập & workspace"
+    ],
+    "summary": "Bắt đầu đăng nhập với Google hoặc Microsoft (chuyển hướng)",
+    "description": "Mở bằng trình duyệt, không gọi bằng \"Try it out\". Trả 302 tới trang đăng nhập của nhà cung cấp (OpenID Connect, PKCE S256, state, nonce trong cookie httpOnly 10 phút).",
+    "responses": {
+     "302": {
+      "description": "Chuyển tới nhà cung cấp; nhà cung cấp chưa cấu hình thì về /auth/callback?error=failed"
+     }
+    },
+    "security": [],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "provider",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "google",
+        "microsoft"
+       ]
+      }
+     }
+    ]
    }
   },
   "/care/sla-policy": {
@@ -1442,7 +1592,7 @@
   "/contacts": {
    "get": {
     "operationId": "listContacts",
-    "description": "**Chưa có trên máy chủ** — mới có trong contract.\n\nList contacts\n\nWithout an archived filter, returns active contacts.",
+    "description": "List contacts\n\nWithout an archived filter, returns active contacts.",
     "parameters": [
      {
       "in": "query",
@@ -1591,7 +1741,7 @@
       }
      }
     },
-    "summary": "[Chưa có] Danh sách người liên hệ",
+    "summary": "Danh sách người liên hệ",
     "tags": [
      "CRM"
     ]
@@ -1709,8 +1859,8 @@
       }
      }
     },
-    "summary": "[Chưa có] Tạo người liên hệ",
-    "description": "**Chưa có trên máy chủ** — mới có trong contract.\n\nCreate contact",
+    "summary": "Tạo người liên hệ",
+    "description": "Create contact",
     "tags": [
      "CRM"
     ]
@@ -1821,8 +1971,8 @@
       }
      }
     },
-    "summary": "[Chưa có] Chi tiết người liên hệ",
-    "description": "**Chưa có trên máy chủ** — mới có trong contract.\n\nGet contact",
+    "summary": "Chi tiết người liên hệ",
+    "description": "Get contact",
     "tags": [
      "CRM"
     ]
@@ -1950,8 +2100,8 @@
       }
      }
     },
-    "summary": "[Chưa có] Sửa người liên hệ",
-    "description": "**Chưa có trên máy chủ** — mới có trong contract.\n\nUpdate contact",
+    "summary": "Sửa người liên hệ",
+    "description": "Update contact",
     "tags": [
      "CRM"
     ]
@@ -2389,8 +2539,8 @@
       }
      }
     },
-    "summary": "[Chưa có] Lịch sử CRM của khách hàng, mới nhất trước",
-    "description": "**Chưa có trên máy chủ** — mới có trong contract.\n\nRead CRM history newest first",
+    "summary": "Lịch sử CRM của khách hàng, mới nhất trước",
+    "description": "Read CRM history newest first",
     "tags": [
      "CRM"
     ]
