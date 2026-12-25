@@ -3438,6 +3438,136 @@ export const OPENAPI_SPEC: Record<string, unknown> = {
     ]
    }
   },
+  "/invitations/{token}": {
+   "get": {
+    "tags": [
+     "Đăng nhập & workspace"
+    ],
+    "summary": "Xem lời mời từ liên kết",
+    "description": "Không cần đăng nhập. Trạng thái: pending, expired, accepted, revoked.",
+    "responses": {
+     "200": {
+      "description": "Lời mời",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "workspaceName": {
+           "type": "string"
+          },
+          "inviterName": {
+           "type": "string"
+          },
+          "email": {
+           "type": "string"
+          },
+          "role": {
+           "type": "string"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "pending",
+            "expired",
+            "accepted",
+            "revoked"
+           ]
+          },
+          "accountExists": {
+           "type": "boolean"
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Không có lời mời"
+     }
+    },
+    "security": [],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "token",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Mã trong liên kết mời (ssi_…), hoặc id lời mời (inv_…) khi người được mời đã đăng nhập."
+     }
+    ]
+   }
+  },
+  "/invitations/{token}:accept": {
+   "post": {
+    "tags": [
+     "Đăng nhập & workspace"
+    ],
+    "summary": "Chấp nhận lời mời",
+    "description": "Email đã có tài khoản: cần đăng nhập đúng email được mời (`LOGIN_REQUIRED` 401, sai tài khoản 403); trả `{}`. Email mới: gửi `displayName` và `password` (12–128 ký tự), tạo tài khoản và trả phiên đăng nhập. Lỗi: `INVITATION_NOT_PENDING` (409).",
+    "responses": {
+     "200": {
+      "description": "Đã tham gia; với tài khoản mới kèm phiên đăng nhập (token, expiresAt, displayName, email)"
+     },
+     "401": {
+      "description": "LOGIN_REQUIRED"
+     },
+     "403": {
+      "description": "Lời mời dành cho tài khoản khác"
+     },
+     "404": {
+      "description": "Không có lời mời"
+     },
+     "409": {
+      "description": "INVITATION_NOT_PENDING"
+     },
+     "422": {
+      "description": "Thiếu họ tên hoặc mật khẩu yếu"
+     }
+    },
+    "security": [
+     {},
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "token",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "Mã trong liên kết mời (ssi_…), hoặc id lời mời (inv_…) khi người được mời đã đăng nhập."
+     }
+    ],
+    "requestBody": {
+     "required": false,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+         },
+         "password": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 128
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/invoices": {
    "get": {
     "tags": [
@@ -7609,6 +7739,220 @@ export const OPENAPI_SPEC: Record<string, unknown> = {
     "description": "Create a workspace as its owner",
     "tags": [
      "Đăng nhập & workspace"
+    ]
+   }
+  },
+  "/workspaces/{id}/invitations": {
+   "get": {
+    "tags": [
+     "Đăng nhập & workspace"
+    ],
+    "summary": "Lời mời đang chờ của workspace",
+    "description": "Chỉ Chủ sở hữu / Quản trị viên. Lời mời đã chấp nhận hoặc thu hồi không hiện.",
+    "responses": {
+     "200": {
+      "description": "Danh sách",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "id": {
+              "type": "string"
+             },
+             "email": {
+              "type": "string"
+             },
+             "role": {
+              "type": "string"
+             },
+             "status": {
+              "type": "string",
+              "enum": [
+               "pending",
+               "expired"
+              ]
+             },
+             "invitedBy": {
+              "type": "string"
+             },
+             "createdAt": {
+              "type": "string",
+              "format": "date-time"
+             },
+             "expiresAt": {
+              "type": "string",
+              "format": "date-time"
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Không phải chủ sở hữu / quản trị"
+     },
+     "404": {
+      "description": "Không phải thành viên"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Đăng nhập & workspace"
+    ],
+    "summary": "Tạo liên kết mời thành viên",
+    "description": "Chỉ Chủ sở hữu / Quản trị viên; chỉ Chủ sở hữu mời được Quản trị viên. Trả `inviteUrl` **một lần duy nhất** (lưu SHA-256). Hiệu lực 7 ngày, dùng một lần. Mời lại cùng email thì liên kết cũ bị thu hồi. Chưa gửi email tự động: người mời tự gửi liên kết. Lỗi: `ALREADY_MEMBER` (409).",
+    "responses": {
+     "201": {
+      "description": "Đã tạo",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "email": {
+           "type": "string"
+          },
+          "role": {
+           "type": "string"
+          },
+          "status": {
+           "type": "string"
+          },
+          "expiresAt": {
+           "type": "string",
+           "format": "date-time"
+          },
+          "inviteUrl": {
+           "type": "string"
+          },
+          "accountExists": {
+           "type": "boolean"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Không có quyền"
+     },
+     "409": {
+      "description": "ALREADY_MEMBER"
+     },
+     "422": {
+      "description": "Dữ liệu không hợp lệ"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "email",
+         "role"
+        ],
+        "properties": {
+         "email": {
+          "type": "string",
+          "format": "email"
+         },
+         "role": {
+          "type": "string",
+          "enum": [
+           "admin",
+           "sales",
+           "approver",
+           "finance",
+           "support",
+           "viewer"
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/workspaces/{id}/invitations/{invitationId}:revoke": {
+   "post": {
+    "tags": [
+     "Đăng nhập & workspace"
+    ],
+    "summary": "Thu hồi lời mời",
+    "description": "Chỉ Chủ sở hữu / Quản trị viên. Liên kết không dùng được nữa. Lỗi: `INVITATION_NOT_PENDING` (409).",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "invitationId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
     ]
    }
   },

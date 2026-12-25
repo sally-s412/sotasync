@@ -24,7 +24,7 @@ const STORY: Record<Story, { eyebrow: string; title: string; body: string; point
     eyebrow: 'Bảo mật tài khoản',
     title: 'Lấy lại quyền truy cập, an toàn và nhanh chóng.',
     body: 'Liên kết đặt lại mật khẩu chỉ dùng được một lần và hết hạn sau 30 phút.',
-    points: ['Không chuyển tiếp liên kết cho người khác', 'Dùng mật khẩu từ 10 ký tự, khó đoán', 'Sau khi đổi, hãy đăng nhập lại bằng mật khẩu mới'],
+    points: ['Không chuyển tiếp liên kết cho người khác', 'Dùng mật khẩu từ 12 ký tự, khó đoán', 'Sau khi đổi, hãy đăng nhập lại bằng mật khẩu mới'],
   },
   invite: {
     eyebrow: 'Lời mời tham gia',

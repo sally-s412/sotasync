@@ -29,7 +29,7 @@ export const ROLE_HELP: Record<string, string> = {
   viewer: 'Chỉ xem dữ liệu, không chỉnh sửa.',
 };
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-export const MIN_PASSWORD = 10;
+export const MIN_PASSWORD = 12;
 
 /** Backwards-compatible wrapper used by other Production screens. */
 export function AuthFrame({ title, sub, children, wide, story = 'signin' }: { title: string; sub?: ReactNode; children: ReactNode; wide?: boolean; story?: Story }) {
@@ -108,7 +108,7 @@ export function SignupPage() {
     const f: Record<string, string> = {};
     if (!name.trim()) f.displayName = 'Nhập họ tên.';
     if (!EMAIL.test(email.trim())) f.email = 'Email không hợp lệ.';
-    if (pw.length < MIN_PASSWORD) f.password = 'Mật khẩu cần ít nhất 10 ký tự.';
+    if (pw.length < MIN_PASSWORD) f.password = 'Mật khẩu cần ít nhất 12 ký tự.';
     setFe(f); if (Object.keys(f).length) return;
     setBusy(true); setErr('');
     try { await accountPort.signup({ displayName: name.trim(), email: email.trim(), password: pw }); setDone(true); }
@@ -130,7 +130,7 @@ export function SignupPage() {
         {err && <Notice tone="danger" role="alert"><p>{t(err)}</p></Notice>}
         <TextField id="signup-name" label="Họ và tên" value={name} onChange={setName} error={fe.displayName} autoComplete="name" />
         <TextField id="signup-email" label="Email công việc" type="email" inputMode="email" autoComplete="email" value={email} onChange={setEmail} error={fe.email} placeholder="ten@congty.vn" />
-        <PasswordField id="signup-password" label="Tạo mật khẩu" autoComplete="new-password" value={pw} onChange={setPw} error={fe.password} hint="Ít nhất 10 ký tự." />
+        <PasswordField id="signup-password" label="Tạo mật khẩu" autoComplete="new-password" value={pw} onChange={setPw} error={fe.password} hint="Ít nhất 12 ký tự." />
         <SubmitBtn busy={busy} label="Tạo tài khoản" busyLabel="Đang tạo tài khoản…" />
       </form>
       <p className="ax-aside-note">{t('Đã có tài khoản?')} <Link className="ax-link" to={`/login${next ? `?next=${encodeURIComponent(next)}` : ''}`}>{t('Đăng nhập')}</Link></p>
@@ -230,7 +230,7 @@ export function ResetPasswordPage() {
     e.preventDefault();
     if (busy) return;
     const f: Record<string, string> = {};
-    if (pw.length < MIN_PASSWORD) f.password = 'Mật khẩu cần ít nhất 10 ký tự.';
+    if (pw.length < MIN_PASSWORD) f.password = 'Mật khẩu cần ít nhất 12 ký tự.';
     if (pw2 !== pw) f.confirm = 'Mật khẩu nhập lại không khớp.';
     setFe(f); if (Object.keys(f).length) return;
     setBusy(true); setErr('');
@@ -243,7 +243,7 @@ export function ResetPasswordPage() {
     <AuthLayout story="recover" title="Đặt mật khẩu mới" sub={<>{t('Tài khoản')}: <b>{check.data?.email}</b></>}>
       <form className="ax-form" onSubmit={submit} noValidate>
         {err && <Notice tone="danger" role="alert"><p>{t(err)}</p></Notice>}
-        <PasswordField id="reset-password" label="Mật khẩu mới" autoComplete="new-password" value={pw} onChange={setPw} error={fe.password} hint="Ít nhất 10 ký tự. Nên dùng cụm từ dễ nhớ, khó đoán." autoFocus />
+        <PasswordField id="reset-password" label="Mật khẩu mới" autoComplete="new-password" value={pw} onChange={setPw} error={fe.password} hint="Ít nhất 12 ký tự. Nên dùng cụm từ dễ nhớ, khó đoán." autoFocus />
         <div className="ax-meter" data-level={strength} aria-hidden><i /><i /><i /></div>
         <PasswordField id="reset-confirm" label="Nhập lại mật khẩu" autoComplete="new-password" value={pw2} onChange={setPw2} error={fe.confirm} />
         <SubmitBtn busy={busy} label="Lưu mật khẩu mới" busyLabel="Đang lưu…" />
@@ -300,7 +300,7 @@ export function InvitePage() {
     const f: Record<string, string> = {};
     if (!i.accountExists) {
       if (!name.trim()) f.displayName = 'Nhập họ tên.';
-      if (pw.length < MIN_PASSWORD) f.password = 'Mật khẩu cần ít nhất 10 ký tự.';
+      if (pw.length < MIN_PASSWORD) f.password = 'Mật khẩu cần ít nhất 12 ký tự.';
     }
     setFe(f); if (Object.keys(f).length) return;
     setBusy(true); setErr('');
@@ -332,7 +332,7 @@ export function InvitePage() {
           {!i.accountExists && <SsoOptions inviteToken={token} divider="hoặc tạo mật khẩu" />}
           {!i.accountExists && <>
             <TextField id="invite-name" label="Họ và tên" value={name} onChange={setName} error={fe.displayName} autoComplete="name" autoFocus />
-            <PasswordField id="invite-password" label="Tạo mật khẩu" value={pw} onChange={setPw} error={fe.password} autoComplete="new-password" hint="Ít nhất 10 ký tự." />
+            <PasswordField id="invite-password" label="Tạo mật khẩu" value={pw} onChange={setPw} error={fe.password} autoComplete="new-password" hint="Ít nhất 12 ký tự." />
           </>}
           <SubmitBtn busy={busy} label="Chấp nhận và tham gia" busyLabel="Đang tham gia…" />
         </form>

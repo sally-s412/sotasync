@@ -7,6 +7,7 @@ import { SsoCallbackPage, SsoSimulatorPage } from './Sso';
 import { DATA_MODE } from '../services/data/mode';
 import { mockSsoAuthorize, SSO_IDENTITIES } from '../services/data/mock/platform';
 import { AdminModulesPage } from './AdminModules';
+import { MembersApiPage } from './MembersApi';
 import { LeadApiDetail, LeadsApiPage } from './LeadsApi';
 import { NotFoundState } from './states';
 import { SALES_SCREENS } from './modules';
@@ -69,6 +70,7 @@ export default function ApiApp() {
         <Route path="sales/*" element={<RequireModule m="sales"><NotFoundState /></RequireModule>} />
         <Route path="care/*" element={<RequireModule m="care"><NotFoundState /></RequireModule>} />
         <Route path="admin/modules" element={<AdminModulesPage />} />
+        <Route path="admin/members" element={<MembersApiPage />} />
         <Route path="*" element={<NotFoundState />} />
       </Route>
       <Route path="*" element={<NotFound standalone />} />

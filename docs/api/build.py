@@ -64,7 +64,7 @@ GROUPS = [
 ]
 def group_of(path):
     p = path.split('/')[1].split(':')[0].split('{')[0]
-    return {'auth': 'nen-tang', 'workspaces': 'nen-tang', 'workspace-settings': 'nen-tang', 'me': 'nen-tang',
+    return {'auth': 'nen-tang', 'workspaces': 'nen-tang', 'invitations': 'nen-tang', 'workspace-settings': 'nen-tang', 'me': 'nen-tang',
             'customers': 'crm', 'leads': 'crm', 'opportunities': 'crm', 'activities': 'crm', 'contacts': 'crm',
             'products': 'san-pham', 'quotations': 'bao-gia', 'sales-orders': 'bao-gia', 'invoices': 'hoa-don', 'payments': 'hoa-don',
             'tickets': 'cskh', 'care': 'cskh', 'emails': 'email', 'email': 'email', 'ai': 'ai', 'integrations': 'tich-hop',

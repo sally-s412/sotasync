@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-26 — Members page and invitation links
+- Web (real app): **Quản trị → Thành viên** for owners and admins: member list, change role, deactivate / reactivate, invite by email + role (creates a copyable link), pending invitations with "re-create link" and "revoke". Only the owner grants the admin role.
+- `apps/api`: `GET/POST /workspaces/{id}/invitations`, `POST /workspaces/{id}/invitations/{id}:revoke`, public `GET /invitations/{token}` and `POST /invitations/{token}:accept` (new email: creates the account and a session; existing account: must be signed in as the invited email). Link valid 7 days, single use, only its SHA-256 stored; a new link for the same email revokes the old one. `GET /workspaces` now returns pending invitations for the signed-in email. Additive migration `202612260003_invitations`.
+- No email is sent yet (no email provider approved): the inviter sends the link themselves.
+- Password minimum in the web forms is now 12 characters, matching the server.
+- Guide: `docs/huong-dan-moi-thanh-vien.md`. E2E: `qa/e2e-members-slice.mjs` (6 checks).
+
 ## 2026-12-26 — Contacts and Customer 360 timeline (API complete against the contracts)
 - `apps/api`: `GET/POST /contacts`, `GET/PATCH /contacts/{id}` (archive instead of delete, Idempotency-Key, If-Match, RLS) and `GET /customers/{id}/timeline` (audit events of the customer and its contacts, opportunities, activities, quotations, orders, invoices and tickets; newest first; status transitions). Permissions `customer:read` / `customer:write`, module CRM. Additive migration `202612260002_contacts`.
 - API reference and Swagger: all 107 operations implemented; Google/Microsoft sign-in endpoints (`start`, `callback`, `exchange`) documented in Swagger.

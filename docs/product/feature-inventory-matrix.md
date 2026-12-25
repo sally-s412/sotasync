@@ -25,7 +25,7 @@ Quyền dùng tên trong mã (`lead:read`, `email:send`…). Vai trò: owner, ad
 |---|---|---|---|---|---|---|---|---|---|---|
 | Nền tảng | Đăng ký, đăng nhập email/mật khẩu, phiên | API | ✅ | ✅ | ✅ | — | API + E2E | Mock | Sẵn sàng Preview | SSO Google/Microsoft/Apple mới có giao diện (api-mock); chưa nối nhà cung cấp |
 | Nền tảng | Chọn workspace; chỉ vào được khi đã được mời | API | ✅ | ✅ | ✅ | Thành viên đang hoạt động | API + E2E | Mock | Sẵn sàng Preview | Workspace đầu tiên tạo bằng lệnh `workspace:create` |
-| Nền tảng | Thành viên, vai trò, bật/tắt phân hệ | API | ✅ | ✅ | ✅ | `workspace:members`, `workspace:modules` | API + E2E | Mock | Sẵn sàng Preview | Chưa có màn đổi vai trò; chưa gửi email mời |
+| Nền tảng | Thành viên, vai trò, bật/tắt phân hệ | API | ✅ | ✅ | ✅ | `workspace:members`, `workspace:modules` | API + E2E | Mock | Sẵn sàng Preview | Mời bằng liên kết (7 ngày, dùng một lần), đổi vai trò, tạm khoá; chưa tự gửi email mời |
 | Nền tảng | Nhật ký audit | — (chỉ ghi) | ✅ | ✅ | — | `audit:read` | API | Mock | Sẵn sàng Preview | Chưa có màn xem audit ở bản thật |
 | CRM | Khách hàng tiềm năng: tạo, sửa, phân loại, loại, chuyển đổi | API | ✅ | ✅ | ✅ | `lead:read/write/convert` | API + E2E 13/13 | Mock | Sẵn sàng Preview | Không xoá (giữ lịch sử) |
 | CRM | Khách hàng + trang 360 | API | ✅ | ✅ | ✅ | `customer:read/write` | API + E2E | Mock | Sẵn sàng Preview | Chưa có danh bạ nhiều người liên hệ (chỉ liên hệ chính) |

@@ -82,6 +82,31 @@ paths['/auth/sso/exchange']['post'].update(
     'token': {'type': 'string'}, 'expiresAt': {'type': 'string', 'format': 'date-time'}, 'displayName': {'type': 'string'}, 'email': {'type': 'string'},
     'linked': {'type': 'boolean', 'description': 'Vừa liên kết với tài khoản mật khẩu cùng email'}, 'created': {'type': 'boolean', 'description': 'Vừa tạo tài khoản mới'}}}}}},
     '400': {'description': 'SSO_CODE_INVALID hoặc SSO_FAILED'}, '403': {'description': 'SSO_EMAIL_UNVERIFIED'}})
+# Workspace invitations (members page): link valid 7 days, single use; only the token's SHA-256 is stored.
+J = lambda schema: {'content': {'application/json': {'schema': schema}}}
+ws_p = [{'in': 'path', 'name': 'id', 'required': True, 'schema': {'type': 'string'}}]
+inv_row = {'type': 'object', 'properties': {'id': {'type': 'string'}, 'email': {'type': 'string'}, 'role': {'type': 'string'}, 'status': {'type': 'string', 'enum': ['pending', 'expired']},
+  'invitedBy': {'type': 'string'}, 'createdAt': {'type': 'string', 'format': 'date-time'}, 'expiresAt': {'type': 'string', 'format': 'date-time'}}}
+role_enum = {'type': 'string', 'enum': ['admin', 'sales', 'approver', 'finance', 'support', 'viewer']}
+simple('get', '/workspaces/{id}/invitations', 'Lời mời đang chờ của workspace', 'Chỉ Chủ sở hữu / Quản trị viên. Lời mời đã chấp nhận hoặc thu hồi không hiện.', auth=True)
+paths['/workspaces/{id}/invitations']['get'].update(parameters=ws_p, responses={'200': {'description': 'Danh sách', **J({'type': 'object', 'properties': {'items': {'type': 'array', 'items': inv_row}}})}, '403': {'description': 'Không phải chủ sở hữu / quản trị'}, '404': {'description': 'Không phải thành viên'}})
+simple('post', '/workspaces/{id}/invitations', 'Tạo liên kết mời thành viên',
+       'Chỉ Chủ sở hữu / Quản trị viên; chỉ Chủ sở hữu mời được Quản trị viên. Trả `inviteUrl` **một lần duy nhất** (lưu SHA-256). Hiệu lực 7 ngày, dùng một lần. Mời lại cùng email thì liên kết cũ bị thu hồi. Chưa gửi email tự động: người mời tự gửi liên kết. Lỗi: `ALREADY_MEMBER` (409).', auth=True)
+paths['/workspaces/{id}/invitations']['post'].update(parameters=ws_p,
+  requestBody={'required': True, **J({'type': 'object', 'required': ['email', 'role'], 'properties': {'email': {'type': 'string', 'format': 'email'}, 'role': role_enum}})},
+  responses={'201': {'description': 'Đã tạo', **J({'type': 'object', 'properties': {'id': {'type': 'string'}, 'email': {'type': 'string'}, 'role': {'type': 'string'}, 'status': {'type': 'string'},
+    'expiresAt': {'type': 'string', 'format': 'date-time'}, 'inviteUrl': {'type': 'string'}, 'accountExists': {'type': 'boolean'}}})}, '403': {'description': 'Không có quyền'}, '409': {'description': 'ALREADY_MEMBER'}, '422': {'description': 'Dữ liệu không hợp lệ'}})
+simple('post', '/workspaces/{id}/invitations/{invitationId}:revoke', 'Thu hồi lời mời', 'Chỉ Chủ sở hữu / Quản trị viên. Liên kết không dùng được nữa. Lỗi: `INVITATION_NOT_PENDING` (409).', auth=True)
+paths['/workspaces/{id}/invitations/{invitationId}:revoke']['post'].update(parameters=ws_p + [{'in': 'path', 'name': 'invitationId', 'required': True, 'schema': {'type': 'string'}}])
+tok_p = [{'in': 'path', 'name': 'token', 'required': True, 'schema': {'type': 'string'}, 'description': 'Mã trong liên kết mời (ssi_…), hoặc id lời mời (inv_…) khi người được mời đã đăng nhập.'}]
+simple('get', '/invitations/{token}', 'Xem lời mời từ liên kết', 'Không cần đăng nhập. Trạng thái: pending, expired, accepted, revoked.')
+paths['/invitations/{token}']['get'].update(parameters=tok_p, responses={'200': {'description': 'Lời mời', **J({'type': 'object', 'properties': {'workspaceName': {'type': 'string'}, 'inviterName': {'type': 'string'},
+  'email': {'type': 'string'}, 'role': {'type': 'string'}, 'status': {'type': 'string', 'enum': ['pending', 'expired', 'accepted', 'revoked']}, 'accountExists': {'type': 'boolean'}}})}, '404': {'description': 'Không có lời mời'}})
+simple('post', '/invitations/{token}:accept', 'Chấp nhận lời mời',
+       'Email đã có tài khoản: cần đăng nhập đúng email được mời (`LOGIN_REQUIRED` 401, sai tài khoản 403); trả `{}`. Email mới: gửi `displayName` và `password` (12–128 ký tự), tạo tài khoản và trả phiên đăng nhập. Lỗi: `INVITATION_NOT_PENDING` (409).', sec=[{}, {'bearerAuth': []}])
+paths['/invitations/{token}:accept']['post'].update(parameters=tok_p,
+  requestBody={'required': False, **J({'type': 'object', 'properties': {'displayName': {'type': 'string', 'minLength': 2, 'maxLength': 100}, 'password': {'type': 'string', 'minLength': 12, 'maxLength': 128}}})},
+  responses={'200': {'description': 'Đã tham gia; với tài khoản mới kèm phiên đăng nhập (token, expiresAt, displayName, email)'}, '401': {'description': 'LOGIN_REQUIRED'}, '403': {'description': 'Lời mời dành cho tài khoản khác'}, '404': {'description': 'Không có lời mời'}, '409': {'description': 'INVITATION_NOT_PENDING'}, '422': {'description': 'Thiếu họ tên hoặc mật khẩu yếu'}})
 simple('get', '/healthz', 'Tiến trình đang chạy', 'Không cần đăng nhập.')
 simple('get', '/readyz', 'Kết nối được cơ sở dữ liệu', 'Không cần đăng nhập. 503 khi DB không sẵn sàng.')
 simple('get', '/docs', 'Trang Swagger UI này', 'Không cần đăng nhập. Tắt bằng `API_DOCS=off`.', sec=[])
