@@ -33,7 +33,7 @@ export function OrdersApiPage() {
   const list = useQuery('sales:orders', () => salesApi.orders());
   return (
     <>
-      <Header crumbs={['Bán hàng']} title="Đơn bán" sub="Đơn bán nháp được tạo từ báo giá khách đã chấp nhận, đã xác minh và có hợp đồng." />
+      <Header crumbs={['ERP Lite']} title="Đơn bán" sub="Đơn bán nháp được tạo từ báo giá khách đã chấp nhận, đã xác minh và có hợp đồng." />
       {list.error ? <ErrorState error={list.error} retry={list.refetch} /> : (
         <DataTable rows={list.data?.items ?? []} loading={list.loading} rowTo={(o) => `/app/sales/orders/${o.id}`} initialSort={{ key: 'number', dir: 'desc' }}
           search={(o) => `${o.number} ${o.customer.name}`}
@@ -66,7 +66,7 @@ export function OrderApiDetail() {
   const canInvoice = perms.includes('invoice:create') && rest > 0;
   return (
     <>
-      <Header crumbs={['Bán hàng', { label: 'Đơn bán', to: '/app/sales/orders' }]} title={`${x.number} · ${x.customer.name}`} status={<Status m={ORDER_STATE} v={x.status} />}
+      <Header crumbs={['ERP Lite', { label: 'Đơn bán', to: '/app/sales/orders' }]} title={`${x.number} · ${x.customer.name}`} status={<Status m={ORDER_STATE} v={x.status} />}
         sub={<>Từ <Link className="rl" to={`/app/sales/quotations/${x.quotationId}`}>báo giá</Link> · tạo {dt(x.audit.createdAt)} bởi {x.audit.createdBy?.displayName ?? ''}</>}
         actions={canInvoice && <Btn kind="primary" icon="file" onClick={() => setAdd(true)}>Lập hoá đơn</Btn>} />
       <div className="kpis">
@@ -127,7 +127,7 @@ export function InvoicesApiPage() {
   const overdue = rows.filter((i) => i.status === 'overdue');
   return (
     <>
-      <Header crumbs={['Bán hàng']} title="Công nợ phải thu" sub="Hoá đơn lập từ đơn bán và các khoản thu đã được kế toán xác nhận. SotaSync không chuyển tiền." />
+      <Header crumbs={['ERP Lite']} title="Công nợ phải thu" sub="Hoá đơn lập từ đơn bán và các khoản thu đã được kế toán xác nhận. SotaSync không chuyển tiền." />
       {!list.error && <div className="kpis">
         <Kpi label="Còn phải thu" value={vnd(open.reduce((s, i) => s + i.remaining.amount, 0))} sub={`${open.length} hoá đơn`} />
         <Kpi label="Quá hạn" value={vnd(overdue.reduce((s, i) => s + i.remaining.amount, 0))} sub={`${overdue.length} hoá đơn`} tone={overdue.length ? 'danger' : undefined} />
@@ -180,7 +180,7 @@ export function InvoiceApiDetail() {
   };
   return (
     <>
-      <Header crumbs={['Bán hàng', { label: 'Công nợ phải thu', to: '/app/sales/invoices' }]} title={`${x.number} · ${x.customer.name}`} status={<Status m={INV_STATE} v={x.status} />}
+      <Header crumbs={['ERP Lite', { label: 'Công nợ phải thu', to: '/app/sales/invoices' }]} title={`${x.number} · ${x.customer.name}`} status={<Status m={INV_STATE} v={x.status} />}
         sub={<>{x.description} · đơn <Link className="rl" to={`/app/sales/orders/${x.salesOrder.id}`}>{x.salesOrder.number}</Link></>}
         actions={<>
           {x.allowedActions.includes('cancel') && perms.includes('invoice:create') && <Btn kind="danger" onClick={cancel}>Huỷ hoá đơn</Btn>}
