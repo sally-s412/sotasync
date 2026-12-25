@@ -291,6 +291,9 @@ model Opportunity {
   amount        BigInt
   expectedClose DateTime? @db.Date
   stage         String
+  probability   Int?
+  lostReason    String?
+  lostNote      String?
   ownerId       String
   closedAt      DateTime?
   version       Int       @default(1)

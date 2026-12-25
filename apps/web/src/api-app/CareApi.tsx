@@ -74,6 +74,9 @@ export function TicketsApiPage() {
       </div>
       {list.error ? <ErrorState error={list.error} retry={list.refetch} /> : (
         <DataTable rows={list.data?.items ?? []} loading={list.loading} rowTo={(t) => `/app/care/tickets/${t.id}`} initialSort={{ key: 'created', dir: 'desc' }}
+          exportAs={{ file: 'yeu-cau-ho-tro', cols: [{ label: 'Số', value: (t) => t.number }, { label: 'Tiêu đề', value: (t) => t.subject }, { label: 'Khách hàng', value: (t) => t.customer.name },
+            { label: 'Ưu tiên', value: (t) => t.priority }, { label: 'Trạng thái', value: (t) => TICKET_STATE[t.status]?.label ?? t.status }, { label: 'Hạn phản hồi', value: (t) => t.sla.firstResponseDue ?? '' },
+            { label: 'Hạn giải quyết', value: (t) => t.sla.resolutionDue ?? '' }, { label: 'Người nhận', value: (t) => t.assignee?.displayName ?? '' }, { label: 'Tạo lúc', value: (t) => t.audit.createdAt }] }}
           search={(t) => `${t.number} ${t.subject} ${t.customer.name}`}
           filters={[{ key: 'priority', label: 'Ưu tiên', options: Object.entries(PRIORITY).map(([value, p]) => ({ value, label: p.label })), test: (t, v) => t.priority === v }]}
           cols={[

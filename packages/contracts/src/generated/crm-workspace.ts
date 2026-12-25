@@ -165,7 +165,18 @@ export interface components {
             expectedClose?: string | null;
             stage: components["schemas"]["OpportunityStage"];
             owner: components["schemas"]["EmployeeRef"];
+            /** @description Win probability in percent. The stage default (new 10, discovery 25, proposal 50, negotiation 75, won 100, lost 0) unless set manually on an open opportunity. */
+            probability: number;
+            /** @description True when probability was set by hand; moving to another stage resets it. */
+            probabilityManual: boolean;
+            lostReason?: components["schemas"]["LostReason"] | null;
+            lostNote?: string | null;
         };
+        /**
+         * @description price = giá, competitor = đối thủ, no_budget = không có ngân sách, no_decision = không ra quyết định, timing = thời điểm chưa phù hợp, other = khác.
+         * @enum {string}
+         */
+        LostReason: "price" | "competitor" | "no_budget" | "no_decision" | "timing" | "other";
         Activity: {
             id: string;
             customerId: string;
@@ -218,6 +229,11 @@ export interface components {
             amount?: number;
             expectedClose?: string | null;
             stage?: components["schemas"]["OpportunityStage"];
+            /** @description Manual override; null returns to the stage default. Ignored once the opportunity is won or lost. */
+            probability?: number | null;
+            /** @description Required with stage lost, and only allowed with it. */
+            lostReason?: components["schemas"]["LostReason"];
+            lostNote?: string | null;
         };
         ActivityInput: {
             customerId: string;

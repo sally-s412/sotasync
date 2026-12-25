@@ -50,6 +50,9 @@ export function LeadsApiPage() {
         actions={canWrite && <Btn kind="primary" icon="users" onClick={() => setAdd(true)}>Thêm lead</Btn>} />
       {list.error ? <ErrorState error={list.error} retry={list.refetch} /> : (
         <DataTable rows={list.data?.items ?? []} loading={list.loading} rowTo={(l) => `/app/crm/leads/${l.id}`} initialSort={{ key: 'created', dir: 'desc' }}
+          exportAs={{ file: 'lead', cols: [{ label: 'Công ty', value: (l) => l.company }, { label: 'Người liên hệ', value: (l) => l.contactName }, { label: 'Chức danh', value: (l) => l.jobTitle ?? '' },
+            { label: 'Email', value: (l) => l.email ?? '' }, { label: 'Điện thoại', value: (l) => l.phone ?? '' }, { label: 'Nguồn', value: (l) => l.source },
+            { label: 'Trạng thái', value: (l) => LEAD_STATUS[l.status]?.label ?? l.status }, { label: 'Phụ trách', value: (l) => l.owner.name }, { label: 'Ngày tạo', value: (l) => l.createdAt.slice(0, 10) }] }}
           search={(l) => `${l.company} ${l.contactName} ${l.email ?? ''} ${l.phone ?? ''}`}
           filters={[{ key: 'status', label: 'Trạng thái', options: Object.entries(LEAD_STATUS).filter(([k]) => k !== 'contacted').map(([value, x]) => ({ value, label: x.label })), test: (l, v) => l.status === v }]}
           cols={[

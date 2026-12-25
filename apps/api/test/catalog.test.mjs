@@ -38,12 +38,30 @@ describe('products', () => {
 });
 
 describe('opportunities', () => {
+  test('probability follows the stage unless set by hand; losing needs a reason', async () => {
+    const t = await team('opp-prob');
+    const o = (await call('/opportunities', { method: 'POST', token: t.sales.token, headers: K(), body: { customerId: t.customerId, title: 'Dự báo', amount: 1000 } })).body;
+    assert.equal(o.probability, 10); assert.equal(o.probabilityManual, false); assert.equal(o.lostReason, null);
+    const m = await call(`/opportunities/${o.id}`, { method: 'PATCH', token: t.sales.token, headers: H(o.version), body: { probability: 40 } });
+    assert.equal(m.status, 200, JSON.stringify(m.body)); assert.equal(m.body.probability, 40); assert.equal(m.body.probabilityManual, true);
+    const bad = await call(`/opportunities/${o.id}`, { method: 'PATCH', token: t.sales.token, headers: H(m.body.version), body: { probability: 101 } });
+    assert.equal(bad.status, 422); assert.equal(bad.body.errors[0].field, 'probability');
+    const st = await call(`/opportunities/${o.id}`, { method: 'PATCH', token: t.sales.token, headers: H(m.body.version), body: { stage: 'proposal' } });
+    assert.equal(st.body.probability, 50); assert.equal(st.body.probabilityManual, false);
+    const noReason = await call(`/opportunities/${o.id}`, { method: 'PATCH', token: t.sales.token, headers: H(st.body.version), body: { stage: 'lost' } });
+    assert.equal(noReason.status, 422); assert.equal(noReason.body.errors[0].field, 'lostReason');
+    const stray = await call(`/opportunities/${o.id}`, { method: 'PATCH', token: t.sales.token, headers: H(st.body.version), body: { lostReason: 'price' } });
+    assert.equal(stray.status, 422);
+    const lost = await call(`/opportunities/${o.id}`, { method: 'PATCH', token: t.sales.token, headers: H(st.body.version), body: { stage: 'lost', lostReason: 'competitor', lostNote: 'Đối thủ rẻ hơn 15%' } });
+    assert.equal(lost.status, 200, JSON.stringify(lost.body));
+    assert.equal(lost.body.probability, 0); assert.equal(lost.body.lostReason, 'competitor'); assert.equal(lost.body.lostNote, 'Đối thủ rẻ hơn 15%');
+  });
   test('create, move through stages, close as won; closed cannot change', async () => {
     const t = await team('opp');
     const r = await call('/opportunities', { method: 'POST', token: t.sales.token, headers: K(), body: { customerId: t.customerId, title: 'Mở rộng 200 người dùng', amount: 300000000, expectedClose: future(45) } });
     assert.equal(r.status, 201, JSON.stringify(r.body));
     assert.equal(r.body.stage, 'new'); assert.equal(r.body.owner.id, t.sales.memberId);
-    assert.deepEqual(Object.keys(r.body).sort(), ['amount', 'customerId', 'expectedClose', 'id', 'owner', 'stage', 'title', 'updatedAt', 'version'].sort());
+    assert.deepEqual(Object.keys(r.body).sort(), ['amount', 'customerId', 'expectedClose', 'id', 'lostNote', 'lostReason', 'owner', 'probability', 'probabilityManual', 'stage', 'title', 'updatedAt', 'version'].sort());
     const p = await call(`/opportunities/${r.body.id}`, { method: 'PATCH', token: t.sales.token, headers: H(r.body.version), body: { stage: 'proposal', amount: 280000000 } });
     assert.equal(p.body.stage, 'proposal'); assert.equal(p.body.amount, 280000000);
     const won = await call(`/opportunities/${r.body.id}`, { method: 'PATCH', token: t.sales.token, headers: H(p.body.version), body: { stage: 'won' } });

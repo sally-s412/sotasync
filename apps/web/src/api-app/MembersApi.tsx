@@ -79,6 +79,8 @@ export function MembersApiPage() {
       {members.error ? <ErrorState error={members.error} retry={members.refetch} /> : (
         <Card pad={false}>
           <DataTable rows={(members.data ?? []).map((m) => ({ ...m, id: m.userId }))} loading={members.loading} search={(m) => `${m.displayName} ${m.email}`} initialSort={{ key: 'name', dir: 'asc' }}
+            exportAs={{ file: 'thanh-vien', cols: [{ label: 'Tên', value: (m) => m.displayName }, { label: 'Email', value: (m) => m.email }, { label: 'Vai trò', value: (m) => t(ROLE_LABEL[m.role] ?? m.role) },
+              { label: 'Trạng thái', value: (m) => t(m.active ? 'Đang hoạt động' : 'Đã tạm khoá') }] }}
             filters={[{ key: 'state', label: 'Trạng thái', options: [{ value: 'on', label: 'Đang hoạt động' }, { value: 'off', label: 'Đã tạm khoá' }], test: (m, v) => (v === 'on') === m.active }]}
             cols={[
               { key: 'name', label: 'Thành viên', sort: (m) => m.displayName || m.email, render: (m) => <><b>{m.displayName || m.email}</b><small>{m.email}</small></> },

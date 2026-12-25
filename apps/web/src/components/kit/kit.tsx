@@ -9,6 +9,7 @@ import { useDb } from '../../services/store';
 import { ApiError } from '../../services/data/errors';
 import type { EntityType } from '../../domain/types';
 import { dtt } from './format';
+import { downloadXlsx, type Cell } from '../../lib/xlsx';
 import './kit.css';
 
 /* ------------------------------------------------------------------ Feedback */
@@ -105,9 +106,12 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { err: boo
 /* ------------------------------------------------------------------ Data table */
 export type Col<T> = { key: string; label: string; render: (r: T) => ReactNode; sort?: (r: T) => string | number; num?: boolean; width?: number | string; hideSm?: boolean };
 export type Filter<T> = { key: string; label: string; options: { value: string; label: string }[]; test: (r: T, v: string) => boolean };
-export function DataTable<T extends { id: string }>({ rows, cols, search, filters = [], initialSort, pageSize = 12, rowTo, empty, toolbar, loading, views }: {
+/** Excel export of a table: every row that passes the current search and filters (not just the visible page), in the current sort. */
+export type ExportSpec<T> = { file: string; cols: { label: string; value: (r: T) => Cell }[] };
+export function DataTable<T extends { id: string }>({ rows, cols, search, filters = [], initialSort, pageSize = 12, rowTo, empty, toolbar, loading, views, exportAs }: {
   rows: T[]; cols: Col<T>[]; search?: (r: T) => string; filters?: Filter<T>[]; initialSort?: { key: string; dir: 'asc' | 'desc' };
   pageSize?: number; rowTo?: (r: T) => string; empty?: { title: string; body?: string; action?: ReactNode }; toolbar?: ReactNode; loading?: boolean; views?: ReactNode;
+  exportAs?: ExportSpec<T>;
 }) {
   const [sp, setSp] = useSearchParams();
   const nav = useNavigate();
@@ -152,6 +156,8 @@ export function DataTable<T extends { id: string }>({ rows, cols, search, filter
         <span className="grow" />
         {views}
         {toolbar}
+        {exportAs && <Btn kind="ghost" icon="file" disabled={loading || !filtered.length} title="Xuất các dòng đang lọc ra tệp Excel"
+          onClick={() => downloadXlsx(`${exportAs.file}-${new Date().toLocaleDateString('sv')}`, exportAs.cols.map((c) => c.label), filtered.map((r) => exportAs.cols.map((c) => c.value(r))))}>Xuất Excel</Btn>}
       </div>
       <div className="card nopad">
         <div className="tbl-wrap">
