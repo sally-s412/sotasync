@@ -33,7 +33,7 @@ ok((await call(`/workspaces/${ws.id}/members`, { method: 'POST', token: O.token,
 const browser = await chromium.launch();
 const pageErrors = [];
 const login = async (who) => {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
   const p = await ctx.newPage(); p.on('pageerror', (e) => pageErrors.push(String(e)));
   await p.goto(base + '/login', { waitUntil: 'networkidle' });
   await p.fill('#login-email', who.email); await p.fill('#login-password', pw);
@@ -135,10 +135,33 @@ await check('Opportunity marked won is closed for edits', async () => {
   await ps.locator('.pill').filter({ hasText: 'Thắng' }).first().waitFor();
   ok(!(await ps.getByRole('button', { name: 'Thua', exact: true }).count()), 'closed opportunity still editable');
   const token = await ps.evaluate(() => JSON.parse(sessionStorage.getItem('ss-api-session')).token);
-  const r = await call(`/opportunities/${oppId}`, { method: 'PATCH', token, headers: { 'If-Match': '"3"' }, body: { stage: 'lost' } });
+  const r = await call(`/opportunities/${oppId}`, { method: 'PATCH', token, headers: { 'If-Match': '"3"' }, body: { stage: 'lost', lostReason: 'price' } });
   ok(r.status === 409 && r.body.code === 'OPPORTUNITY_CLOSED', `expected 409, got ${r.status}`);
   await side(ps, 'Cơ hội').click();
-  await ps.getByText('100%', { exact: true }).waitFor();
+  await ps.getByText('100%', { exact: true }).first().waitFor();
+});
+await check('Pipeline board: move a card, lose with a reason, export the list to Excel', async () => {
+  const token = await ps.evaluate(() => JSON.parse(sessionStorage.getItem('ss-api-session')).token);
+  const custId = sql(`select id from "Customer" where "tenantId"='${ws.id}' limit 1`);
+  const o = await call('/opportunities', { method: 'POST', token, headers: { 'Idempotency-Key': crypto.randomUUID() }, body: { customerId: custId, title: 'Bảo trì năm 2027', amount: 20000000 } });
+  ok(o.status === 201, 'opp ' + o.status);
+  await ps.goto(`${base}/app/crm/opportunities`, { waitUntil: 'networkidle' });
+  const card = ps.locator('.kcard').filter({ hasText: 'Bảo trì năm 2027' });
+  ok((await card.innerText()).includes('10%'), 'stage default probability on card');
+  await card.locator('select.kmove').selectOption('proposal');
+  await ps.locator('section.kcol[aria-label="Đề xuất"] .kcard').filter({ hasText: 'Bảo trì năm 2027' }).waitFor();
+  ok(sql(`select stage from "Opportunity" where id='${o.body.id}'`) === 'proposal', 'stage not saved');
+  await ps.locator('section.kcol[aria-label="Đề xuất"] .kcard').filter({ hasText: 'Bảo trì năm 2027' }).locator('select.kmove').selectOption('lost');
+  await ps.locator('#f-lostReason').selectOption('competitor');
+  await ps.fill('#f-lostNote', 'Đối thủ báo giá thấp hơn');
+  await save(ps);
+  await ps.locator('section.kcol[aria-label="Thua"] .kcard').filter({ hasText: 'Chọn đối thủ' }).waitFor();
+  ok(sql(`select stage || ':' || "lostReason" || ':' || "lostNote" from "Opportunity" where id='${o.body.id}'`) === 'lost:competitor:Đối thủ báo giá thấp hơn', 'lost reason not saved');
+  await ps.getByRole('button', { name: 'Danh sách' }).click();
+  const [dl] = await Promise.all([ps.waitForEvent('download'), ps.getByRole('button', { name: 'Xuất Excel' }).click()]);
+  ok(/^co-hoi-\d{4}-\d{2}-\d{2}\.xlsx$/.test(dl.suggestedFilename()), 'file name ' + dl.suggestedFilename());
+  const buf = await (await import('node:fs/promises')).readFile(await dl.path());
+  ok(buf[0] === 0x50 && buf[1] === 0x4b, 'not a zip/xlsx');
 });
 await check('Owner deactivates the product; it leaves the quotation picker', async () => {
   await side(po, 'Sản phẩm').click();

@@ -64,6 +64,9 @@ export function QuotationsApiPage() {
         actions={canCreate && <Btn kind="primary" icon="file" onClick={() => nav('/app/sales/quotations/new')}>Tạo báo giá</Btn>} />
       {list.error ? <ErrorState error={list.error} retry={list.refetch} /> : (
         <DataTable rows={list.data?.items ?? []} loading={list.loading} rowTo={(q) => `/app/sales/quotations/${q.id}`} initialSort={{ key: 'number', dir: 'desc' }}
+          exportAs={{ file: 'bao-gia', cols: [{ label: 'Số báo giá', value: (q) => q.number }, { label: 'Khách hàng', value: (q) => q.customer.name }, { label: 'Tiêu đề', value: (q) => q.title },
+            { label: 'Trạng thái', value: (q) => STATE[quotationState(q.status, q.deliveryStatus)]?.label ?? q.status }, { label: 'Tổng (₫)', value: (q) => q.grandTotal.amount },
+            { label: 'Hiệu lực đến', value: (q) => q.validUntil }, { label: 'Phụ trách', value: (q) => q.owner.displayName }] }}
           search={(q) => `${q.number} ${q.title} ${q.customer.name}`}
           filters={[
             { key: 'state', label: 'Trạng thái', options: Object.entries(STATE).map(([value, x]) => ({ value, label: x.label })), test: (q, v) => quotationState(q.status, q.deliveryStatus) === v },

@@ -11634,6 +11634,18 @@ export const OPENAPI_SPEC: Record<string, unknown> = {
      "disqualified"
     ]
    },
+   "LostReason": {
+    "type": "string",
+    "enum": [
+     "price",
+     "competitor",
+     "no_budget",
+     "no_decision",
+     "timing",
+     "other"
+    ],
+    "description": "price = giá, competitor = đối thủ, no_budget = không có ngân sách, no_decision = không ra quyết định, timing = thời điểm chưa phù hợp, other = khác."
+   },
    "MarkSentInput": {
     "type": "object",
     "required": [
@@ -11772,6 +11784,37 @@ export const OPENAPI_SPEC: Record<string, unknown> = {
      },
      "owner": {
       "$ref": "#/components/schemas/EmployeeRef"
+     },
+     "probability": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Win probability in percent. The stage default (new 10, discovery 25, proposal 50, negotiation 75, won 100, lost 0) unless set manually on an open opportunity."
+     },
+     "probabilityManual": {
+      "type": "boolean",
+      "description": "True when probability was set by hand; moving to another stage resets it."
+     },
+     "lostReason": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LostReason"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "lostNote": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 1000
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "required": [
@@ -11782,7 +11825,9 @@ export const OPENAPI_SPEC: Record<string, unknown> = {
      "title",
      "amount",
      "stage",
-     "owner"
+     "owner",
+     "probability",
+     "probabilityManual"
     ],
     "additionalProperties": false
    },
@@ -11849,6 +11894,33 @@ export const OPENAPI_SPEC: Record<string, unknown> = {
      },
      "stage": {
       "$ref": "#/components/schemas/OpportunityStage"
+     },
+     "probability": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Manual override; null returns to the stage default. Ignored once the opportunity is won or lost."
+     },
+     "lostReason": {
+      "$ref": "#/components/schemas/LostReason"
+     },
+     "lostNote": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 1000
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "required": [],

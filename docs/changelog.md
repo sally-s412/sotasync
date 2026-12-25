@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-27 — Pipeline board, win probability, lost reasons, Excel export
+- Cơ hội opens as a **pipeline board**: one column per stage with its total; drag a card (or use the move menu on the card) to change stage. Won asks for confirmation; Lost asks why (giá, chọn đối thủ, không có ngân sách, không ra quyết định, chưa đúng thời điểm, khác) plus an optional note. Closed cards cannot be moved. The list view is still there (Pipeline / Danh sách).
+- **Win probability**: each stage has a default (Mới 10 %, Tìm hiểu 25 %, Đề xuất 50 %, Đàm phán 75 %, Thắng 100 %, Thua 0 %; proposal, the PO may tune it). It can be set by hand on the opportunity page; moving to another stage returns it to the default. New KPI **Dự báo có trọng số** = Σ value × probability over open deals.
+- **Xuất Excel** on the lists of customers, leads, opportunities, products, quotations, sales orders, invoices, tickets, employees, leave requests and members: exports every row matching the current search and filters as .xlsx (generated in the browser; nothing leaves the app).
+- API: `Opportunity` adds `probability`, `probabilityManual`, `lostReason`, `lostNote`; `PATCH /opportunities/{id}` accepts `probability` (0–100 or null) and requires `lostReason` with `stage: lost`. Migration `202612270001_opportunity_forecast` (additive: three nullable columns and their checks).
+
 ## 2026-12-26 — Email notifications
 - Members are emailed when they have to act or their item was decided: approvers when a quotation is submitted (never the submitter), the owner when it is approved or sent back, the line manager (or HR managers when there is none) when leave is requested, the requester when leave is approved or rejected, and the assignee when a ticket is assigned. Emails carry the item and a link only; amounts, leave reasons and notes stay in the app.
 - Each member can turn emails off under the bell ("Gửi cho tôi qua email"); on by default. The bell keeps working either way.

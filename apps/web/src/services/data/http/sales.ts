@@ -59,7 +59,9 @@ export type ProductType = 'service' | 'license' | 'hardware' | 'other';
 export interface Product { id: string; sku: string; name: string; type: ProductType; unit: string; unitPrice: Money; description: string | null; active: boolean; audit: Audit; version: number }
 export interface ProductInput { sku: string; name: string; type: ProductType; unit: string; unitPrice: Money; description: string | null }
 export type OpportunityStage = 'new' | 'discovery' | 'proposal' | 'negotiation' | 'won' | 'lost';
-export interface Opportunity { id: string; customerId: string; updatedAt: string; version: number; title: string; amount: number; expectedClose: string | null; stage: OpportunityStage; owner: Ref }
+export type LostReason = 'price' | 'competitor' | 'no_budget' | 'no_decision' | 'timing' | 'other';
+export interface Opportunity { id: string; customerId: string; updatedAt: string; version: number; title: string; amount: number; expectedClose: string | null; stage: OpportunityStage; owner: Ref;
+  probability: number; probabilityManual: boolean; lostReason?: LostReason | null; lostNote?: string | null }
 export type ActivityKind = 'call' | 'meeting' | 'email' | 'task';
 export interface Activity { id: string; customerId: string; updatedAt: string; version: number; subject: string; kind: ActivityKind; dueAt: string; opportunityId: string | null; status: 'planned' | 'done' | 'cancelled'; result: string | null; owner: Ref }
 
@@ -114,7 +116,7 @@ export const salesApi = {
   opportunities: (q: Q = {}) => request<Page<Opportunity>>('/opportunities', { query: { limit: 100, ...q } }),
   opportunity: (id: string) => request<Opportunity>(`/opportunities/${enc(id)}`),
   createOpportunity: (body: { customerId: string; title: string; amount: number; expectedClose: string | null }, key: string) => request<Opportunity>('/opportunities', { method: 'POST', body, idempotencyKey: key }),
-  updateOpportunity: (id: string, body: Partial<{ title: string; amount: number; expectedClose: string | null; stage: OpportunityStage }>, version: number) => request<Opportunity>(`/opportunities/${enc(id)}`, { method: 'PATCH', body, ifMatchVersion: version }),
+  updateOpportunity: (id: string, body: Partial<{ title: string; amount: number; expectedClose: string | null; stage: OpportunityStage; probability: number | null; lostReason: LostReason; lostNote: string | null }>, version: number) => request<Opportunity>(`/opportunities/${enc(id)}`, { method: 'PATCH', body, ifMatchVersion: version }),
 
   activities: (q: Q = {}) => request<Page<Activity>>('/activities', { query: { limit: 100, ...q } }),
   createActivity: (body: { customerId: string; subject: string; kind: ActivityKind; dueAt: string; opportunityId: string | null }, key: string) => request<Activity>('/activities', { method: 'POST', body, idempotencyKey: key }),

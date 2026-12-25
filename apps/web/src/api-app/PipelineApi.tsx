@@ -3,16 +3,16 @@
  * Response shapes follow crm-workspace.yaml, which carries customer ids only, so names come from /customers.
  */
 import { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Btn, Card, Pill, type Tone } from '../components/ui/primitives';
-import { DL, DataTable, FormDrawer, Kpi, confirmDialog, toast, type FieldDef } from '../components/kit/kit';
+import { DL, DataTable, FormDrawer, Kanban, Kpi, Seg, confirmDialog, toast, type FieldDef } from '../components/kit/kit';
 import { dt, dtt, vnd } from '../components/kit/format';
 import { Header, Status } from '../features/shared';
 import { sessionPort } from '../services/data';
 import { invalidate, useQuery } from '../services/data/hooks';
 import { ApiError } from '../services/data/errors';
 import { newRequestKey } from '../services/data/http/client';
-import { salesApi, VND, type Activity, type Opportunity, type OpportunityStage, type Product, type ProductType } from '../services/data/http/sales';
+import { salesApi, VND, type Activity, type LostReason, type Opportunity, type OpportunityStage, type Product, type ProductType } from '../services/data/http/sales';
 import { ConflictBanner, ErrorState, LoadingState } from './states';
 import { today } from './QuotationsApi';
 import { ComposeEmailDrawer, EmailList } from './EmailApi';
@@ -23,6 +23,11 @@ export const STAGE: Record<OpportunityStage, { label: string; tone: Tone }> = {
   negotiation: { label: 'Đàm phán', tone: 'warning' }, won: { label: 'Thắng', tone: 'success' }, lost: { label: 'Thua', tone: 'danger' },
 };
 const OPEN_STAGES: OpportunityStage[] = ['new', 'discovery', 'proposal', 'negotiation'];
+const ALL_STAGES: OpportunityStage[] = [...OPEN_STAGES, 'won', 'lost'];
+const STAGE_COLOR: Record<OpportunityStage, string> = { new: 'var(--kk-border-strong)', discovery: 'var(--viz-3)', proposal: 'var(--viz-1)', negotiation: 'var(--viz-4)', won: 'var(--viz-2)', lost: 'var(--kk-danger)' };
+export const LOST_REASON: Record<LostReason, string> = { price: 'Giá', competitor: 'Chọn đối thủ', no_budget: 'Không có ngân sách', no_decision: 'Không ra quyết định', timing: 'Chưa đúng thời điểm', other: 'Khác' };
+const isClosed = (o: Opportunity) => o.stage === 'won' || o.stage === 'lost';
+const weighted = (rows: Opportunity[]) => Math.round(rows.reduce((s, o) => s + (o.amount * o.probability) / 100, 0));
 const PRODUCT_TYPE: Record<ProductType, string> = { service: 'Dịch vụ', license: 'Bản quyền', hardware: 'Thiết bị', other: 'Khác' };
 const KIND: Record<string, string> = { call: 'Gọi điện', meeting: 'Gặp mặt', email: 'Email', task: 'Việc cần làm' };
 const ACT_STATE: Record<string, { label: string; tone: Tone }> = {
@@ -69,6 +74,8 @@ export function ProductsApiPage() {
         actions={canWrite && <Btn kind="primary" icon="layers" onClick={() => setEdit('new')}>Thêm sản phẩm</Btn>} />
       {list.error ? <ErrorState error={list.error} retry={list.refetch} /> : (
         <DataTable rows={list.data?.items ?? []} loading={list.loading} initialSort={{ key: 'name', dir: 'asc' }} search={(p) => `${p.name} ${p.sku}`}
+          exportAs={{ file: 'san-pham', cols: [{ label: 'SKU', value: (p) => p.sku }, { label: 'Tên', value: (p) => p.name }, { label: 'Loại', value: (p) => PRODUCT_TYPE[p.type] },
+            { label: 'Đơn vị tính', value: (p) => p.unit }, { label: 'Đơn giá (₫)', value: (p) => p.unitPrice.amount }, { label: 'Mô tả', value: (p) => p.description ?? '' }, { label: 'Đang bán', value: (p) => (p.active ? 'Có' : 'Không') }] }}
           filters={[{ key: 'type', label: 'Loại', options: Object.entries(PRODUCT_TYPE).map(([value, label]) => ({ value, label })), test: (p, v) => p.type === v },
             { key: 'active', label: 'Trạng thái', options: [{ value: '1', label: 'Đang bán' }, { value: '0', label: 'Ngừng bán' }], test: (p, v) => String(Number(p.active)) === v }]}
           cols={[
@@ -112,34 +119,98 @@ export function OpportunityDrawer({ open, onClose, customerId, onCreated }: { op
   );
 }
 
+/** Marking an opportunity lost asks why; the reason feeds win/loss analysis. */
+function LostDrawer({ opp, onClose, onConflict }: { opp: Opportunity | null; onClose: () => void; onConflict?: () => void }) {
+  return (
+    <FormDrawer open={!!opp} onClose={onClose} title="Đánh dấu thua" initial={{ lostReason: '', lostNote: '' }}
+      fields={[
+        { name: 'lostReason', label: 'Lý do thua', type: 'select', required: true, full: true, options: Object.entries(LOST_REASON).map(([value, label]) => ({ value, label })) },
+        { name: 'lostNote', label: 'Ghi chú', type: 'textarea', full: true, hint: 'Cơ hội đã đóng sẽ không sửa được nữa.' },
+      ]}
+      onSubmit={async (v) => {
+        try { await salesApi.updateOpportunity(opp!.id, { stage: 'lost', lostReason: v.lostReason as LostReason, lostNote: String(v.lostNote ?? '').trim() || null }, opp!.version); }
+        catch (e) { if (e instanceof ApiError && e.kind === 'precondition' && onConflict) { onConflict(); onClose(); return; } throw e; }
+        invalidate('sales:'); toast(`Đã đánh dấu thua: ${opp!.title}`);
+      }} />
+  );
+}
+
 export function OpportunitiesApiPage() {
   const nav = useNavigate();
   const me = useMe();
   const perms = me?.permissions ?? [];
   const names = useCustomerNames();
+  const [sp, setSp] = useSearchParams();
+  const view = sp.get('view') === 'list' ? 'list' : 'board';
   const [add, setAdd] = useState(false);
+  const [lost, setLost] = useState<Opportunity | null>(null);
+  const [mineOnly, setMineOnly] = useState(false);
   const list = useQuery('sales:opportunities', () => salesApi.opportunities());
   const rows = list.data?.items ?? [];
   const open = rows.filter((o) => OPEN_STAGES.includes(o.stage));
   const canWrite = perms.includes('opportunity:write');
+  const move = async (o: Opportunity, to: OpportunityStage) => {
+    if (!canWrite) { toast('Bạn không có quyền sửa cơ hội.', 'danger'); return; }
+    if (isClosed(o)) { toast('Cơ hội đã đóng (thắng hoặc thua), không chuyển được nữa.', 'danger'); return; }
+    if (to === 'lost') { setLost(o); return; }
+    if (to === 'won' && !(await confirmDialog({ title: 'Đánh dấu thắng?', body: `${o.title} · ${vnd(o.amount)}. Cơ hội đã đóng sẽ không sửa được nữa.`, confirm: 'Đánh dấu thắng' }))) return;
+    try { await salesApi.updateOpportunity(o.id, { stage: to }, o.version); invalidate('sales:'); toast(`${o.title}: ${STAGE[to].label}`); }
+    catch (e) { if (e instanceof ApiError && e.kind === 'precondition') { invalidate('sales:opportunities'); toast('Cơ hội vừa được người khác cập nhật. Đã tải lại.', 'danger'); } else fail(e); }
+  };
+  const viewSeg = <Seg label="Chế độ xem" value={view} onChange={(v) => { const n = new URLSearchParams(sp); if (v === 'board') n.delete('view'); else n.set('view', v); setSp(n, { replace: true }); }}
+    options={[{ value: 'board', label: 'Pipeline' }, { value: 'list', label: 'Danh sách' }]} />;
+  const boardRows = rows.filter((o) => !mineOnly || o.owner.id === me?.id);
   return (
     <>
-      <Header crumbs={['CRM']} title="Cơ hội" sub="Theo dõi các thương vụ từ khi phát sinh nhu cầu tới khi thắng hoặc thua."
+      <Header crumbs={['CRM']} title="Cơ hội" sub="Theo dõi các thương vụ từ khi phát sinh nhu cầu tới khi thắng hoặc thua. Kéo thẻ giữa các cột để chuyển giai đoạn."
         actions={canWrite && <Btn kind="primary" icon="chart" onClick={() => setAdd(true)}>Thêm cơ hội</Btn>} />
       {!list.error && <div className="kpis">
         <Kpi label="Đang theo đuổi" value={vnd(open.reduce((s, o) => s + o.amount, 0))} sub={`${open.length} cơ hội`} />
+        <Kpi label="Dự báo có trọng số" value={vnd(weighted(open))} sub="giá trị × xác suất" />
         <Kpi label="Đã thắng" value={vnd(rows.filter((o) => o.stage === 'won').reduce((s, o) => s + o.amount, 0))} sub={`${rows.filter((o) => o.stage === 'won').length} cơ hội`} />
-        <Kpi label="Tỷ lệ thắng" value={(() => { const closed = rows.filter((o) => o.stage === 'won' || o.stage === 'lost'); return closed.length ? `${Math.round((100 * rows.filter((o) => o.stage === 'won').length) / closed.length)}%` : '—'; })()} sub="trên các cơ hội đã đóng" />
+        <Kpi label="Tỷ lệ thắng" value={(() => { const closed = rows.filter(isClosed); return closed.length ? `${Math.round((100 * rows.filter((o) => o.stage === 'won').length) / closed.length)}%` : '—'; })()} sub="trên các cơ hội đã đóng" />
       </div>}
-      {list.error ? <ErrorState error={list.error} retry={list.refetch} /> : (
-        <DataTable rows={rows} loading={list.loading} rowTo={(o) => `/app/crm/opportunities/${o.id}`} initialSort={{ key: 'updated', dir: 'desc' }}
+      {list.error ? <ErrorState error={list.error} retry={list.refetch} /> : view === 'board' ? (
+        <>
+          <div className="toolbar">
+            <label className="row" style={{ gap: 6 }}><input type="checkbox" checked={mineOnly} onChange={(e) => setMineOnly(e.target.checked)} /> Tôi phụ trách</label>
+            <span className="grow" />{viewSeg}
+          </div>
+          {list.loading && !rows.length ? <LoadingState rows={3} height={80} /> : (
+            <Kanban items={boardRows} colOf={(o) => o.stage} onMove={(o, to) => void move(o, to as OpportunityStage)}
+              columns={ALL_STAGES.map((s) => ({ id: s, label: STAGE[s].label, color: STAGE_COLOR[s] }))}
+              colExtra={(_, l) => vnd(l.reduce((a, o) => a + o.amount, 0))}
+              card={(o) => {
+                const late = !isClosed(o) && !!o.expectedClose && o.expectedClose < today();
+                return (
+                  <>
+                    <Link to={`/app/crm/opportunities/${o.id}`} className="kcard-t">{o.title}</Link>
+                    <span className="kcard-m">{names.get(o.customerId) ?? ''}</span>
+                    <div className="kcard-v"><span>{vnd(o.amount)}</span><span className="kcard-m">{o.probability}%</span></div>
+                    <span className="kcard-m">{o.owner.displayName}{o.expectedClose ? ` · chốt ${dt(o.expectedClose)}` : ''}</span>
+                    {late && <span className="kcard-note warn">Quá ngày dự kiến chốt</span>}
+                    {o.stage === 'lost' && o.lostReason && <span className="kcard-note">{LOST_REASON[o.lostReason]}</span>}
+                  </>
+                );
+              }} />
+          )}
+        </>
+      ) : (
+        <DataTable rows={rows} loading={list.loading} rowTo={(o) => `/app/crm/opportunities/${o.id}`} initialSort={{ key: 'updated', dir: 'desc' }} views={viewSeg}
           search={(o) => `${o.title} ${names.get(o.customerId) ?? ''}`}
           filters={[{ key: 'stage', label: 'Giai đoạn', options: Object.entries(STAGE).map(([value, s]) => ({ value, label: s.label })), test: (o, v) => o.stage === v },
             { key: 'mine', label: 'Phạm vi', options: [{ value: 'me', label: 'Tôi phụ trách' }], test: (o) => o.owner.id === me?.id }]}
+          exportAs={{ file: 'co-hoi', cols: [
+            { label: 'Cơ hội', value: (o) => o.title }, { label: 'Khách hàng', value: (o) => names.get(o.customerId) ?? '' },
+            { label: 'Giai đoạn', value: (o) => STAGE[o.stage].label }, { label: 'Giá trị (₫)', value: (o) => o.amount }, { label: 'Xác suất (%)', value: (o) => o.probability },
+            { label: 'Dự kiến chốt', value: (o) => o.expectedClose ?? '' }, { label: 'Phụ trách', value: (o) => o.owner.displayName },
+            { label: 'Lý do thua', value: (o) => (o.lostReason ? LOST_REASON[o.lostReason] : '') }, { label: 'Ghi chú thua', value: (o) => o.lostNote ?? '' },
+            { label: 'Cập nhật', value: (o) => o.updatedAt.slice(0, 10) }] }}
           cols={[
             { key: 'title', label: 'Cơ hội', sort: (o) => o.title, render: (o) => <><Link className="id" to={`/app/crm/opportunities/${o.id}`}>{o.title}</Link><small>{names.get(o.customerId) ?? ''}</small></> },
-            { key: 'stage', label: 'Giai đoạn', sort: (o) => OPEN_STAGES.indexOf(o.stage), render: (o) => <Status m={STAGE} v={o.stage} /> },
+            { key: 'stage', label: 'Giai đoạn', sort: (o) => ALL_STAGES.indexOf(o.stage), render: (o) => <Status m={STAGE} v={o.stage} /> },
             { key: 'amount', label: 'Giá trị', num: true, sort: (o) => o.amount, render: (o) => vnd(o.amount) },
+            { key: 'prob', label: 'Xác suất', num: true, sort: (o) => o.probability, render: (o) => `${o.probability}%`, hideSm: true },
             { key: 'close', label: 'Dự kiến chốt', sort: (o) => o.expectedClose ?? '', render: (o) => dt(o.expectedClose ?? undefined), hideSm: true },
             { key: 'owner', label: 'Phụ trách', sort: (o) => o.owner.displayName, render: (o) => o.owner.displayName },
             { key: 'updated', label: 'Cập nhật', sort: (o) => o.updatedAt, render: (o) => dt(o.updatedAt), hideSm: true },
@@ -147,6 +218,7 @@ export function OpportunitiesApiPage() {
           empty={{ title: 'Chưa có cơ hội', body: 'Thêm cơ hội cho một khách hàng để theo dõi thương vụ.', action: canWrite && <Btn kind="primary" onClick={() => setAdd(true)}>Thêm cơ hội</Btn> }} />
       )}
       <OpportunityDrawer open={add} onClose={() => setAdd(false)} onCreated={(o) => nav(`/app/crm/opportunities/${o.id}`)} />
+      <LostDrawer opp={lost} onClose={() => setLost(null)} onConflict={() => { invalidate('sales:opportunities'); toast('Cơ hội vừa được người khác cập nhật. Đã tải lại.', 'danger'); }} />
     </>
   );
 }
@@ -158,6 +230,8 @@ export function OpportunityApiDetail() {
   const names = useCustomerNames();
   const [conflict, setConflict] = useState(false);
   const [addAct, setAddAct] = useState(false);
+  const [lostOpen, setLostOpen] = useState(false);
+  const [probOpen, setProbOpen] = useState(false);
   const q = useQuery(`sales:opportunity:${id}`, () => salesApi.opportunity(id));
   const acts = useQuery(q.data ? `sales:activities:customer:${q.data.customerId}` : null, () => salesApi.activities({ customerId: q.data!.customerId }));
   if (q.loading && !q.data) return <LoadingState rows={3} height={80} />;
@@ -166,7 +240,8 @@ export function OpportunityApiDetail() {
   const closed = o.stage === 'won' || o.stage === 'lost';
   const canWrite = perms.includes('opportunity:write') && !closed;
   const move = async (stage: OpportunityStage) => {
-    if ((stage === 'won' || stage === 'lost') && !(await confirmDialog({ title: stage === 'won' ? 'Đánh dấu thắng?' : 'Đánh dấu thua?', body: 'Cơ hội đã đóng sẽ không sửa được nữa.', confirm: stage === 'won' ? 'Đánh dấu thắng' : 'Đánh dấu thua', danger: stage === 'lost' }))) return;
+    if (stage === 'lost') { setLostOpen(true); return; }
+    if (stage === 'won' && !(await confirmDialog({ title: 'Đánh dấu thắng?', body: 'Cơ hội đã đóng sẽ không sửa được nữa.', confirm: 'Đánh dấu thắng' }))) return;
     try { await salesApi.updateOpportunity(o.id, { stage }, o.version); invalidate('sales:'); toast(`Đã chuyển sang ${STAGE[stage].label}`); } catch (e) { fail(e, () => setConflict(true)); }
   };
   const mine = (acts.data?.items ?? []).filter((a) => a.opportunityId === o.id);
@@ -194,10 +269,24 @@ export function OpportunityApiDetail() {
           </Card>
         </div>
         <div className="stack">
-          <Card title="Chi tiết"><DL items={[['Giá trị dự kiến', vnd(o.amount)], ['Dự kiến chốt', dt(o.expectedClose ?? undefined)], ['Phụ trách', o.owner.displayName], ['Cập nhật', dtt(o.updatedAt)], ['Phiên bản', String(o.version)]]} /></Card>
+          <Card title="Chi tiết" extra={canWrite && <Btn kind="ghost" onClick={() => setProbOpen(true)}>Sửa xác suất</Btn>}><DL items={[['Giá trị dự kiến', vnd(o.amount)],
+            ['Xác suất thắng', `${o.probability}%${o.probabilityManual ? ' (nhập tay)' : closed ? '' : ' (theo giai đoạn)'}`], ['Giá trị có trọng số', vnd(Math.round((o.amount * o.probability) / 100))],
+            ['Dự kiến chốt', dt(o.expectedClose ?? undefined)], ['Phụ trách', o.owner.displayName],
+            ...(o.stage === 'lost' ? [['Lý do thua', o.lostReason ? LOST_REASON[o.lostReason] : '—'] as [string, string], ...(o.lostNote ? [['Ghi chú', o.lostNote] as [string, string]] : [])] : []),
+            ['Cập nhật', dtt(o.updatedAt)], ['Phiên bản', String(o.version)]]} /></Card>
         </div>
       </div>
       <ActivityDrawer open={addAct} onClose={() => setAddAct(false)} customerId={o.customerId} opportunityId={o.id} />
+      <LostDrawer opp={lostOpen ? o : null} onClose={() => setLostOpen(false)} onConflict={() => setConflict(true)} />
+      <FormDrawer open={probOpen} onClose={() => setProbOpen(false)} title="Xác suất thắng" initial={{ probability: String(o.probability) }}
+        fields={[{ name: 'probability', label: 'Xác suất (%)', type: 'number', min: 0, max: 100, full: true, hint: 'Để trống để dùng mặc định của giai đoạn. Chuyển giai đoạn sẽ trả về mặc định.' }]}
+        validate={(v): Record<string, string> => { const t = String(v.probability ?? '').trim(); return t === '' || (/^\d+$/.test(t) && Number(t) <= 100) ? {} : { probability: 'Nhập số nguyên 0–100' }; }}
+        onSubmit={async (v) => {
+          const t = String(v.probability ?? '').trim();
+          try { await salesApi.updateOpportunity(o.id, { probability: t === '' ? null : Number(t) }, o.version); }
+          catch (e) { if (e instanceof ApiError && e.kind === 'precondition') { setConflict(true); setProbOpen(false); return; } throw e; }
+          invalidate('sales:'); toast('Đã cập nhật xác suất');
+        }} />
     </>
   );
 }

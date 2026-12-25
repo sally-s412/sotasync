@@ -46,6 +46,9 @@ export function CustomersApiPage() {
         actions={canWrite && <Btn kind="primary" icon="users" onClick={() => setAdd(true)}>Thêm khách hàng</Btn>} />
       {list.error ? <ErrorState error={list.error} retry={list.refetch} /> : (
         <DataTable rows={list.data?.items ?? []} loading={list.loading} rowTo={(c) => `/app/crm/customers/${c.id}`} initialSort={{ key: 'created', dir: 'desc' }}
+          exportAs={{ file: 'khach-hang', cols: [{ label: 'Khách hàng', value: (c) => c.name }, { label: 'Mã số thuế', value: (c) => c.taxCode ?? '' }, { label: 'Ngành', value: (c) => c.industry ?? '' },
+            { label: 'Thành phố', value: (c) => c.city ?? '' }, { label: 'Người liên hệ', value: (c) => c.primaryContact?.fullName ?? '' }, { label: 'Email', value: (c) => c.primaryContact?.email ?? '' },
+            { label: 'Điện thoại', value: (c) => c.primaryContact?.phone ?? '' }, { label: 'Phụ trách', value: (c) => c.owner.displayName }, { label: 'Ngày tạo', value: (c) => c.audit.createdAt.slice(0, 10) }] }}
           search={(c) => `${c.name} ${c.taxCode ?? ''} ${c.primaryContact?.fullName ?? ''} ${c.city ?? ''}`}
           cols={[
             { key: 'name', label: 'Khách hàng', sort: (c) => c.name, render: (c) => <><Link className="id" to={`/app/crm/customers/${c.id}`}>{c.name}</Link><small>{c.industry}{c.city ? ` · ${c.city}` : ''}</small></> },

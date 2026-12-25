@@ -19,13 +19,18 @@ import { idempotencyKey, ifMatch, V } from '../platform/validate.js';
 
 const STAGES = ['new', 'discovery', 'proposal', 'negotiation', 'won', 'lost'] as const;
 const CLOSED = new Set(['won', 'lost']);
+/** Default win probability (%) per stage, used while an opportunity has no manual override. Proposal; the PO may tune it. */
+export const STAGE_PROBABILITY: Record<string, number> = { new: 10, discovery: 25, proposal: 50, negotiation: 75, won: 100, lost: 0 };
+export const LOST_REASONS = ['price', 'competitor', 'no_budget', 'no_decision', 'timing', 'other'] as const;
+export const probabilityOf = (o: { stage: string; probability: number | null }) => (CLOSED.has(o.stage) || o.probability == null ? STAGE_PROBABILITY[o.stage] ?? 0 : o.probability);
 const KINDS = ['call', 'meeting', 'email', 'task'] as const;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export async function presentOpportunities(tx: Tx, rows: OpportunityRow[]) {
   const ref = await employeeRefs(tx, rows[0]?.tenantId ?? '', rows.map((o) => o.ownerId));
   return rows.map((o) => ({ id: o.id, customerId: o.customerId, updatedAt: o.updatedAt.toISOString(), version: o.version, title: o.title,
-    amount: Number(o.amount), expectedClose: o.expectedClose ? isoDate(o.expectedClose) : null, stage: o.stage, owner: ref(o.ownerId) }));
+    amount: Number(o.amount), expectedClose: o.expectedClose ? isoDate(o.expectedClose) : null, stage: o.stage, owner: ref(o.ownerId),
+    probability: probabilityOf(o), probabilityManual: !CLOSED.has(o.stage) && o.probability != null, lostReason: o.lostReason, lostNote: o.lostNote }));
 }
 export async function presentActivities(tx: Tx, rows: ActivityRow[]) {
   const ref = await employeeRefs(tx, rows[0]?.tenantId ?? '', rows.map((a) => a.ownerId));
@@ -125,7 +130,17 @@ export class OpportunitiesController {
     if (v.has('amount')) { const a = readAmount(v, true); if (a !== undefined) data.amount = BigInt(a); }
     if (v.has('expectedClose')) { const d = readDate(v, 'expectedClose'); data.expectedClose = d ? new Date(`${d}T00:00:00Z`) : null; }
     if (v.has('stage')) data.stage = v.oneOf('stage', STAGES);
-    const extra = Object.keys(v.obj).filter((k) => !['title', 'amount', 'expectedClose', 'stage'].includes(k));
+    if (v.has('probability')) {
+      const p = v.obj.probability;
+      if (p === null) data.probability = null;
+      else if (Number.isInteger(p) && (p as number) >= 0 && (p as number) <= 100) data.probability = p;
+      else v.fail('probability', 'range', 'Xác suất là số nguyên 0–100, hoặc null để dùng mặc định của giai đoạn.');
+    }
+    if (v.has('lostReason')) data.lostReason = v.oneOf('lostReason', LOST_REASONS);
+    if (v.has('lostNote')) data.lostNote = v.str('lostNote', { max: 1000, nullable: true }) || null;
+    if (data.stage === 'lost' && !data.lostReason) v.fail('lostReason', 'required', 'Chọn lý do thua.');
+    if ((data.lostReason !== undefined || data.lostNote !== undefined) && data.stage !== 'lost') v.fail('lostReason', 'stage', 'Lý do thua chỉ gửi kèm khi chuyển sang Thua.');
+    const extra = Object.keys(v.obj).filter((k) => !['title', 'amount', 'expectedClose', 'stage', 'probability', 'lostReason', 'lostNote'].includes(k));
     if (extra.length) v.fail(extra[0], 'unknown_field', 'Trường không được hỗ trợ.');
     if (!Object.keys(v.obj).length) v.fail('', 'empty', 'Không có trường nào để cập nhật.');
     v.done();
@@ -135,6 +150,8 @@ export class OpportunitiesController {
       if (cur.version !== version) throw problems.versionMismatch();
       if (CLOSED.has(cur.stage)) throw problems.conflict('OPPORTUNITY_CLOSED', 'Cơ hội đã đóng (thắng hoặc thua), không sửa được nữa.');
       if (data.stage && CLOSED.has(data.stage as string)) data.closedAt = new Date();
+      // Moving to another stage drops a manual probability unless the same request sets one.
+      if (data.stage && data.stage !== cur.stage && !('probability' in data)) data.probability = null;
       const n = await tx.opportunity.updateMany({ where: { id, version }, data: { ...data, version: { increment: 1 }, updatedAt: new Date(), updatedById: c.memberId } });
       if (n.count !== 1) throw problems.versionMismatch();
       const [before, after] = await presentOpportunities(tx, [cur, await tx.opportunity.findUniqueOrThrow({ where: { id } })]);

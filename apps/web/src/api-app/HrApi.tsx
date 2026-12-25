@@ -205,6 +205,9 @@ export function LeaveApiPage() {
       {list.error ? <ErrorState error={list.error} retry={list.refetch} /> : (
         <Card pad={false}>
           <DataTable rows={list.data?.items ?? []} loading={list.loading} initialSort={{ key: 'created', dir: 'desc' }}
+            exportAs={{ file: 'don-nghi', cols: [{ label: 'Nhân viên', value: (l) => l.employeeName }, { label: 'Loại', value: (l) => t(LEAVE_TYPE[l.type]) }, { label: 'Từ ngày', value: (l) => l.startDate },
+              { label: 'Đến ngày', value: (l) => l.endDate }, { label: 'Số ngày', value: (l) => l.days }, { label: 'Lý do', value: (l) => l.reason ?? '' },
+              { label: 'Trạng thái', value: (l) => t(LEAVE_STATUS[l.status][0]) }, { label: 'Người duyệt', value: (l) => l.decidedBy ?? '' }, { label: 'Gửi lúc', value: (l) => l.createdAt.slice(0, 10) }] }}
             filters={[{ key: 'status', label: 'Trạng thái', options: Object.entries(LEAVE_STATUS).map(([value, [label]]) => ({ value, label })), test: (l, v) => l.status === v }]}
             cols={[
               ...(tab === 'team' ? [{ key: 'emp', label: 'Nhân viên', sort: (l: Leave) => l.employeeName, render: (l: Leave) => <b>{l.employeeName}</b> }] : []),
@@ -279,6 +282,8 @@ export function EmployeesApiPage() {
       {list.error ? <ErrorState error={list.error} retry={list.refetch} /> : (
         <Card pad={false}>
           <DataTable rows={list.data?.items ?? []} loading={list.loading} initialSort={{ key: 'name', dir: 'asc' }} search={(e) => `${e.fullName} ${e.email ?? ''} ${e.jobTitle ?? ''}`}
+            exportAs={{ file: 'nhan-vien', cols: [{ label: 'Họ tên', value: (e) => e.fullName }, { label: 'Email', value: (e) => e.email ?? '' }, { label: 'Chức danh', value: (e) => e.jobTitle ?? '' },
+              { label: 'Phòng ban', value: (e) => e.departmentName ?? '' }, { label: 'Quản lý trực tiếp', value: (e) => e.managerName ?? '' }] }}
             filters={[{ key: 'dep', label: 'Phòng ban', options: depOptions, test: (e, v) => e.departmentId === v }]}
             cols={[
               { key: 'name', label: 'Nhân viên', sort: (e) => e.fullName, render: (e) => <><b>{e.fullName}</b><small>{e.email ?? ''}</small></> },

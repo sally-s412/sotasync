@@ -36,6 +36,8 @@ export function OrdersApiPage() {
       <Header crumbs={['ERP Lite']} title="Đơn bán" sub="Đơn bán nháp được tạo từ báo giá khách đã chấp nhận, đã xác minh và có hợp đồng." />
       {list.error ? <ErrorState error={list.error} retry={list.refetch} /> : (
         <DataTable rows={list.data?.items ?? []} loading={list.loading} rowTo={(o) => `/app/sales/orders/${o.id}`} initialSort={{ key: 'number', dir: 'desc' }}
+          exportAs={{ file: 'don-ban', cols: [{ label: 'Số đơn', value: (o) => o.number }, { label: 'Khách hàng', value: (o) => o.customer.name },
+            { label: 'Trạng thái', value: (o) => ORDER_STATE[o.status]?.label ?? o.status }, { label: 'Giá trị (₫)', value: (o) => o.grandTotal.amount }] }}
           search={(o) => `${o.number} ${o.customer.name}`}
           cols={[
             { key: 'number', label: 'Số đơn', sort: (o) => o.number, render: (o) => <Link className="id" to={`/app/sales/orders/${o.id}`}>{o.number}</Link> },
@@ -135,6 +137,9 @@ export function InvoicesApiPage() {
       </div>}
       {list.error ? <ErrorState error={list.error} retry={list.refetch} /> : (
         <DataTable rows={rows} loading={list.loading} rowTo={(i) => `/app/sales/invoices/${i.id}`} initialSort={{ key: 'due', dir: 'asc' }}
+          exportAs={{ file: 'hoa-don', cols: [{ label: 'Số hoá đơn', value: (i) => i.number }, { label: 'Đơn bán', value: (i) => i.salesOrder.number }, { label: 'Khách hàng', value: (i) => i.customer.name },
+            { label: 'Nội dung', value: (i) => i.description }, { label: 'Số tiền (₫)', value: (i) => i.amount.amount }, { label: 'Còn phải thu (₫)', value: (i) => (i.cancellation ? 0 : i.remaining.amount) },
+            { label: 'Hạn', value: (i) => i.dueDate }, { label: 'Trạng thái', value: (i) => INV_STATE[i.status]?.label ?? i.status }] }}
           search={(i) => `${i.number} ${i.customer.name} ${i.salesOrder.number} ${i.description}`}
           filters={[{ key: 'status', label: 'Trạng thái', options: [{ value: 'outstanding', label: 'Còn phải thu' }, ...Object.entries(INV_STATE).map(([value, s]) => ({ value, label: s.label }))], test: (i, v) => (v === 'outstanding' ? outstanding(i) : i.status === v) }]}
           cols={[
