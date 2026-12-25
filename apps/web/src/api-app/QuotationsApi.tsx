@@ -6,6 +6,7 @@
  */
 import { useMemo, useState, type ReactNode } from 'react';
 import { CommentsCard } from './CommentsApi';
+import { DocumentActions } from './DocumentActions';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Btn, Card, Field } from '../components/ui/primitives';
 import { DL, DataTable, FormDrawer, confirmDialog, toast } from '../components/kit/kit';
@@ -280,6 +281,8 @@ export function QuotationApiDetail() {
     if (o) { setOrderKey(newRequestKey()); nav(`/app/sales/orders/${o.id}`); }
   }}>Tạo đơn bán</Btn>);
   if (x.salesOrderId) actions.push(<Btn key="so" kind="primary" onClick={() => nav(`/app/sales/orders/${x.salesOrderId}`)}>Xem đơn bán</Btn>);
+  actions.unshift(<DocumentActions key="doc" kind="quotation" id={x.id} number={x.number} customerId={x.customer.id} subject={`Báo giá ${x.number} · ${x.title}`}
+    body={`Chúng tôi gửi kèm báo giá ${x.number} (${x.title}), có hiệu lực đến ${dt(x.validUntil)}. Anh/chị cần thêm thông tin xin vui lòng phản hồi email này.\n\nTrân trọng.`} />);
   const lastChanges = x.status === 'changes_requested' ? lastOf(x, 'request_changes') : undefined;
   const rejectedEvidence = st === 'sent' ? lastOf(x, 'verify_response') : undefined;
   return (

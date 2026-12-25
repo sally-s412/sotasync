@@ -85,7 +85,7 @@ export interface Dashboard {
 
 /* ------------------------------------------------ Email */
 export type EmailStatus = 'queued' | 'sending' | 'sent' | 'failed' | 'suppressed' | 'blocked';
-export interface Email { id: string; to: { address: string; name: string | null }; subject: string; body: string; entity: { type: 'customer' | 'ticket' | 'quotation' | 'invoice'; id: string } | null; status: EmailStatus; attempts: number; nextAttemptAt: string | null; lastError: string | null; provider: string | null; providerMessageId: string | null; sentAt: string | null; createdAt: string; createdBy: Ref; version: number }
+export interface Email { id: string; to: { address: string; name: string | null }; subject: string; body: string; entity: { type: 'customer' | 'ticket' | 'quotation' | 'invoice'; id: string } | null; status: EmailStatus; attempts: number; nextAttemptAt: string | null; lastError: string | null; provider: string | null; providerMessageId: string | null; sentAt: string | null; attachment?: { name: string; size: number } | null; createdAt: string; createdBy: Ref; version: number }
 export interface EmailSettings { configured: boolean; provider: string | null; from: string | null; restrictedToDomains: string[] }
 export interface Suppression { id: string; address: string; reason: 'bounce' | 'complaint' | 'unsubscribe' | 'manual'; note: string | null; active: boolean; createdAt: string; liftedAt: string | null; liftReason: string | null }
 
@@ -132,7 +132,7 @@ export const salesApi = {
   updateSlaPolicy: (body: { targets: SlaTargets; reopenWindowDays: number }, version: number) => request<SlaPolicy>('/care/sla-policy', { method: 'PATCH', body, ifMatchVersion: version }),
 
   emails: (q: Q = {}) => request<Page<Email>>('/emails', { query: { limit: 100, ...q } }),
-  sendEmail: (body: { to: string; toName: string | null; subject: string; body: string; entity: Email['entity'] }, key: string) => request<Email>('/emails', { method: 'POST', body, idempotencyKey: key }),
+  sendEmail: (body: { to: string; toName: string | null; subject: string; body: string; entity: Email['entity']; attachPdf?: boolean }, key: string) => request<Email>('/emails', { method: 'POST', body, idempotencyKey: key }),
   retryEmail: (id: string) => request<Email>(`/emails/${enc(id)}:retry`, { method: 'POST' }),
   emailSettings: () => request<EmailSettings>('/email/settings'),
   suppressions: () => request<{ items: Suppression[] }>('/email/suppressions'),

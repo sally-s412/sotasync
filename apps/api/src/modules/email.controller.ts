@@ -8,6 +8,7 @@ import { Body, Controller, Get, Param, Post, Query, Req, Res } from '@nestjs/com
 import type { Request, Response } from 'express';
 import type { EmailMessage as Row, EmailSuppression as SupRow } from '../generated/prisma/client.js';
 import { audit } from '../platform/audit.js';
+import { invoicePdf, quotationPdf } from './documents.controller.js';
 import { requireTenant } from '../platform/auth.js';
 import { db, isUniqueViolation, withTenant, type Tx } from '../platform/db.js';
 import { idempotent } from '../platform/idempotency.js';
@@ -31,7 +32,7 @@ export async function presentEmails(tx: Tx, rows: Row[]) {
     id: m.id, to: { address: m.toAddress, name: m.toName }, subject: m.subject, body: m.bodyText,
     entity: m.entityType ? { type: m.entityType, id: m.entityId } : null, status: m.status, attempts: m.attempts,
     nextAttemptAt: m.nextAttemptAt?.toISOString() ?? null, lastError: m.lastError, provider: m.provider, providerMessageId: m.providerMessageId,
-    sentAt: m.sentAt?.toISOString() ?? null, createdAt: m.createdAt.toISOString(), createdBy: ref(m.createdById), version: m.version,
+    sentAt: m.sentAt?.toISOString() ?? null, attachment: m.attachmentName ? { name: m.attachmentName, size: m.attachment?.length ?? 0 } : null, createdAt: m.createdAt.toISOString(), createdBy: ref(m.createdById), version: m.version,
   }));
 }
 const presentSup = (s: SupRow) => ({ id: s.id, address: s.address, reason: s.reason, note: s.note, active: s.active, createdAt: s.createdAt.toISOString(), liftedAt: s.liftedAt?.toISOString() ?? null, liftReason: s.liftReason });
@@ -47,18 +48,18 @@ async function assertEntity(tx: Tx, v: V, perms: string[], type: string, id: str
 
 /** Creates a message inside the caller's transaction. Returns the row; delivery is attempted later via `deliver`. */
 export async function enqueueEmail(tx: Tx, c: { tenantId: string; memberId: string; userId: string; requestId?: string },
-  m: { to: string; toName: string | null; subject: string; body: string; entityType: string | null; entityId: string | null }) {
+  m: { to: string; toName: string | null; subject: string; body: string; entityType: string | null; entityId: string | null; attachment?: { name: string; bytes: Uint8Array } | null }) {
   const address = norm(m.to); const cfg = mailConfig(); const now = new Date();
   const suppressed = await tx.emailSuppression.findFirst({ where: { address, active: true } });
   const status = suppressed ? 'suppressed' : !recipientAllowed(address, cfg.allowedDomains) ? 'blocked' : 'queued';
   const id = newId('eml');
   const row = await tx.emailMessage.create({ data: { id, tenantId: c.tenantId, toAddress: address, toName: m.toName, subject: m.subject, bodyText: m.body,
-    entityType: m.entityType, entityId: m.entityId, status, nextAttemptAt: status === 'queued' ? now : null,
+    entityType: m.entityType, entityId: m.entityId, attachmentName: m.attachment?.name ?? null, attachment: m.attachment ? Buffer.from(m.attachment.bytes) : null, status, nextAttemptAt: status === 'queued' ? now : null,
     lastError: suppressed ? `Địa chỉ nằm trong danh sách chặn (${suppressed.reason}).` : status === 'blocked' ? 'Môi trường này chỉ cho phép gửi tới các tên miền trong danh sách cho phép.' : null,
     createdAt: now, updatedAt: now, createdById: c.memberId } });
   if (status === 'queued') await tx.emailDispatch.create({ data: { messageId: id, tenantId: c.tenantId, dueAt: now } });
   await audit(tx, { tenantId: c.tenantId, actorUserId: c.userId, action: `email.${status}`, entity: 'email', entityId: id,
-    after: { to: address, subject: m.subject, entity: m.entityType ? `${m.entityType}:${m.entityId}` : null }, requestId: c.requestId });
+    after: { to: address, subject: m.subject, entity: m.entityType ? `${m.entityType}:${m.entityId}` : null, ...(m.attachment ? { attachment: m.attachment.name } : {}) }, requestId: c.requestId });
   return row;
 }
 
@@ -76,7 +77,8 @@ export async function deliver(tenantId: string, id: string) {
     return n.count === 1 ? tx.emailMessage.findUniqueOrThrow({ where: { id } }) : null;
   });
   if (!claimed) return 'skipped' as const;
-  const r = await sendMail({ id: claimed.id, to: claimed.toAddress, toName: claimed.toName, subject: claimed.subject, text: claimed.bodyText });
+  const r = await sendMail({ id: claimed.id, to: claimed.toAddress, toName: claimed.toName, subject: claimed.subject, text: claimed.bodyText,
+    attachment: claimed.attachment && claimed.attachmentName ? { filename: claimed.attachmentName, content: claimed.attachment } : null });
   return withTenant(tenantId, async (tx) => {
     const attempts = claimed.attempts + 1; const now = new Date();
     if (r.ok) {
@@ -141,13 +143,16 @@ export class EmailsController {
       subject: v.str('subject', { required: true, min: 1, max: 200 })!, body: v.str('body', { required: true, min: 1, max: 20000 })!,
       entityType: ent ? (SEND_ENTITY.includes(ent.type as never) ? String(ent.type) : (v.fail('entity.type', 'enum', `Giá trị hợp lệ: ${SEND_ENTITY.join(', ')}.`), null)) : null,
       entityId: ent ? (typeof ent.id === 'string' && ent.id ? ent.id : (v.fail('entity.id', 'required', 'Bắt buộc nhập.'), null)) : null,
+      attachPdf: v.has('attachPdf') ? !!v.bool('attachPdf') : false,
     };
+    if (input.attachPdf && input.entityType !== 'quotation' && input.entityType !== 'invoice') v.fail('attachPdf', 'entity', 'Chỉ đính kèm PDF khi email gắn với một báo giá hoặc hoá đơn.');
     if (input.subject && /[\r\n]/.test(input.subject)) v.fail('subject', 'newline', 'Tiêu đề không được xuống dòng.');
     v.done();
     const out = await idempotent<{ id: string }>({ key, scope: `email.create:${c.tenantId}`, actorId: c.userId, fingerprint: input },
       (run) => withTenant(c.tenantId, run), async (tx) => {
         if (input.entityType) { await assertEntity(tx, v, c.permissions, input.entityType, input.entityId!); v.done(); }
-        const row = await enqueueEmail(tx, c, input);
+        const file = !input.attachPdf ? null : input.entityType === 'quotation' ? await quotationPdf(tx, c.tenantId, input.entityId!) : await invoicePdf(tx, c.tenantId, input.entityId!);
+        const row = await enqueueEmail(tx, c, { ...input, attachment: file ? { name: file.name, bytes: file.bytes } : null });
         return { status: 201, body: { id: row.id } };
       });
     if (out.status === 201) await deliver(c.tenantId, out.body.id);

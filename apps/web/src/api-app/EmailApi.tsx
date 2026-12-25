@@ -43,18 +43,19 @@ export function ProviderBanner() {
   return null;
 }
 
-export function ComposeEmailDrawer({ open, onClose, to, toName, entity, subject = '' }: { open: boolean; onClose: () => void; to?: string | null; toName?: string | null; entity: Email['entity']; subject?: string }) {
+export function ComposeEmailDrawer({ open, onClose, to, toName, entity, subject = '', body = '', pdf }: { open: boolean; onClose: () => void; to?: string | null; toName?: string | null; entity: Email['entity']; subject?: string; body?: string; pdf?: string }) {
   const [key, setKey] = useState(newRequestKey);
-  const init = useMemo(() => ({ to: to ?? '', subject, body: '' }), [to, subject]);
+  const init = useMemo(() => ({ to: to ?? '', subject, body, attachPdf: !!pdf }), [to, subject, body, pdf]);
   return (
-    <FormDrawer open={open} onClose={onClose} title="Gửi email" initial={init}
+    <FormDrawer open={open} onClose={onClose} title="Gửi email" submitLabel="Gửi email" initial={init}
       fields={[
         { name: 'to', label: 'Tới', type: 'email', required: true, full: true },
         { name: 'subject', label: 'Tiêu đề', required: true, full: true },
         { name: 'body', label: 'Nội dung', type: 'textarea', required: true },
+        ...(pdf ? [{ name: 'attachPdf', label: 'Tệp đính kèm', type: 'checkbox' as const, placeholder: `Đính kèm ${pdf} (PDF)`, full: true }] : []),
       ]}
       onSubmit={async (v) => {
-        const m = await salesApi.sendEmail({ to: String(v.to).trim(), toName: toName ?? null, subject: String(v.subject).trim(), body: String(v.body), entity }, key);
+        const m = await salesApi.sendEmail({ to: String(v.to).trim(), toName: toName ?? null, subject: String(v.subject).trim(), body: String(v.body), entity, ...(pdf && v.attachPdf ? { attachPdf: true } : {}) }, key);
         setKey(newRequestKey()); invalidate('email:'); reportEmail(m);
       }} />
   );
@@ -67,7 +68,7 @@ export function EmailList({ rows, loading, showEntity }: { rows: Email[]; loadin
     <DataTable rows={rows} loading={loading} initialSort={{ key: 'created', dir: 'desc' }} search={(m) => `${m.to.address} ${m.subject}`}
       filters={[{ key: 'status', label: 'Trạng thái', options: Object.entries(EMAIL_STATE).map(([value, s]) => ({ value, label: s.label })), test: (m, v) => m.status === v }]}
       cols={[
-        { key: 'subject', label: 'Thư', sort: (m) => m.subject, render: (m) => <><b>{m.subject}</b><small>tới {m.to.name ? `${m.to.name} · ` : ''}{m.to.address}</small></> },
+        { key: 'subject', label: 'Thư', sort: (m) => m.subject, render: (m) => <><b>{m.subject}</b><small>tới {m.to.name ? `${m.to.name} · ` : ''}{m.to.address}</small>{m.attachment && <small>Đính kèm: {m.attachment.name}</small>}</> },
         ...(showEntity ? [{ key: 'entity', label: 'Liên quan', render: (m: Email) => m.entity ? <Link className="rl" to={ENTITY_LINK[m.entity.type](m.entity.id)}>{ENTITY_LABEL[m.entity.type]}</Link> : '—' }] : []),
         { key: 'status', label: 'Trạng thái', sort: (m) => m.status, render: (m) => <><Status m={EMAIL_STATE} v={m.status} />{m.lastError && m.status !== 'sent' && <small>{m.lastError}</small>}{m.status === 'queued' && m.attempts > 0 && m.nextAttemptAt && <small>Thử lại lúc {dtt(m.nextAttemptAt)} (lần {m.attempts + 1})</small>}</> },
         { key: 'created', label: 'Tạo lúc', sort: (m) => m.createdAt, render: (m) => <>{dtt(m.createdAt)}<small>{m.createdBy.displayName}</small></> },

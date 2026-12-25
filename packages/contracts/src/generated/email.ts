@@ -123,6 +123,11 @@ export interface components {
             providerMessageId: string | null;
             /** Format: date-time */
             sentAt: string | null;
+            /** @description The PDF attached to this email, if any (file name and size in bytes). */
+            attachment?: {
+                name?: string;
+                size?: number;
+            } | null;
             /** Format: date-time */
             createdAt: string;
             createdBy: components["schemas"]["EmployeeRef"];
@@ -264,6 +269,8 @@ export interface operations {
                         type?: "customer" | "ticket" | "quotation" | "invoice";
                         id?: string;
                     } | null;
+                    /** @description Attach the related quotation (or the invoice's payment request) as a PDF, snapshotted when the email is queued. Only with entity type quotation or invoice. */
+                    attachPdf?: boolean;
                 };
             };
         };

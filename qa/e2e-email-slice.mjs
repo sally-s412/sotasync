@@ -65,7 +65,7 @@ await check('Compose from the customer page: queued, not sent, with the provider
   ok((await ps.inputValue('#f-to')) === `lan.${run}@khach.example`, 'contact email not prefilled');
   await ps.fill('#f-subject', 'Lịch triển khai LMS');
   await ps.fill('#f-body', 'Kính gửi chị Lan, gửi chị lịch triển khai dự kiến.');
-  await save(ps);
+  await drawer(ps).getByRole('button', { name: 'Gửi email', exact: true }).click(); await drawer(ps).waitFor({ state: 'detached' });
   await ps.getByText('Thư đang chờ gửi, chưa được gửi đi').waitFor();
   await ps.locator('.pill').filter({ hasText: 'Đang chờ gửi' }).first().waitFor();
   ok(!(await ps.locator('.pill').filter({ hasText: 'Nhà cung cấp đã nhận' }).count()), 'UI claims the email was sent');
