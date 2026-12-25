@@ -25,8 +25,8 @@ const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const PHONE = /^[0-9+().\s-]{6,40}$/;
 const LEAVE_TYPES = ['annual', 'sick', 'unpaid', 'other'] as const;
 
-const hr = (req: Request, manage = false) => requireTenant(req, { permission: manage ? 'hr:manage' : 'hr:self', module: 'hrm' });
-const canManage = (c: TenantCtx) => c.permissions.includes('hr:manage');
+export const hr = (req: Request, manage = false) => requireTenant(req, { permission: manage ? 'hr:manage' : 'hr:self', module: 'hrm' });
+export const canManage = (c: TenantCtx) => c.permissions.includes('hr:manage');
 const toDate = (s: string) => new Date(`${s}T00:00:00.000Z`);
 const num = (d: unknown) => Number(d);
 const device = (req: Request) => (/Mobi|Android|iPhone|iPad/i.test(req.header('user-agent') ?? '') ? 'mobile' : 'web');
@@ -48,11 +48,13 @@ function localMinutes(at: Date, timeZone: string) {
 }
 /** ISO weekday (Mon = 1 … Sun = 7) of a calendar date. */
 const weekday = (d: Date) => ((d.getUTCDay() + 6) % 7) + 1;
-function workingDays(start: Date, end: Date, days: number[]) {
+/** Working days in [start, end]: the workspace's work weekdays, minus its public holidays. */
+function workingDays(start: Date, end: Date, days: number[], holidays: Set<string> = new Set()) {
   let n = 0;
-  for (let d = new Date(start); d <= end; d = new Date(d.getTime() + 86_400_000)) if (days.includes(weekday(d))) n++;
+  for (let d = new Date(start); d <= end; d = new Date(d.getTime() + 86_400_000)) if (days.includes(weekday(d)) && !holidays.has(d.toISOString().slice(0, 10))) n++;
   return n;
 }
+const holidaysIn = async (tx: Tx, start: Date, end: Date) => new Set((await tx.holiday.findMany({ where: { date: { gte: start, lte: end } }, select: { date: true } })).map((h) => h.date.toISOString().slice(0, 10)));
 
 // ---------- presenters ----------
 
@@ -113,14 +115,14 @@ export async function syncMembers(tx: Tx, tenantId: string) {
     skipDuplicates: true,
   });
 }
-const meOf = (tx: Tx, c: TenantCtx) => tx.employee.findFirst({ where: { memberId: c.memberId, status: 'active' } });
+export const meOf = (tx: Tx, c: TenantCtx) => tx.employee.findFirst({ where: { memberId: c.memberId, status: 'active' } });
 async function requireMe(tx: Tx, c: TenantCtx) {
   await syncMembers(tx, c.tenantId);
   const me = await meOf(tx, c);
   if (!me) throw problems.conflict('NOT_AN_EMPLOYEE', 'Hồ sơ nhân viên của bạn đang ở trạng thái đã nghỉ việc. Liên hệ quản trị viên.');
   return me;
 }
-const reportsOf = async (tx: Tx, employeeId: string) => (await tx.employee.findMany({ where: { managerId: employeeId }, select: { id: true } })).map((e) => e.id);
+export const reportsOf = async (tx: Tx, employeeId: string) => (await tx.employee.findMany({ where: { managerId: employeeId }, select: { id: true } })).map((e) => e.id);
 /** Employee ids whose records this member may read; null means everyone (HR managers). */
 async function visibleIds(tx: Tx, c: TenantCtx): Promise<string[] | null> {
   if (canManage(c)) return null;
@@ -510,8 +512,8 @@ export class HrLeaveController {
     const dto = await withTenant(c.tenantId, async (tx) => {
       const me = await requireMe(tx, c);
       const s = await settingsOf(tx, c.tenantId);
-      const wd = workingDays(start, end, s.workDays);
-      if (!wd) throw problems.validation([{ field: 'startDate', code: 'no_working_day', message: 'Khoảng ngày này không có ngày làm việc.' }]);
+      const wd = workingDays(start, end, s.workDays, await holidaysIn(tx, start, end));
+      if (!wd) throw problems.validation([{ field: 'startDate', code: 'no_working_day', message: 'Khoảng ngày này không có ngày làm việc (cuối tuần hoặc ngày lễ).' }]);
       const days = halfDay ? 0.5 : wd;
       const overlap = await tx.leaveRequest.findFirst({ where: { employeeId: me.id, status: { in: ['pending', 'approved'] }, startDate: { lte: end }, endDate: { gte: start } } });
       if (overlap) throw problems.conflict('LEAVE_OVERLAP', 'Bạn đã có đơn nghỉ trùng ngày.');

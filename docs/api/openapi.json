@@ -3750,6 +3750,25 @@
     }
    }
   },
+  "/hr/calendar": {
+   "get": {
+    "tags": [
+     "Nhân sự"
+    ],
+    "summary": "Lịch nghỉ của nhóm theo tháng",
+    "description": "Query: `month` = YYYY-MM. Trả ngày lễ, danh sách người và các đơn nghỉ đang chờ hoặc đã duyệt trong tháng. Quản lý nhân sự thấy mọi người; người khác thấy phòng ban của mình và cấp dưới trực tiếp. Loại nghỉ chỉ hiện với chính người đó, quản lý trực tiếp và quản lý nhân sự (`type: null` với người khác); lý do nghỉ không bao giờ trả ở đây.",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ]
+   }
+  },
   "/hr/departments": {
    "get": {
     "tags": [
@@ -4283,6 +4302,80 @@
       }
      }
     }
+   }
+  },
+  "/hr/holidays": {
+   "get": {
+    "tags": [
+     "Nhân sự"
+    ],
+    "summary": "Ngày lễ của một năm",
+    "description": "Query: `year` (mặc định năm nay). Mọi thành viên phân hệ Nhân sự đều xem được.",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Nhân sự"
+    ],
+    "summary": "Thêm ngày lễ",
+    "description": "Chỉ quản lý nhân sự. Thân: `{ \"date\": \"YYYY-MM-DD\", \"name\" }`. Trùng ngày → 409 `HOLIDAY_EXISTS`. Đơn nghỉ gửi sau đó không tính ngày lễ là ngày làm việc; đơn đã gửi giữ nguyên số ngày.",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ]
+   }
+  },
+  "/hr/holidays/{id}": {
+   "delete": {
+    "tags": [
+     "Nhân sự"
+    ],
+    "summary": "Xoá ngày lễ",
+    "description": "Chỉ quản lý nhân sự.",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ]
+   }
+  },
+  "/hr/holidays/{year}/preset": {
+   "post": {
+    "tags": [
+     "Nhân sự"
+    ],
+    "summary": "Thêm các ngày lễ cố định của năm",
+    "description": "Chỉ quản lý nhân sự. Thêm 1/1, 30/4, 1/5, 2/9 nếu chưa có; trả `{ added, items }`. Ngày lễ âm lịch và ngày nghỉ bù cần thêm tay.",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ]
    }
   },
   "/hr/leave-requests": {

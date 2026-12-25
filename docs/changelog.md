@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-27 — Public holidays and team leave calendar
+- **Nghỉ phép → Lịch nghỉ** (every HR member): a month grid with one row per colleague — approved leave solid, pending dashed, weekends and holidays shaded, today marked, plus "Hôm nay nghỉ: …". HR managers see everyone; others see their department and direct reports. The leave type shows only to the person, their manager and HR managers; reasons never show here.
+- **Ngày lễ**: HR managers add or remove holidays; one click adds the four fixed-date national holidays of a year (1/1, 30/4, 1/5, 2/9). Tết, Giỗ Tổ, the day next to 2/9 and make-up days change every year and are added by hand from the official notice — the preset is a convenience, not legal advice.
+- Leave days now skip holidays as well as non-working weekdays; a request that only covers holidays is refused. Requests sent before a holiday was added keep their day count.
+- API: `GET/POST /hr/holidays`, `POST /hr/holidays/{year}/preset`, `DELETE /hr/holidays/{id}`, `GET /hr/calendar?month=`. Migration `202612270003_holidays` (new `Holiday` table, RLS).
+
 ## 2026-12-27 — Comments and @mentions
 - **Bình luận** on quotations, customers, opportunities and tickets. Type **@** to pick a colleague (arrow keys + Enter, or click); Ctrl + Enter sends. Anyone who can see the record can read and add comments; authors can withdraw theirs (shown as "Bình luận đã được xoá", never removed silently).
 - Mentioned colleagues see "… đã nhắc đến bạn ở …" in the bell and get an email (item + link only, not the comment text; they can turn emails off). Only members who can see the record can be mentioned. The record's owner also sees new comments in the bell feed; the feed now covers the member's own customers and opportunities too.

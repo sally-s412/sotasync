@@ -674,3 +674,13 @@ model Comment {
 
   @@index([tenantId, entityType, entityId, createdAt])
 }
+
+model Holiday {
+  id        String   @id
+  tenantId  String
+  date      DateTime @db.Date
+  name      String
+  createdAt DateTime @default(now())
+
+  @@unique([tenantId, date])
+}

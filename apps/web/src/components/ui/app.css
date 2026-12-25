@@ -537,3 +537,23 @@ code.secret { font: 500 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
 .cm-pick { position: absolute; left: 0; top: 76px; z-index: 20; min-width: 220px; margin: 0; padding: 4px; list-style: none; background: var(--kk-surface); border: 1px solid var(--kk-border); border-radius: var(--kk-radius-md); box-shadow: 0 8px 24px rgb(0 0 0 / 0.12); }
 .cm-pick li { padding: 7px 10px; border-radius: var(--kk-radius-sm, 6px); cursor: pointer; font: 400 14px/1.3 var(--font-app); color: var(--kk-text); }
 .cm-pick li.on, .cm-pick li:hover { background: var(--kk-primary-soft); }
+
+/* Team leave calendar (real app) */
+.lcal-wrap { overflow-x: auto; }
+.lcal { border-collapse: separate; border-spacing: 0; width: 100%; font: 400 12px/1.2 var(--font-app); color: var(--kk-text); }
+.lcal th, .lcal td { border-bottom: 1px solid var(--kk-border); padding: 0; text-align: center; min-width: 26px; height: 34px; }
+.lcal thead th { padding: 6px 0; font-weight: 400; color: var(--kk-text-muted); }
+.lcal thead th span { display: block; font-size: 10.5px; }
+.lcal thead th b { display: block; font-weight: 600; color: var(--kk-text); font-size: 12.5px; }
+.lcal thead th.today b { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 999px; background: var(--kk-primary); color: var(--kk-on-primary, #fff); }
+.lcal .cal-name { position: sticky; left: 0; z-index: 1; background: var(--kk-surface); text-align: left; padding: 6px 12px; min-width: 170px; font-weight: 600; font-size: 13px; border-right: 1px solid var(--kk-border); }
+.lcal .cal-name small { display: block; font-weight: 400; color: var(--kk-text-muted); font-size: 11.5px; margin-top: 2px; }
+.lcal .off { background: var(--kk-surface-muted, color-mix(in srgb, var(--kk-text) 4%, transparent)); }
+.lcal .hol { background: color-mix(in srgb, var(--kk-danger) 10%, transparent); }
+.cal-bar { display: block; height: 18px; margin: 0 1px; border-radius: 4px; background: var(--kk-primary); }
+.cal-bar.pending { background: transparent; border: 2px dashed var(--kk-primary); }
+.cal-bar.half { width: 50%; }
+.cal-key { display: inline-flex; gap: 6px; align-items: center; font: 400 12.5px/1 var(--font-app); color: var(--kk-text-muted); }
+.cal-sw { display: inline-block; width: 14px; height: 10px; border-radius: 3px; background: var(--kk-primary); }
+.cal-sw.pending { background: transparent; border: 2px dashed var(--kk-primary); }
+.cal-sw.holiday { background: color-mix(in srgb, var(--kk-danger) 25%, transparent); }
