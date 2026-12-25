@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 — Notification bell
+- Real app: a bell in the top bar. **Việc cần làm** groups what is waiting on the member — quotations to approve, leave to approve, their planned activities, tickets assigned to them — as Quá hạn / Hôm nay / Sắp tới; each row opens the right page. **Cập nhật gần đây** lists what others changed on the member's records in the last 30 days (quotation approved or sent back, leave approved or rejected, ticket assigned or replied…), with unread highlighted.
+- The badge counts approvals waiting, own work due today or overdue, and unread updates. Opening the bell marks updates read. It refreshes every minute and when the tab regains focus. No email or push yet.
+- API: `GET /notifications`, `POST /notifications/seen`; migration `202612260005_notifications` adds `NotificationState` (one row per member, last seen time). Notifications are computed from existing data and the audit log; nothing is copied.
+
 ## 2026-12-26 — HR open to every member
 - Every active member of a workspace with Nhân sự turned on has an employee profile automatically (name and email from the account), including members who join later. Everyone can check in, check out and request leave straight away; admins only add department, job title and line manager.
 - A profile linked to an account stays linked; someone who leaves is marked "Đã nghỉ việc" and does not get a new profile.

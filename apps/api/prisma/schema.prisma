@@ -648,3 +648,11 @@ model HrSettings {
   version      Int      @default(1)
   updatedAt    DateTime @default(now())
 }
+
+model NotificationState {
+  tenantId String
+  memberId String
+  seenAt   DateTime @default(now())
+
+  @@id([tenantId, memberId])
+}

@@ -499,3 +499,21 @@ a.home-mod:hover { border-color: var(--kk-primary); }
 .checklist li.no span { color: var(--kk-warning); }
 .tag-rev { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; font: 600 11px/18px var(--font-app); background: var(--kk-surface-alt); color: var(--kk-text-muted); }
 code.secret { font: 500 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 6px 10px; border-radius: 8px; background: var(--kk-surface); border: 1px solid var(--kk-border); word-break: break-all; user-select: all; }
+
+/* Notification bell */
+.nb-wrap { position: relative; }
+.nb-btn { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--kk-radius-md); border: 1px solid var(--kk-border); background: var(--kk-surface); color: var(--kk-text); cursor: pointer; }
+.nb-btn:hover { border-color: var(--kk-border-strong); }
+.nb-badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--kk-danger, #c62828); color: #fff; font: 600 11px/18px var(--font-app); text-align: center; }
+.nb-pop { position: absolute; right: 0; top: calc(100% + 6px); width: 380px; max-width: calc(100vw - 24px); max-height: min(70vh, 560px); overflow: auto; background: var(--kk-surface); border: 1px solid var(--kk-border); border-radius: 10px; box-shadow: var(--kk-shadow-pop); padding: 6px; z-index: 50; display: grid; gap: 2px; }
+.nb-h { margin: 8px 8px 4px; font: 600 11px/1 var(--font-app); letter-spacing: .06em; text-transform: uppercase; color: var(--kk-text-muted); }
+.nb-group, .nb-item { display: grid; gap: 4px; text-align: left; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--kk-text); cursor: pointer; font: inherit; }
+.nb-group:hover, .nb-item:hover { background: var(--kk-surface-2, rgba(127,127,127,.08)); }
+.nb-counts { display: flex; gap: 14px; font-size: 13px; }
+.nb-n { color: var(--kk-text-muted); }
+.nb-n.on { color: var(--kk-link, var(--kk-primary)); font-weight: 600; }
+.nb-n.on.late { color: var(--kk-danger, #c62828); }
+.nb-item { font-size: 13px; }
+.nb-item small { color: var(--kk-text-muted); }
+.nb-item.unread { background: var(--kk-primary-soft, rgba(37,99,235,.08)); }
+.nb-empty { margin: 4px 10px 8px; font-size: 13px; color: var(--kk-text-muted); }

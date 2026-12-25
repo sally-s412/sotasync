@@ -105,6 +105,13 @@ await check('Manager sees the request in "Chờ duyệt" and approves it there',
   await pm.getByRole('tab', { name: 'Đơn nhóm của tôi' }).click();
   await pm.locator('tr').filter({ hasText: 'Lê Nhân Viên' }).getByText('Đã duyệt').waitFor();
 });
+await check('Staff gets an unread notification about the approval; opening the bell marks it read', async () => {
+  await ps.reload();
+  await ps.getByRole('button', { name: /^Thông báo \(1\)$/ }).click();
+  await ps.locator('.nb-item.unread').filter({ hasText: 'đã duyệt đơn nghỉ' }).waitFor();
+  await ps.keyboard.press('Escape');
+  await ps.getByRole('button', { name: 'Thông báo', exact: true }).waitFor();
+});
 await check('Owner corrects the staff check-in with a reason and exports the timesheet', async () => {
   await side(po, 'Chấm công').click();
   await po.getByRole('tab', { name: 'Toàn bộ' }).click();
