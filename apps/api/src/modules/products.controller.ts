@@ -10,7 +10,7 @@ import { afterCursor, employeeRefs, page, pageLimit, parseCursor, stamp } from '
 import { problems } from '../platform/problem.js';
 import { idempotencyKey, ifMatch, V } from '../platform/validate.js';
 
-const TYPES = ['service', 'license', 'hardware', 'other'] as const;
+export const TYPES = ['service', 'license', 'hardware', 'other'] as const;
 const SKU = /^[A-Z0-9][A-Z0-9-]{1,39}$/;
 const MAX_AMOUNT = 1e15;
 
@@ -20,14 +20,14 @@ export async function presentProducts(tx: Tx, rows: ProductRow[]) {
     description: p.description, active: p.active, audit: stamp(p, ref), version: p.version }));
 }
 
-function readSku(v: V, required: boolean) {
+export function readSku(v: V, required: boolean) {
   const s = v.str('sku', { required, min: 2, max: 40 });
   if (typeof s !== 'string') return undefined;
   const up = s.toUpperCase();
   if (!SKU.test(up)) v.fail('sku', 'pattern', 'SKU gồm chữ in hoa, số và dấu gạch ngang (2–40 ký tự).');
   return up;
 }
-function readPrice(v: V, required: boolean) {
+export function readPrice(v: V, required: boolean) {
   const o = v.object('unitPrice', required);
   if (!o) return undefined;
   if (!Number.isSafeInteger(o.amount) || (o.amount as number) < 0 || (o.amount as number) > MAX_AMOUNT) { v.fail('unitPrice.amount', 'range', 'Đơn giá là số nguyên không âm.'); return undefined; }

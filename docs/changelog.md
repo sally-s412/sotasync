@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-27 — Excel import
+- **Nhập Excel** on Khách hàng, Sản phẩm and Nhân sự → Nhân viên: download the template, fill one record per row, choose the file (.xlsx or .csv, up to 1,000 rows). Every row is checked with the same rules as adding one by hand; problems are listed by row and column, and nothing is saved until every row is valid (no half-imported files).
+- Columns are matched by name (Vietnamese labels, common synonyms, any order); unknown columns are ignored and listed. Product types can be written in Vietnamese; prices like "50.000.000" are understood; dates may be dd/mm/yyyy.
+- Customers: duplicate tax codes are refused (against the workspace and within the file); the owner is chosen by member email, otherwise the importer. Employees: departments named in the file are created if missing; the line manager is matched by email; emails already used by a profile (including members' own) are refused.
+- API: `POST /imports/{kind}` (`customers`, `products`, `employees`) with `dryRun`; real runs need `Idempotency-Key` and are all-or-nothing. One audit event per created record (`source: import`). No migration.
+
 ## 2026-12-27 — Pipeline board, win probability, lost reasons, Excel export
 - Cơ hội opens as a **pipeline board**: one column per stage with its total; drag a card (or use the move menu on the card) to change stage. Won asks for confirmation; Lost asks why (giá, chọn đối thủ, không có ngân sách, không ra quyết định, chưa đúng thời điểm, khác) plus an optional note. Closed cards cannot be moved. The list view is still there (Pipeline / Danh sách).
 - **Win probability**: each stage has a default (Mới 10 %, Tìm hiểu 25 %, Đề xuất 50 %, Đàm phán 75 %, Thắng 100 %, Thua 0 %; proposal, the PO may tune it). It can be set by hand on the opportunity page; moving to another stage returns it to the default. New KPI **Dự báo có trọng số** = Σ value × probability over open deals.

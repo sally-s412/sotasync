@@ -91,6 +91,13 @@ role_enum = {'type': 'string', 'enum': ['admin', 'sales', 'approver', 'finance',
 simple('get', '/notifications', 'Thông báo của tôi (chuông)', 'Việc đang chờ tôi theo nhóm (duyệt báo giá, duyệt nghỉ phép, hoạt động, yêu cầu hỗ trợ) chia Quá hạn / Hôm nay / Sắp tới, và các thay đổi người khác làm trên hồ sơ của tôi trong 30 ngày. `pending` + `unread` là số trên chuông.', auth=True)
 simple('patch', '/notifications/settings', 'Bật / tắt email thông báo của tôi', 'Thân: `{ "email": true | false }`. Mặc định bật. Chỉ ảnh hưởng tới chính người gọi.', auth=True)
 simple('post', '/notifications/seen', 'Đánh dấu đã xem thông báo', 'Gọi khi mở chuông: các cập nhật trước thời điểm này không còn tính là chưa đọc.', auth=True)
+simple('post', '/imports/{kind}', 'Nhập dữ liệu hàng loạt (khách hàng, sản phẩm, nhân viên)',
+       'Thân: `{ "rows": [ { …trường theo tên API… } ], "dryRun": true | false }`, tối đa 1.000 dòng. `dryRun: true` kiểm tra mọi dòng và trả `errors[]` (`row` tính từ 0, `field`, `message`) mà không ghi. '
+       'Chạy thật cần `Idempotency-Key`; chỉ ghi khi mọi dòng hợp lệ (ngược lại 422 với `rows[i].field`), mỗi bản ghi một sự kiện nhật ký. '
+       'customers (quyền customer:write): name, industry, taxCode, city, contactName, contactEmail, contactPhone, contactJobTitle, ownerEmail. '
+       'products (product:write): sku, name, type, unit, unitPrice (số hoặc "50.000.000"), description. '
+       'employees (hr:manage): fullName, email, phone, jobTitle, department (tên; chưa có thì tạo), managerEmail, startDate, annualLeaveDays.', auth=True)
+paths['/imports/{kind}']['post'].update(parameters=[{'in': 'path', 'name': 'kind', 'required': True, 'schema': {'type': 'string', 'enum': ['customers', 'products', 'employees']}}])
 simple('get', '/workspaces/{id}/invitations', 'Lời mời đang chờ của workspace', 'Chỉ Chủ sở hữu / Quản trị viên. Lời mời đã chấp nhận hoặc thu hồi không hiện.', auth=True)
 paths['/workspaces/{id}/invitations']['get'].update(parameters=ws_p, responses={'200': {'description': 'Danh sách', **J({'type': 'object', 'properties': {'items': {'type': 'array', 'items': inv_row}}})}, '403': {'description': 'Không phải chủ sở hữu / quản trị'}, '404': {'description': 'Không phải thành viên'}})
 simple('post', '/workspaces/{id}/invitations', 'Tạo liên kết mời thành viên',

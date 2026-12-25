@@ -98,7 +98,7 @@ const presentLeave = (l: LeaveRequest, n: Names) => ({
  * first time HR is used, so everyone can check in and request leave without waiting for an admin. Profiles are
  * never removed; someone who leaves is marked `left` and their member account is not given a new profile.
  */
-async function syncMembers(tx: Tx, tenantId: string) {
+export async function syncMembers(tx: Tx, tenantId: string) {
   const [ms, linked] = await Promise.all([
     tx.membership.findMany({ where: { tenantId, active: true }, select: { id: true, userId: true } }),
     tx.employee.findMany({ where: { memberId: { not: null } }, select: { memberId: true } }),
@@ -363,7 +363,7 @@ export class HrDepartmentsController {
 
 // ---------- employees ----------
 
-async function readEmployee(v: V, tx: Tx, c: TenantCtx, selfId: string | null, creating: boolean) {
+export async function readEmployee(v: V, tx: Tx, c: TenantCtx, selfId: string | null, creating: boolean) {
   const data: Record<string, unknown> = {};
   if (creating || v.has('fullName')) data.fullName = v.str('fullName', { required: true, min: 1, max: 160 })?.trim();
   if (v.has('email')) { const e = v.str('email', { max: 254, nullable: true, email: true }); data.email = e ? e.toLowerCase() : null; }

@@ -1,5 +1,6 @@
 /** CRM customers for api mode: list, search and create (customers also come from converted leads). */
 import { useMemo, useState } from 'react';
+import { ImportDrawer } from './ImportApi';
 import { Link } from 'react-router-dom';
 import { Btn } from '../components/ui/primitives';
 import { DataTable, FormDrawer, toast, type FieldDef } from '../components/kit/kit';
@@ -33,6 +34,7 @@ const nn = (x: unknown) => (String(x ?? '').trim() || null);
 
 export function CustomersApiPage() {
   const [add, setAdd] = useState(false);
+  const [imp, setImp] = useState(false);
   const me = useQuery('session:me', () => sessionPort.me());
   const list = useQuery('sales:customers', () => salesApi.customers());
   const create = useMutation((d: CustomerInput, key: string) => salesApi.createCustomer(d, key), { invalidates: ['sales:customers'] });
@@ -43,7 +45,8 @@ export function CustomersApiPage() {
   return (
     <>
       <Header crumbs={['CRM']} title="Khách hàng" sub="Khách hàng của doanh nghiệp, tạo trực tiếp hoặc chuyển đổi từ lead."
-        actions={canWrite && <Btn kind="primary" icon="users" onClick={() => setAdd(true)}>Thêm khách hàng</Btn>} />
+        actions={canWrite && <><Btn icon="file" onClick={() => setImp(true)}>Nhập Excel</Btn><Btn kind="primary" icon="users" onClick={() => setAdd(true)}>Thêm khách hàng</Btn></>} />
+      <ImportDrawer kind="customers" open={imp} onClose={() => setImp(false)} />
       {list.error ? <ErrorState error={list.error} retry={list.refetch} /> : (
         <DataTable rows={list.data?.items ?? []} loading={list.loading} rowTo={(c) => `/app/crm/customers/${c.id}`} initialSort={{ key: 'created', dir: 'desc' }}
           exportAs={{ file: 'khach-hang', cols: [{ label: 'Khách hàng', value: (c) => c.name }, { label: 'Mã số thuế', value: (c) => c.taxCode ?? '' }, { label: 'Ngành', value: (c) => c.industry ?? '' },

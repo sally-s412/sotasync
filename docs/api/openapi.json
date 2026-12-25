@@ -5133,6 +5133,40 @@
     }
    }
   },
+  "/imports/{kind}": {
+   "post": {
+    "tags": [
+     "Đăng nhập & workspace"
+    ],
+    "summary": "Nhập dữ liệu hàng loạt (khách hàng, sản phẩm, nhân viên)",
+    "description": "Thân: `{ \"rows\": [ { …trường theo tên API… } ], \"dryRun\": true | false }`, tối đa 1.000 dòng. `dryRun: true` kiểm tra mọi dòng và trả `errors[]` (`row` tính từ 0, `field`, `message`) mà không ghi. Chạy thật cần `Idempotency-Key`; chỉ ghi khi mọi dòng hợp lệ (ngược lại 422 với `rows[i].field`), mỗi bản ghi một sự kiện nhật ký. customers (quyền customer:write): name, industry, taxCode, city, contactName, contactEmail, contactPhone, contactJobTitle, ownerEmail. products (product:write): sku, name, type, unit, unitPrice (số hoặc \"50.000.000\"), description. employees (hr:manage): fullName, email, phone, jobTitle, department (tên; chưa có thì tạo), managerEmail, startDate, annualLeaveDays.",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "bearerAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "in": "path",
+      "name": "kind",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "customers",
+        "products",
+        "employees"
+       ]
+      }
+     }
+    ]
+   }
+  },
   "/integrations/api-keys": {
    "get": {
     "operationId": "listApiKeys",

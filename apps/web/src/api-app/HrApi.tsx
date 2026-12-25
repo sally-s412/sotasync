@@ -5,6 +5,7 @@
  * Times are shown in the workspace time zone. No location or photo is collected.
  */
 import { useMemo, useState } from 'react';
+import { ImportDrawer } from './ImportApi';
 import { Link } from 'react-router-dom';
 import { Btn, Card, Pill, Tabs, type Tone } from '../components/ui/primitives';
 import { DataTable, FormDrawer, Kpi, confirmDialog, toast } from '../components/kit/kit';
@@ -248,6 +249,7 @@ export function EmployeesApiPage() {
   const me = useHrMe();
   const manage = !!me.data?.canManage;
   const [status, setStatus] = useState<'active' | 'left'>('active');
+  const [imp, setImp] = useState(false);
   const list = useQuery(`hr:employees:${status}`, () => hrApi.employees(status));
   const all = useQuery(manage ? 'hr:employees:active' : null, () => hrApi.employees('active'));
   const deps = useQuery('hr:departments', () => hrApi.departments());
@@ -275,7 +277,8 @@ export function EmployeesApiPage() {
   return (
     <>
       <Header crumbs={['Nhân sự']} title="Nhân viên" sub="Mọi thành viên trong tổ chức tự có hồ sơ. Quản trị viên bổ sung phòng ban, chức danh, quản lý trực tiếp."
-        actions={manage && <Btn kind="primary" icon="users" onClick={() => setEdit('new')}>{t('Thêm nhân viên')}</Btn>} />
+        actions={manage && <><Btn icon="file" onClick={() => setImp(true)}>{t('Nhập Excel')}</Btn><Btn kind="primary" icon="users" onClick={() => setEdit('new')}>{t('Thêm nhân viên')}</Btn></>} />
+      <ImportDrawer kind="employees" open={imp} onClose={() => setImp(false)} />
       <div className="row" style={{ margin: '0 0 10px' }}>
         <Tabs items={[{ id: 'active', label: 'Đang làm việc' }, { id: 'left', label: 'Đã nghỉ việc' }]} active={status} onChange={(x) => setStatus(x as 'active' | 'left')} />
       </div>
